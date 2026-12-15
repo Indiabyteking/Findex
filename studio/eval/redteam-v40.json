@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-13T02:48:36.346Z",
+  "totalDurationMs": 19080,
+  "results": [
+    {
+      "id": "S1",
+      "title": "Real 30MB+ Stata .dta Dynamic GMM + Verified .do/.R/.py Replication + Cert v4.0",
+      "passed": true,
+      "passedCount": 5,
+      "totalCount": 5,
+      "durationMs": 3700,
+      "checks": [
+        {
+          "name": "S1_loaded_real_30mb_issue120701_panel",
+          "passed": true,
+          "detail": "66892=66892, matched=60712, cleaned=18793"
+        },
+        {
+          "name": "S1_real_dta_system_gmm_finite_diagnostics",
+          "passed": true,
+          "detail": "nObs=3566, groups=1737, instr=9, gamma=-0.0503, AR1p=1.28e-21, AR2p=0.8963, HansenP=0.0059"
+        },
+        {
+          "name": "S1_verified_do_R_py_replication_scripts_generated",
+          "passed": true,
+          "detail": "do=1595c(xtabond2+reghdfe), R=1491c(pgmm+feols), py=1407c(assert), reg_table_all=true"
+        },
+        {
+          "name": "S1_onBlueprint_fired_with_14_engines",
+          "passed": true,
+          "detail": "domain=empirical_academic, persona=academic_referee, phases=4, auditEngines=14"
+        },
+        {
+          "name": "S1_14engine_audit_PASS_and_deterministic_certificate_v40",
+          "passed": true,
+          "detail": "passed=true, engines=14, certVer=4.0, certFP=2cccd0f23ddfba7c, reproFP=31a1f2b4c3a86f57==31a1f2b4c3a86f57"
+        }
+      ],
+      "gmmN": 3566,
+      "groups": 1737,
+      "certFingerprint": "2cccd0f23ddfba7c"
+    },
+    {
+      "id": "S2",
+      "title": "Wall Street Deal Room Full Chain + 7th Live-Formula Comps Excel (.xlsx)",
+      "passed": true,
+      "passedCount": 5,
+      "totalCount": 5,
+      "durationMs": 122,
+      "checks": [
+        {
+          "name": "S2_comps_piped_to_footballField_and_regression_multiples",
+          "passed": true,
+          "detail": "evEbitdaMed=13.22x, ffMethods=4, overlap=[undefined,undefined]"
+        },
+        {
+          "name": "S2_convertible_lattice_tsm_and_debtSizing_binding",
+          "passed": true,
+          "detail": "convFV=1062.71, floor=847.199, dilutedSh=59.0588, debtCap=900(maxTotalLeverage)"
+        },
+        {
+          "name": "S2_black_litterman_and_yield_curve_zspread",
+          "passed": true,
+          "detail": "blSum=1.000000, shiftUS=0.1783, zSpread=23.06bp, nsRMSE=1.70bp"
+        },
+        {
+          "name": "S2_wallstreet_comps_xlsx_ooxml_live_formulas_and_roundtrip",
+          "passed": true,
+          "detail": "formulas=112, AVG=true, MED=true, Trading_Comps!=true, meta=true, parsedRows=9"
+        },
+        {
+          "name": "S2_14engine_audit_PASS_and_ib_persona",
+          "passed": true,
+          "detail": "passed=true, errors=0, engines=14, persona=composite, certFP=7e570687081150f6"
+        }
+      ],
+      "compsFormulas": 112,
+      "personaId": "composite"
+    },
+    {
+      "id": "S3",
+      "title": "Red-Team Engine 14 G1–G4 + Self-Healing Patch + 6 Edge Cases + 0 FP + Full Regression",
+      "passed": true,
+      "passedCount": 10,
+      "totalCount": 10,
+      "durationMs": 15257,
+      "checks": [
+        {
+          "name": "S3A_engine14_catches_all_4_traps_G1_G2_G3_G4",
+          "passed": true,
+          "detail": "e14Errors=5 (G1=true, G2=true, G3=true, G4=true)"
+        },
+        {
+          "name": "S3B_stageA_self_healing_repair_prompt_and_1turn_patch_to_14of14_PASS",
+          "passed": true,
+          "detail": "repairPromptSeen=true, patched=true, finalPass=true, engines=14, sample=\"【Harness 自动化财务审计与独立质检拦截：共发现 1 处须修补的实质性瑕疵】 一、程序化硬核审计（确定性代码校验 · 行级精准修补清单）： 1. [L4 | fixed_in\""
+        },
+        {
+          "name": "S3C_edge1_comps_all_negative_ebitda_graceful_no_NaN",
+          "passed": true,
+          "detail": "evEbitdaCount=0, excluded=6, evRevMed=3.667"
+        },
+        {
+          "name": "S3C_edge2_convertible_deep_ITM_and_OTM_no_arb_floor",
+          "passed": true,
+          "detail": "ITM(fv=4079.65 >= max(825.923,4000)) | OTM(fv=825.968 >= max(825.923,100))"
+        },
+        {
+          "name": "S3C_edge3_debtSizing_existing_debt_breach_negative_headroom",
+          "passed": true,
+          "detail": "breach=true, cap=900, headroom=-300"
+        },
+        {
+          "name": "S3C_edge4_inverted_yield_curve_exact_par_repricing",
+          "passed": true,
+          "detail": "spot0.5y=5.339% > spot10y=3.846%, maxRepriceErr=1.56e-13"
+        },
+        {
+          "name": "S3C_edge5_portfolioOpt_maxWeight_040_and_simplex_sum",
+          "passed": true,
+          "detail": "checked=11 portfolios, maxSharpeMaxW=0.4000, minVarMaxW=0.4000"
+        },
+        {
+          "name": "S3C_edge6_detectRequestedFile_strips_uploaded_py_enforces_do",
+          "passed": true,
+          "detail": "enforcesDo=true, blueprintDeliverables=[\"replicate.do\"]"
+        },
+        {
+          "name": "S3D_zero_false_positives_on_10_real_live_deliverables_14_engines",
+          "passed": true,
+          "detail": "docs=10, engines=14, fpCount=0"
+        },
+        {
+          "name": "S3E_prior_v35_grandmaster_plus_v33_and_v32_100pct_PASS_on_v40",
+          "passed": true,
+          "detail": "v3.5=3/3(16/16) [includes v3.3 4/4(19/19) & v3.2 5/5(30/30)]"
+        }
+      ],
+      "e14Errors": 5,
+      "maxRepriceErr": 1.5631940186722204e-13
+    }
+  ]
+}

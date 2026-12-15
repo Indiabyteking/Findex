@@ -1,0 +1,30 @@
+# Local secrets & credentials (NEVER commit)
+studio/.deepseek.local
+studio/.openai/
+*.local
+.env
+.env.*
+
+# Runtime / build / OS artifacts
+node_modules/
+__pycache__/
+*.pyc
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Copyrighted courseware & large raw empirical datasets
+课件/
+ISSUE/
+评分报告/
+样本/
+
+# Heavy raw eval transcripts & intermediate visual-QA renders
+studio/eval/results-*.json
+studio/eval/fe-exam-30-results.json
+studio/eval/ppt_assets/rendered/
+studio/eval/ppt_assets/script_qa/
+studio/eval/report_assets/rendered/
+studio/eval/report_assets/rendered_journal/
+studio/eval/live-deliverables*/

@@ -1,0 +1,968 @@
+{
+  "generatedAt": "2026-12-13T02:48:31.094Z",
+  "totalDurationMs": 9232,
+  "results": [
+    {
+      "id": "S1",
+      "title": "Crown-Jewel Econometrics Pipeline (RDD/Synth/GLM + Harness v3.3)",
+      "passed": true,
+      "passedCount": 7,
+      "totalCount": 7,
+      "durationMs": 160,
+      "checks": [
+        {
+          "name": "S1_skill_econ_rdd_synth_loaded",
+          "passed": true,
+          "detail": "skills=[\"econ-rdd-synth\",\"econ-manuscript-tables\"]"
+        },
+        {
+          "name": "S1_rdd_sharp_recovery_bandwidth_and_mccrary",
+          "passed": true,
+          "detail": "sharpTau=2.9939, bwCount=5, cleanMcCraryP=0.3227, bunchedMcCraryP=6.97e-9"
+        },
+        {
+          "name": "S1_rdd_fuzzy_wald_2sls_recovery",
+          "passed": true,
+          "detail": "fuzzyTau=2.8737, firstStageJump=0.7880, F=100.99"
+        },
+        {
+          "name": "S1_synth_control_simplex_att_and_placebo",
+          "passed": true,
+          "detail": "att=3.7442, wSum=1.000000, mspeRatio=51.56, placeboRank=1/13 (p=0.0769)"
+        },
+        {
+          "name": "S1_glm_logit_probit_ppml_ame_and_rocauc",
+          "passed": true,
+          "detail": "logit(b1=1.5569, AME=0.2487, AUC=0.8479, R2=0.3003) | probit(b1=0.8976, AUC=0.8479) | ppml(b1=0.8095)"
+        },
+        {
+          "name": "S1_reg_table_glm_pseudoR2_rocAuc_and_booktabs",
+          "passed": true,
+          "detail": "hasPseudoR2=true, hasRocAuc=true, hasBooktabs=true"
+        },
+        {
+          "name": "S1_harness_v33_dossier_telemetry_and_audit_PASS",
+          "passed": true,
+          "detail": "passed=true, errors=0, engines=14, persona=academic_referee, ledgerEmp=6"
+        }
+      ],
+      "audit": {
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "checksRun": [
+          "table_crossfoot",
+          "weighted_return_check",
+          "draft_bleed",
+          "internal_consistency",
+          "compliance_redline",
+          "fact_ledger_drift",
+          "scope_isolation",
+          "section_coverage",
+          "accounting_identity",
+          "corpfin_invariants",
+          "evidence_grounding",
+          "econometric_rigor",
+          "advanced_model_invariants",
+          "fixed_income_portfolio_gmm_invariants"
+        ],
+        "engineReport": [
+          {
+            "rule": "table_crossfoot",
+            "label": "表格纵向加总",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "weighted_return_check",
+            "label": "组合加权收益",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "draft_bleed",
+            "label": "零草稿残留",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "internal_consistency",
+            "label": "目录与口径一致",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "compliance_redline",
+            "label": "资管适当性合规",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "fact_ledger_drift",
+            "label": "工具账本零漂移",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "scope_isolation",
+            "label": "封闭题边界隔离",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "section_coverage",
+            "label": "全章节完整覆盖",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "accounting_identity",
+            "label": "三表会计恒等式",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "corpfin_invariants",
+            "label": "公司金融数学底线",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "evidence_grounding",
+            "label": "链接与引证溯源",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "econometric_rigor",
+            "label": "计量严谨与三线表",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "advanced_model_invariants",
+            "label": "高阶模型与估值不变量",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "fixed_income_portfolio_gmm_invariants",
+            "label": "组合/GMM/转债不变量",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          }
+        ],
+        "errorSamples": [],
+        "criticRan": false,
+        "criticPassed": null,
+        "autoRepairs": 0,
+        "ledgerStats": {
+          "quotes": 0,
+          "intel": 0,
+          "financials": 0,
+          "macro": 0,
+          "filings": 0,
+          "consensus": 0,
+          "yieldCurves": 0,
+          "scriptRuns": 0,
+          "fanouts": 0,
+          "computations": 0,
+          "empiricalModels": 6,
+          "panels": 0,
+          "papers": 0,
+          "verifiedUrls": 0,
+          "verifiedDois": 0
+        },
+        "certificate": {
+          "version": "4.0",
+          "timestamp": "2026-12-13T02:48:22.009Z",
+          "persona": "academic_referee",
+          "personaLabel": "审稿人#2",
+          "domain": "empirical_academic",
+          "skills": [
+            {
+              "id": "econ-rdd-synth",
+              "name": "断点回归、合成控制与离散选择",
+              "domain": "empirical_academic"
+            },
+            {
+              "id": "econ-manuscript-tables",
+              "name": "期刊三线表写作",
+              "domain": "empirical_academic"
+            }
+          ],
+          "passed": true,
+          "engineCount": 14,
+          "engineReport": [
+            {
+              "rule": "table_crossfoot",
+              "label": "表格纵向加总",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "weighted_return_check",
+              "label": "组合加权收益",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "draft_bleed",
+              "label": "零草稿残留",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "internal_consistency",
+              "label": "目录与口径一致",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "compliance_redline",
+              "label": "资管适当性合规",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "fact_ledger_drift",
+              "label": "工具账本零漂移",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "scope_isolation",
+              "label": "封闭题边界隔离",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "section_coverage",
+              "label": "全章节完整覆盖",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "accounting_identity",
+              "label": "三表会计恒等式",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "corpfin_invariants",
+              "label": "公司金融数学底线",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "evidence_grounding",
+              "label": "链接与引证溯源",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "econometric_rigor",
+              "label": "计量严谨与三线表",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "advanced_model_invariants",
+              "label": "高阶模型与估值不变量",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "fixed_income_portfolio_gmm_invariants",
+              "label": "组合/GMM/转债不变量",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            }
+          ],
+          "ledgerStats": {
+            "quotes": 0,
+            "intel": 0,
+            "financials": 0,
+            "macro": 0,
+            "filings": 0,
+            "consensus": 0,
+            "yieldCurves": 0,
+            "scriptRuns": 0,
+            "fanouts": 0,
+            "computations": 0,
+            "empiricalModels": 6,
+            "panels": 0,
+            "papers": 0,
+            "verifiedUrls": 0,
+            "verifiedDois": 0
+          },
+          "verifiedUrls": [],
+          "verifiedDois": [],
+          "computationsSummary": [],
+          "empiricalModels": [
+            {
+              "id": "M1",
+              "tool": "robustness",
+              "kind": "rdd",
+              "y": "y_sharp",
+              "x": "score",
+              "n": 421
+            },
+            {
+              "id": "M2",
+              "tool": "robustness",
+              "kind": "rdd",
+              "y": "y_fuzzy",
+              "x": "score",
+              "n": 303
+            },
+            {
+              "id": "M3",
+              "tool": "robustness",
+              "kind": "synth",
+              "y": "y",
+              "x": [],
+              "n": null
+            },
+            {
+              "id": "M4",
+              "tool": "estimate",
+              "kind": "logit",
+              "y": "y_bin",
+              "x": [
+                "x1"
+              ],
+              "n": 1200
+            },
+            {
+              "id": "M5",
+              "tool": "estimate",
+              "kind": "probit",
+              "y": "y_bin",
+              "x": [
+                "x1"
+              ],
+              "n": 1200
+            },
+            {
+              "id": "M6",
+              "tool": "estimate",
+              "kind": "ppml",
+              "y": "y_ppml",
+              "x": [
+                "x1"
+              ],
+              "n": 1200
+            }
+          ],
+          "fingerprint": "1e8007d5d9472108"
+        },
+        "summary": "程序化财务审计通过（14 项全检，0 错误）",
+        "persona": "academic_referee",
+        "personaLabel": "审稿人#2"
+      }
+    },
+    {
+      "id": "S2",
+      "title": "Quant Monte Carlo (4 Modes) + Live-Formula IB Excel (.xlsx) OOXML Pipeline",
+      "passed": true,
+      "passedCount": 7,
+      "totalCount": 7,
+      "durationMs": 92,
+      "checks": [
+        {
+          "name": "S2_skill_quant_montecarlo_excel_loaded",
+          "passed": true,
+          "detail": "skills=[\"quant-montecarlo-excel\",\"corpfin-dcf-comps\"]"
+        },
+        {
+          "name": "S2_montecarlo_option_converges_to_bs_within_2_5_SE",
+          "passed": true,
+          "detail": "MC=9.4431, BS=9.4134, SE=0.1566, |MC-BS|/SE=0.19"
+        },
+        {
+          "name": "S2_montecarlo_snowball_prob_sum_100_and_cvar95",
+          "passed": true,
+          "detail": "fairPrice=98.6351, probSum=100%, CVaR95=35.32%"
+        },
+        {
+          "name": "S2_montecarlo_dcf_and_portfolio_distributions",
+          "passed": true,
+          "detail": "dcfPPS(p10=22.3918, med=29.0066, p90=38.9868) | port(VaR95=149254, CVaR95=208708, bins=10)"
+        },
+        {
+          "name": "S2_xlsx_ooxml_live_formulas_styles_frozen_pane_calcPr",
+          "passed": true,
+          "detail": "IncomeLink=true, SUM=true, IRR/NPV/PMT=true, numFmt+IBColors=true, frozenPane=true, fullCalcOnLoad=true"
+        },
+        {
+          "name": "S2_xlsx_parseXLSX_round_trip",
+          "passed": true,
+          "detail": "3StmtRows=15, DcfCbRows=19"
+        },
+        {
+          "name": "S2_harness_v33_audit_and_ledgerStats_PASS",
+          "passed": true,
+          "detail": "passed=true, errors=0, engines=14, computations=8"
+        }
+      ],
+      "audit": {
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "checksRun": [
+          "table_crossfoot",
+          "weighted_return_check",
+          "draft_bleed",
+          "internal_consistency",
+          "compliance_redline",
+          "fact_ledger_drift",
+          "scope_isolation",
+          "section_coverage",
+          "accounting_identity",
+          "corpfin_invariants",
+          "evidence_grounding",
+          "econometric_rigor",
+          "advanced_model_invariants",
+          "fixed_income_portfolio_gmm_invariants"
+        ],
+        "engineReport": [
+          {
+            "rule": "table_crossfoot",
+            "label": "表格纵向加总",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "weighted_return_check",
+            "label": "组合加权收益",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "draft_bleed",
+            "label": "零草稿残留",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "internal_consistency",
+            "label": "目录与口径一致",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "compliance_redline",
+            "label": "资管适当性合规",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "fact_ledger_drift",
+            "label": "工具账本零漂移",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "scope_isolation",
+            "label": "封闭题边界隔离",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "section_coverage",
+            "label": "全章节完整覆盖",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "accounting_identity",
+            "label": "三表会计恒等式",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "corpfin_invariants",
+            "label": "公司金融数学底线",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "evidence_grounding",
+            "label": "链接与引证溯源",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "econometric_rigor",
+            "label": "计量严谨与三线表",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "advanced_model_invariants",
+            "label": "高阶模型与估值不变量",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          {
+            "rule": "fixed_income_portfolio_gmm_invariants",
+            "label": "组合/GMM/转债不变量",
+            "status": "pass",
+            "errorCount": 0,
+            "warningCount": 0
+          }
+        ],
+        "errorSamples": [],
+        "criticRan": false,
+        "criticPassed": null,
+        "autoRepairs": 0,
+        "ledgerStats": {
+          "quotes": 0,
+          "intel": 0,
+          "financials": 0,
+          "macro": 0,
+          "filings": 0,
+          "consensus": 0,
+          "yieldCurves": 0,
+          "scriptRuns": 0,
+          "fanouts": 0,
+          "computations": 8,
+          "empiricalModels": 0,
+          "panels": 0,
+          "papers": 0,
+          "verifiedUrls": 0,
+          "verifiedDois": 0
+        },
+        "certificate": {
+          "version": "4.0",
+          "timestamp": "2026-12-13T02:48:22.108Z",
+          "persona": "composite",
+          "personaLabel": "综合买方审校",
+          "domain": "corporate_finance",
+          "skills": [
+            {
+              "id": "quant-montecarlo-excel",
+              "name": "蒙特卡洛模拟与动态公式Excel",
+              "domain": "corporate_finance"
+            },
+            {
+              "id": "corpfin-dcf-comps",
+              "name": "DCF与可比估值",
+              "domain": "corporate_finance"
+            }
+          ],
+          "passed": true,
+          "engineCount": 14,
+          "engineReport": [
+            {
+              "rule": "table_crossfoot",
+              "label": "表格纵向加总",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "weighted_return_check",
+              "label": "组合加权收益",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "draft_bleed",
+              "label": "零草稿残留",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "internal_consistency",
+              "label": "目录与口径一致",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "compliance_redline",
+              "label": "资管适当性合规",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "fact_ledger_drift",
+              "label": "工具账本零漂移",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "scope_isolation",
+              "label": "封闭题边界隔离",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "section_coverage",
+              "label": "全章节完整覆盖",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "accounting_identity",
+              "label": "三表会计恒等式",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "corpfin_invariants",
+              "label": "公司金融数学底线",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "evidence_grounding",
+              "label": "链接与引证溯源",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "econometric_rigor",
+              "label": "计量严谨与三线表",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "advanced_model_invariants",
+              "label": "高阶模型与估值不变量",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            {
+              "rule": "fixed_income_portfolio_gmm_invariants",
+              "label": "组合/GMM/转债不变量",
+              "status": "pass",
+              "errorCount": 0,
+              "warningCount": 0
+            }
+          ],
+          "ledgerStats": {
+            "quotes": 0,
+            "intel": 0,
+            "financials": 0,
+            "macro": 0,
+            "filings": 0,
+            "consensus": 0,
+            "yieldCurves": 0,
+            "scriptRuns": 0,
+            "fanouts": 0,
+            "computations": 8,
+            "empiricalModels": 0,
+            "panels": 0,
+            "papers": 0,
+            "verifiedUrls": 0,
+            "verifiedDois": 0
+          },
+          "verifiedUrls": [],
+          "verifiedDois": [],
+          "computationsSummary": [
+            {
+              "id": "C1",
+              "kind": "threeStatement",
+              "data": {
+                "baseBalanced": true,
+                "baseBalanceGap": 0,
+                "allYearsBalanced": true,
+                "maxBalanceGap": 0,
+                "yearCount": 3,
+                "finalYear": {
+                  "year": 3,
+                  "revenue": 1330.56,
+                  "ebit": 239.501,
+                  "netIncome": 174.292,
+                  "ocf": 226.536,
+                  "fcf": 146.702,
+                  "endingCash": 271.855,
+                  "totalAssets": 1181.96,
+                  "totalLiabilities": 350.716,
+                  "equity": 831.241,
+                  "balanced": true
+                }
+              }
+            },
+            {
+              "id": "C2",
+              "kind": "dcf",
+              "data": {
+                "enterpriseValue": 2487.11,
+                "equityValue": 2307.11,
+                "pricePerShare": 23.071,
+                "tvSharePct": 78.57,
+                "ratePct": 8.5,
+                "terminalGrowthPct": 2.5,
+                "sensitivityRange": {
+                  "metric": "pricePerShare",
+                  "min": 18.241,
+                  "max": 31.107,
+                  "base": 23.071,
+                  "sensitivityVsBasePct": {
+                    "minPct": -20.94,
+                    "maxPct": 34.83
+                  }
+                },
+                "exitMultipleCrossCheck": null
+              }
+            },
+            {
+              "id": "C3",
+              "kind": "capitalBudgeting",
+              "data": {
+                "npv": 243.426,
+                "irrPct": 23.38,
+                "mirrPct": 18.29,
+                "pi": 1.2434,
+                "eaa": 97.8852,
+                "paybackYears": 2,
+                "discountedPaybackYears": 2.352,
+                "nonConventionalCashflows": false,
+                "crossoverRatePct": 14.77
+              }
+            },
+            {
+              "id": "C4",
+              "kind": "option",
+              "data": {
+                "spot": 100,
+                "strike": 100,
+                "price": 9.41339,
+                "parity": null
+              }
+            },
+            {
+              "id": "C5",
+              "kind": "monteCarlo",
+              "data": {
+                "mode": "option",
+                "payoff": "european_call",
+                "paths": 8000,
+                "seed": 42,
+                "fairPrice": 9.44313,
+                "mean": 9.44313,
+                "median": 0.975314,
+                "sd": 14.0098,
+                "p5": 0,
+                "p10": null,
+                "p90": null,
+                "p95": 39.5967,
+                "var95": null,
+                "cvar95": null,
+                "probLoss": null,
+                "probKnockOut": null,
+                "probKnockIn": null,
+                "pricePerShareMean": null,
+                "pricePerShareMedian": null
+              }
+            },
+            {
+              "id": "C6",
+              "kind": "monteCarlo",
+              "data": {
+                "mode": "snowball",
+                "payoff": "snowball",
+                "paths": 5000,
+                "seed": 42,
+                "fairPrice": 98.6351,
+                "mean": 98.6351,
+                "median": 101.039,
+                "sd": 11.9887,
+                "p5": null,
+                "p10": null,
+                "p90": null,
+                "p95": null,
+                "var95": 27.9588,
+                "cvar95": 35.3152,
+                "probLoss": 0.1818,
+                "probKnockOut": 0.7628,
+                "probKnockIn": 0.1832,
+                "pricePerShareMean": null,
+                "pricePerShareMedian": null
+              }
+            },
+            {
+              "id": "C7",
+              "kind": "monteCarlo",
+              "data": {
+                "mode": "dcf",
+                "paths": 4000,
+                "seed": 42,
+                "mean": 30.0624,
+                "median": 29.0066,
+                "sd": 6.94317,
+                "p5": null,
+                "p10": 22.3918,
+                "p90": 38.9868,
+                "p95": null,
+                "var95": null,
+                "cvar95": null,
+                "probLoss": null,
+                "probKnockOut": null,
+                "probKnockIn": null,
+                "probUpside": 0.56775,
+                "pricePerShareMean": 30.0624,
+                "pricePerShareMedian": 29.0066
+              }
+            },
+            {
+              "id": "C8",
+              "kind": "monteCarlo",
+              "data": {
+                "mode": "portfolio",
+                "paths": 4000,
+                "seed": 42,
+                "mean": 1258390,
+                "median": 1211070,
+                "sd": 301750,
+                "p5": 850746,
+                "p10": null,
+                "p90": null,
+                "p95": 1836890,
+                "var95": 149254,
+                "cvar95": 208708,
+                "probLoss": 0.18925,
+                "probKnockOut": null,
+                "probKnockIn": null,
+                "pricePerShareMean": null,
+                "pricePerShareMedian": null
+              }
+            }
+          ],
+          "empiricalModels": [],
+          "fingerprint": "0520fdc18b47c50e"
+        },
+        "summary": "程序化财务审计通过（14 项全检，0 错误）",
+        "persona": "composite",
+        "personaLabel": "综合买方审校"
+      },
+      "zDiff": 0.18987422588265546
+    },
+    {
+      "id": "S3",
+      "title": "Live Zero-Key Global Data & Literature + FactLedger v3.3 Reconciliation",
+      "passed": true,
+      "passedCount": 4,
+      "totalCount": 4,
+      "durationMs": 3652,
+      "checks": [
+        {
+          "name": "S3_live_papers_verified_doi_and_citation_count",
+          "passed": true,
+          "detail": "doi=10.1093/rfs/hhn053, citedBy=9966, sources=[\"Crossref\"]"
+        },
+        {
+          "name": "S3_live_financials_300750_dual_periods_2026Q3_and_2025FY",
+          "passed": true,
+          "detail": "has2026Q3=true, has2025Annual=true, periods=[\"2026-09-30\",\"2026-06-30\",\"2026-03-31\",\"2025-12-31\",\"2025-09-30\",\"2025-06-30\"]"
+        },
+        {
+          "name": "S3_live_quote_and_market_intel_300750",
+          "passed": true,
+          "detail": "price=206.34, PE-TTM=11.1, mcapYi=9547.87, PE3Y_pct=0.9%"
+        },
+        {
+          "name": "S3_factledger_v33_stats_and_12engine_reconciliation_PASS",
+          "passed": true,
+          "detail": "auditPass=true, errors=0, stats={\"quotes\":1,\"intel\":1,\"financials\":1,\"macro\":0,\"filings\":0,\"consensus\":0,\"yieldCurves\":0,\"scriptRuns\":0,\"fanouts\":0,\"computations\":0,\"empiricalModels\":0,\"panels\":0,\"papers\":3,\"verifiedUrls\":10,\"verifiedDois\":3}"
+        }
+      ],
+      "stats": {
+        "quotes": 1,
+        "intel": 1,
+        "financials": 1,
+        "macro": 0,
+        "filings": 0,
+        "consensus": 0,
+        "yieldCurves": 0,
+        "scriptRuns": 0,
+        "fanouts": 0,
+        "computations": 0,
+        "empiricalModels": 0,
+        "panels": 0,
+        "papers": 3,
+        "verifiedUrls": 10,
+        "verifiedDois": 3
+      },
+      "livePrice": 206.34,
+      "livePe": 11.1,
+      "topDoi": "10.1093/rfs/hhn053",
+      "citedByCount": 9966
+    },
+    {
+      "id": "S4",
+      "title": "Full Chaos Replay Regression Re-Run (5/5 Suites, 30/30 Checks)",
+      "passed": true,
+      "passedCount": 1,
+      "totalCount": 1,
+      "durationMs": 5326,
+      "checks": [
+        {
+          "name": "S4_chaos_replay_v32_5of5_suites_30of30_checks_PASS_on_v33",
+          "passed": true,
+          "detail": "suites=5/5, checks=30/30"
+        }
+      ],
+      "suitesOk": 5,
+      "suitesTot": 5,
+      "checksOk": 30,
+      "checksTot": 30
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+{
+  "generatedAt": "2026-12-13T02:48:40.334Z",
+  "fileUrl": "file:///C:/WORK/Findex/Findex.html",
+  "totalDurationMs": 2034,
+  "lingeringTestChrome": 0,
+  "suites": [
+    {
+      "id": "P1",
+      "title": "All 13+ Institutional Corporate Finance Engines Inside Offline Chromium",
+      "passed": true,
+      "passedCount": 15,
+      "totalCount": 15,
+      "durationMs": 60,
+      "checks": [
+        {
+          "name": "P1_pure_browser_file_origin_no_node_globals",
+          "passed": true,
+          "detail": "protocol=file:, Buffer=false, require=false, process=false"
+        },
+        {
+          "name": "P1_chrome_threeStatement",
+          "passed": true,
+          "detail": "{\"ok\":true,\"gap\":0,\"ms\":10.8}"
+        },
+        {
+          "name": "P1_chrome_capitalStructure",
+          "passed": true,
+          "detail": "{\"ok\":true,\"targetWacc\":0.0852614,\"ms\":0.2}"
+        },
+        {
+          "name": "P1_chrome_capitalBudgeting",
+          "passed": true,
+          "detail": "{\"ok\":true,\"mirr\":0.089428,\"irrs\":[10,20],\"ms\":1.2}"
+        },
+        {
+          "name": "P1_chrome_realOptions",
+          "passed": true,
+          "detail": "{\"ok\":true,\"realOptVal\":16.1589,\"expandedNpv\":16.1589,\"ms\":1.3}"
+        },
+        {
+          "name": "P1_chrome_forensic",
+          "passed": true,
+          "detail": "{\"ok\":true,\"mScore\":-0.33853,\"ms\":0.7}"
+        },
+        {
+          "name": "P1_chrome_snowball",
+          "passed": true,
+          "detail": "{\"ok\":true,\"fairPrice\":98.6351,\"cvar95Pct\":35.32,\"ms\":38.1}"
+        },
+        {
+          "name": "P1_chrome_comps",
+          "passed": true,
+          "detail": "{\"ok\":true,\"med\":13.22,\"ms\":0.7}"
+        },
+        {
+          "name": "P1_chrome_convertible",
+          "passed": true,
+          "detail": "{\"ok\":true,\"fv\":1062.71,\"diluted\":59.0588,\"ms\":1.8}"
+        },
+        {
+          "name": "P1_chrome_debtSizing",
+          "passed": true,
+          "detail": "{\"ok\":true,\"cap\":900,\"ms\":0.1}"
+        },
+        {
+          "name": "P1_chrome_footballField",
+          "passed": true,
+          "detail": "{\"ok\":true,\"overlap\":{\"low\":48,\"high\":58,\"mid\":53,\"spread\":10,\"minMethodCount\":3,\"maxMethodCount\":4,\"majorityThreshold\":3,\"totalMethods\":4,\"coveredMethods\":[\"DCF\",\"Comps\",\"LBO\",\"Precedent\"]},\"ms\":0.4}"
+        },
+        {
+          "name": "P1_chrome_sotp",
+          "passed": true,
+          "detail": "{\"ok\":true,\"pps\":27.2,\"ms\":0.2}"
+        },
+        {
+          "name": "P1_chrome_eva",
+          "passed": true,
+          "detail": "{\"ok\":true,\"eva\":96,\"dupontErr\":2.7755575615628914e-17,\"ms\":0.1}"
+        },
+        {
+          "name": "P1_chrome_workingCapital",
+          "passed": true,
+          "detail": "{\"ok\":true,\"ccc\":85.931,\"runway\":35.2,\"ms\":0.2}"
+        },
+        {
+          "name": "P1_chrome_lboMaDcf",
+          "passed": true,
+          "detail": "{\"ok\":true,\"dcfPps\":23.071,\"lboIrr\":27.39,\"maGoodwill\":750}"
+        }
+      ],
+      "snowballBrowserMs": 38.1
+    },
+    {
+      "id": "P2",
+      "title": "All 15 Crown-Jewel Econometrics & Quant Engines Inside Offline Chromium",
+      "passed": true,
+      "passedCount": 15,
+      "totalCount": 15,
+      "durationMs": 308,
+      "checks": [
+        {
+          "name": "P2_chrome_twfe",
+          "passed": true,
+          "detail": "{\"ok\":true,\"coef\":1.4981426668371558,\"ms\":5.5}"
+        },
+        {
+          "name": "P2_chrome_csdid",
+          "passed": true,
+          "detail": "{\"ok\":true,\"att\":1.6516124633511906,\"ms\":6.4}"
+        },
+        {
+          "name": "P2_chrome_rdd",
+          "passed": true,
+          "detail": "{\"ok\":true,\"tau\":3.0733463299966974,\"ms\":9.4}"
+        },
+        {
+          "name": "P2_chrome_synth",
+          "passed": true,
+          "detail": "{\"ok\":true,\"att\":3.9977031751255834,\"ms\":8.2}"
+        },
+        {
+          "name": "P2_chrome_glmLogitPpml",
+          "passed": true,
+          "detail": "{\"ok\":true,\"auc\":0.8266414784556725,\"ms\":10.5}"
+        },
+        {
+          "name": "P2_chrome_systemGMM",
+          "passed": true,
+          "detail": "{\"ok\":true,\"gamma\":0.68375375049598,\"ar2P\":0.8969158783739539,\"hansenP\":0.35164190087494684,\"ms\":5.3}"
+        },
+        {
+          "name": "P2_chrome_varIrfFevd",
+          "passed": true,
+          "detail": "{\"ok\":true,\"maxEig\":0.5388295223135515,\"ms\":11.7}"
+        },
+        {
+          "name": "P2_chrome_quantile",
+          "passed": true,
+          "detail": "{\"ok\":true,\"slopes\":[1.109,2.049,2.903],\"ms\":62.1}"
+        },
+        {
+          "name": "P2_chrome_coxPH",
+          "passed": true,
+          "detail": "{\"ok\":true,\"hr\":2.202571732033645,\"cIndex\":0.7012989298789073,\"ms\":6.9}"
+        },
+        {
+          "name": "P2_chrome_randomizationInference",
+          "passed": true,
+          "detail": "{\"ok\":true,\"riP\":0.0033222591362126247,\"obsCoef\":1.4981426668371558,\"ms\":8.8}"
+        },
+        {
+          "name": "P2_chrome_powerMDE",
+          "passed": true,
+          "detail": "{\"ok\":true,\"deff\":1.9500000000000002,\"power\":0.7999744291611336,\"ms\":0.4}"
+        },
+        {
+          "name": "P2_chrome_portfolioOpt",
+          "passed": true,
+          "detail": "{\"ok\":true,\"rpDiff\":3.3306690738754696e-16,\"ms\":71.6}"
+        },
+        {
+          "name": "P2_chrome_blackLitterman",
+          "passed": true,
+          "detail": "{\"ok\":true,\"shift0\":0.13965521733784098,\"ms\":75}"
+        },
+        {
+          "name": "P2_chrome_yieldCurve",
+          "passed": true,
+          "detail": "{\"ok\":true,\"zSpreadBp\":23.055773121263314,\"nsRmseBp\":1.7038277656249587,\"ms\":2.6}"
+        },
+        {
+          "name": "P2_chrome_factorAttribution",
+          "passed": true,
+          "detail": "{\"ok\":true,\"brinsonErr\":0,\"alphaAnn\":0.047580575252238695,\"ms\":1.1}"
+        }
+      ],
+      "ritestBrowserMs": 8.8
+    },
+    {
+      "id": "P3",
+      "title": "All 8 Live-Formula Wall Street .xlsx Workbooks Inside Offline Chromium",
+      "passed": true,
+      "passedCount": 8,
+      "totalCount": 8,
+      "durationMs": 10,
+      "checks": [
+        {
+          "name": "P3_chrome_xlsx_threeStatement",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"Income_Statement\",\"Balance_Sheet\",\"Cash_Flow\"],\"bytes\":21083,\"pkZip\":true,\"parsedCols\":4,\"parsedRows\":15,\"ms\":4.2}"
+        },
+        {
+          "name": "P3_chrome_xlsx_dcf",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"DCF_Valuation\",\"Sensitivity\"],\"bytes\":12670,\"pkZip\":true,\"parsedCols\":4,\"parsedRows\":19,\"ms\":0.8}"
+        },
+        {
+          "name": "P3_chrome_xlsx_capitalBudgeting",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"Capital_Budgeting\",\"Comparison\"],\"bytes\":13422,\"pkZip\":true,\"parsedCols\":6,\"parsedRows\":16,\"ms\":0.5}"
+        },
+        {
+          "name": "P3_chrome_xlsx_lbo",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"Sources_Uses_Returns\",\"Debt_Waterfall\"],\"bytes\":15940,\"pkZip\":true,\"parsedCols\":3,\"parsedRows\":14,\"ms\":0.5}"
+        },
+        {
+          "name": "P3_chrome_xlsx_ma",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"Deal_Assumptions_EPS\",\"PPA_Goodwill_Schedule\"],\"bytes\":15085,\"pkZip\":true,\"parsedCols\":3,\"parsedRows\":14,\"ms\":0.3}"
+        },
+        {
+          "name": "P3_chrome_xlsx_footballField",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"Football_Field\"],\"bytes\":9841,\"pkZip\":true,\"parsedCols\":6,\"parsedRows\":7,\"ms\":0.4}"
+        },
+        {
+          "name": "P3_chrome_xlsx_comps",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"Trading_Comps\",\"Implied_Valuation\"],\"bytes\":22205,\"pkZip\":true,\"parsedCols\":14,\"parsedRows\":9,\"ms\":0.9}"
+        },
+        {
+          "name": "P3_chrome_xlsx_sotp",
+          "passed": true,
+          "detail": "{\"ok\":true,\"sheets\":[\"SOTP_Valuation\",\"Bridge_Sensitivity\"],\"bytes\":18040,\"pkZip\":true,\"parsedCols\":7,\"parsedRows\":14,\"ms\":0.7}"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "title": "All 6 Academic & Deal-Room Export Formats Inside Offline Chromium",
+      "passed": true,
+      "passedCount": 6,
+      "totalCount": 6,
+      "durationMs": 15,
+      "checks": [
+        {
+          "name": "P4_chrome_export_tex",
+          "passed": true,
+          "detail": "{\"ok\":true,\"chars\":861}"
+        },
+        {
+          "name": "P4_chrome_export_docx",
+          "passed": true,
+          "detail": "{\"ok\":true,\"bytes\":9511}"
+        },
+        {
+          "name": "P4_chrome_export_stataDo",
+          "passed": true,
+          "detail": "{\"ok\":true,\"chars\":1749}"
+        },
+        {
+          "name": "P4_chrome_export_rScript",
+          "passed": true,
+          "detail": "{\"ok\":true,\"chars\":1680}"
+        },
+        {
+          "name": "P4_chrome_export_pythonScript",
+          "passed": true,
+          "detail": "{\"ok\":true,\"chars\":1595}"
+        },
+        {
+          "name": "P4_chrome_export_auditMarkdown",
+          "passed": true,
+          "detail": "{\"ok\":true,\"fp\":\"31bf6c23b3f64ac5\",\"chars\":1568}"
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "title": "Bit-for-Bit Cross-Runtime Determinism (Chromium file:// === Node.js) & Zero Errors",
+      "passed": true,
+      "passedCount": 4,
+      "totalCount": 4,
+      "durationMs": 19,
+      "checks": [
+        {
+          "name": "P5_bit_for_bit_certificate_fingerprint_match",
+          "passed": true,
+          "detail": "chromiumFP=b6c400af560b6fd6 === nodeFP=b6c400af560b6fd6"
+        },
+        {
+          "name": "P5_identical_22skills_routing_and_14engine_audit",
+          "passed": true,
+          "detail": "skills=24, engines=14, VAR=[\"econ-var-quantile-cox\"] vs VaR=[\"fixed-income-derivatives\"]"
+        },
+        {
+          "name": "P5_zero_browser_console_and_page_errors",
+          "passed": true,
+          "detail": "consoleErr=0, pageEx=0, logErr=0"
+        },
+        {
+          "name": "P5_zero_lingering_test_chrome",
+          "passed": true,
+          "detail": "LingeringTestChrome=0"
+        }
+      ],
+      "chromiumFingerprint": "b6c400af560b6fd6",
+      "nodeFingerprint": "b6c400af560b6fd6"
+    }
+  ]
+}

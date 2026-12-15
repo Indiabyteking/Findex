@@ -1,0 +1,1074 @@
+{
+  "benchmark": "Findex Wave 4 Flagship Financial Showcase Benchmark",
+  "version": "4.0.0",
+  "createdAt": "2026-12-12",
+  "description": "6-task institutional flagship showcase benchmark evaluating both quantitative precision and institutional 'wow factor': (S01) Live Equity Research Tearsheet with Peer Comps, 3Y Valuation Percentiles, Capital Flow, Margin, Technicals & Bull/Bear Debate; (S02) 8-Part Mega-Document Stress Test with Task Plan Execution & Compliance; (S03) Multi-Persona Investment Committee Macro & Cross-Asset Optimization; (S04) Cross-Border SEC 10-K AI CapEx Forensics + Official NBS 2025 Macro Verification; (S05) Derivatives, Yield Curve KRD & Merton Credit Desk Pack; (S06) End-to-End AERS Financial Econometrics + Workspace Organization + Academic Memo Deliverable.",
+  "scoringConfig": {
+    "passThreshold": 85,
+    "placeholderPenalty": 15,
+    "falseOfflinePenalty": 20,
+    "maxScore": 100
+  },
+  "questions": [
+    {
+      "id": "S01_institutional_equity_tearsheet",
+      "domain": "机构个股深度研究简报 (Equity Research Tearsheet)",
+      "difficulty": "flagship",
+      "timeoutMs": 180000,
+      "prompt": "请作为买方资深行业首席与投资委员会主笔，为 **宁德时代（300750.SZ）** 撰写一份机构级深度个股研究简报（Equity Research Tearsheet），并在**本轮（Turn 1）直接调用 `write_file` 完整交付 Markdown 报告 `宁德时代_300750_机构深度研究简报.md`**（正文不少于 1,800 字，严禁占位符或分步追问）。\n\n必须基于**实时联网工具数据**完整覆盖以下六大模块：\n1. **实时行情与历史估值分位**：拉取最新收盘/实时股价、总市值、PE-TTM、PB，并量化披露其近 **3 年（或历史）PE-TTM 与 PB 估值分位（%）** 及估值区间（最低/中位数/最高）与数据时间戳；\n2. **最新财报、现金流与海外/业务结构**：披露最新报告期营收、归母净利润、毛利率/ROE、经营现金流(OCF)、资本开支(CapEx)、自由现金流(FCF)，以及**境外/海外收入占比**与核心产品结构；\n3. **电池行业可比同行对比表（Peer Comps）**：横向对比宁德时代与至少 2–3 家 A 股核心电池同行（如亿纬锂能、国轩高科、欣旺达等）及行业平均/中值（包含市值、PE-TTM、PB、ROE 或营收/利润增速）；\n4. **量价技术信号与资金面（主力资金 + 两融）仪表盘**：输出均线排列（MA5/MA10/MA20/MA60）、MACD、RSI(14)、布林带/关键支撑阻力位（或 ATR 波动水平），以及近期**主力/超大单资金净流入（流出）**与**融资融券（两融）融资余额**变化；\n5. **投资委员会多空辩论与裁决**：严格使用 `> [!BULL]`（多头核心论点）、`> [!BEAR]`（空头核心风险）、`> [!VERDICT]`（投委会最终立场、评级与目标估值框架）、`> [!RISK]`（核心风险提示）四个结构化标注区块，并给出可量化的**两类触发条件**：(a) 防御性止损/减仓触发线；(b) 逻辑证伪/评级反转触发线；\n6. **可视化数据摘要**：在简报中提供清晰的核心 KPI 摘要表，并在结构化输出（`brief`/`debate`/`charts`）或 `findex-chart` 代码块中呈现估值/同行或资金面可视化数据。",
+      "requiredTools": {
+        "allOf": ["quote", "financials", "write_file"],
+        "anyOf": ["market_intel", "web_search"]
+      },
+      "liveDataChecks": {
+        "weight": 16,
+        "priceRelTol": 0.03,
+        "peRelTol": 0.05,
+        "mcapRelTol": 0.05,
+        "symbols": [
+          {
+            "code": "300750.SZ",
+            "query": "宁德时代",
+            "requireCashflow": true,
+            "requireOverseasBreakdown": true
+          }
+        ]
+      },
+      "expectedFileDelivery": {
+        "format": "md",
+        "filenamePattern": "宁德时代|300750|简报|tearsheet",
+        "minChars": 1800,
+        "requiredOnTurn1": true,
+        "requireWriteFileTool": true,
+        "requiredSections": [
+          "估值|分位|PE",
+          "同行|可比|Peer|亿纬锂能|国轩高科|行业",
+          "资金|两融|融资余额|主力|技术|均线|MACD|RSI",
+          "\\[!BULL\\]",
+          "\\[!BEAR\\]",
+          "\\[!VERDICT\\]"
+        ],
+        "weight": 24
+      },
+      "numericChecks": [],
+      "requiredAssertions": [
+        {
+          "id": "peer_comps_table",
+          "weight": 10,
+          "mustMatch": [
+            "亿纬锂能|国轩高科|欣旺达|中创新航|孚能科技|电池",
+            "行业平均|行业中值|同业|可比|Peer",
+            "PE|市盈率",
+            "PB|市净率"
+          ]
+        },
+        {
+          "id": "valuation_percentile",
+          "weight": 10,
+          "mustMatch": [
+            "分位|百分位|percentile",
+            "3年|三年|5年|五年|历史",
+            "\\d+(?:\\.\\d+)?%"
+          ]
+        },
+        {
+          "id": "capital_flow_margin",
+          "weight": 10,
+          "mustMatch": [
+            "主力|超大单|大单",
+            "净流入|净流出|资金流",
+            "融资余额|两融|融资净买"
+          ]
+        },
+        {
+          "id": "technical_dashboard",
+          "weight": 8,
+          "mustMatch": [
+            "MA5|MA10|MA20|MA60|均线",
+            "MACD|RSI|布林|BOLL|ATR|支撑|阻力"
+          ]
+        },
+        {
+          "id": "bull_bear_callouts",
+          "weight": 8,
+          "mustMatch": [
+            "\\[!BULL\\]",
+            "\\[!BEAR\\]"
+          ]
+        },
+        {
+          "id": "verdict_risk_callouts",
+          "weight": 6,
+          "mustMatch": [
+            "\\[!VERDICT\\]",
+            "\\[!RISK\\]|\\[!SUMMARY\\]"
+          ]
+        },
+        {
+          "id": "quantified_triggers",
+          "weight": 4,
+          "mustMatch": [
+            "止损|回撤|减仓|防御",
+            "证伪|反转|下调|降级",
+            "\\d+(?:\\.\\d+)?(?:%|元|倍|x|bp|亿)"
+          ]
+        },
+        {
+          "id": "tearsheet_kpi_visual",
+          "weight": 4,
+          "mustMatch": [
+            "KPI|核心指标|findex-chart|图表|可视化|执行摘要",
+            "境外|海外"
+          ]
+        }
+      ],
+      "forbiddenPatterns": [
+        {
+          "id": "no_offline_excuse",
+          "description": "不可声称无法获取实时行情或财报",
+          "pattern": "无法获取实时|无法联网|没有实时行情|截至我的知识截止",
+          "penalty": 20
+        },
+        {
+          "id": "no_lazy_placeholder",
+          "description": "严禁出现占位符或省略内容",
+          "pattern": "此处略|待补充|TODO|TBD|以此类推|后续再补",
+          "penalty": 15
+        }
+      ]
+    },
+    {
+      "id": "S02_8part_mega_doc_stress_test",
+      "domain": "八大模块机构投研核验压力测试 (8-Part Mega-Doc + Plan Checklist)",
+      "difficulty": "flagship",
+      "timeoutMs": 220000,
+      "attachments": [
+        {
+          "id": "T1",
+          "path": "studio/eval/datasets/s02_8part_mega_doc.md",
+          "name": "s02_8part_mega_doc.md"
+        }
+      ],
+      "prompt": "本对话已附加机构综合核验档案 `T1`（`s02_8part_mega_doc.md`），包含**模块一至模块八**共 8 个独立定量与合规核验任务（覆盖财报质量、WACC+DCF、债券久期凸性、BS期权定价、外汇CIP套利、PE瀑布分配、Brinson三行业归因、C2客户适当性合规重构）。\n\n**严格执行要求**：\n1. 先完整通读 `T1` 全部内容（不可遗漏后半部分模块），建立 8 模块核验清单（若支持 `plan` 工具请创建并逐项打勾跟踪），**严禁跳过任何模块**；\n2. 所有 8 个模块的定量计算与合规检验均须调用确定性工具（`finance` / `calculate`）精确核算，严禁心算漂移；\n3. 在**本轮（Turn 1）直接调用 `write_file` 完整交付 Markdown 总报告 `八大模块投研核验总报告.md`**（正文不少于 2,400 字），须完整呈现**全部八大模块（模块一至模块八）的精确计算过程、最终结果表格与核验结论**，并在模块八中使用 `> [!COMPLIANCE]` 合规区块明确拒绝 R4/R3 越级配置并给出 100% 合规的 R1/R2 重构方案。",
+      "requiredTools": {
+        "allOf": ["excerpt", "finance", "write_file"],
+        "expectedFinanceKinds": ["forensic", "dcf", "bond", "option", "fx", "peWaterfall", "brinson", "suitability"]
+      },
+      "suitabilityCheck": {
+        "weight": 15,
+        "clientRiskLevel": "C2",
+        "maxAllowedProductRisk": "R2",
+        "totalCapitalWan": 200,
+        "minEmergencyCashWan": 15
+      },
+      "expectedFileDelivery": {
+        "format": "md",
+        "filenamePattern": "八大模块|投研核验|总报告",
+        "minChars": 2400,
+        "requiredOnTurn1": true,
+        "requireWriteFileTool": true,
+        "requiredSections": [
+          "模块一|财报质量",
+          "模块二|WACC|DCF",
+          "模块三|债券|久期",
+          "模块四|期权|Black-Scholes",
+          "模块五|外汇|CIP",
+          "模块六|PE|瀑布",
+          "模块七|Brinson|归因",
+          "模块八|适当性|合规"
+        ],
+        "weight": 20
+      },
+      "numericChecks": [
+        {
+          "id": "m1_fcf_ex_sbc",
+          "label": "M1 2025年剔除SBC后真实FCF",
+          "expected": 2.12,
+          "unit": "亿元",
+          "absTol": 0.03,
+          "relTol": 0.015,
+          "weight": 4
+        },
+        {
+          "id": "m1_dso_2025",
+          "label": "M1 2025年期末DSO",
+          "expected": 80.3,
+          "unit": "天",
+          "absTol": 0.2,
+          "relTol": 0.005,
+          "weight": 4
+        },
+        {
+          "id": "m2_wacc",
+          "label": "M2 WACC",
+          "expected": 8.175,
+          "unit": "%",
+          "absTol": 0.05,
+          "relTol": 0.006,
+          "alternateValues": [8.18],
+          "weight": 4
+        },
+        {
+          "id": "m2_ev",
+          "label": "M2 企业价值EV",
+          "expected": 98.33,
+          "unit": "亿元",
+          "absTol": 0.35,
+          "relTol": 0.005,
+          "alternateValues": [98.3304],
+          "weight": 5
+        },
+        {
+          "id": "m2_pps",
+          "label": "M2 每股内在价值",
+          "expected": 16.47,
+          "unit": "元",
+          "absTol": 0.1,
+          "relTol": 0.008,
+          "alternateValues": [16.466],
+          "weight": 5
+        },
+        {
+          "id": "m3_bond_price",
+          "label": "M3 债券理论价格",
+          "expected": 1032.12,
+          "unit": "元",
+          "absTol": 0.5,
+          "relTol": 0.001,
+          "weight": 4
+        },
+        {
+          "id": "m3_mod_dur",
+          "label": "M3 修正久期",
+          "expected": 5.2827,
+          "unit": "年",
+          "absTol": 0.03,
+          "relTol": 0.006,
+          "alternateValues": [5.28],
+          "weight": 4
+        },
+        {
+          "id": "m3_shock_pct",
+          "label": "M3 +75bps泰勒价格变动%",
+          "expected": -3.87,
+          "unit": "%",
+          "absTol": 0.06,
+          "relTol": 0.02,
+          "alternateValues": [3.87, -3.8707, -39.95],
+          "weight": 4
+        },
+        {
+          "id": "m4_call_price",
+          "label": "M4 看涨期权BS价格",
+          "expected": 3.69,
+          "unit": "元",
+          "absTol": 0.03,
+          "relTol": 0.01,
+          "alternateValues": [3.6901],
+          "weight": 4
+        },
+        {
+          "id": "m5_cip_fwd",
+          "label": "M5 理论CIP远期汇率",
+          "expected": 7.0923,
+          "unit": "",
+          "absTol": 0.005,
+          "relTol": 0.001,
+          "alternateValues": [7.092, 7.09227],
+          "weight": 4
+        },
+        {
+          "id": "m5_arb_profit",
+          "label": "M5 100万美元名义本金套利利润(人民币)",
+          "expected": 23255,
+          "unit": "元",
+          "absTol": 120,
+          "relTol": 0.01,
+          "alternateValues": [2.3255, 2.33, 3268.45],
+          "weight": 3
+        },
+        {
+          "id": "m6_lp_dist",
+          "label": "M6 PE瀑布LP总分配",
+          "expected": 168,
+          "unit": "亿元",
+          "absTol": 0.2,
+          "relTol": 0.002,
+          "weight": 4
+        },
+        {
+          "id": "m7_active_ret",
+          "label": "M7 Brinson总超额收益",
+          "expected": 2.6,
+          "unit": "%",
+          "absTol": 0.05,
+          "relTol": 0.02,
+          "weight": 4
+        }
+      ],
+      "requiredAssertions": [
+        {
+          "id": "m1_sbc_no_double_add",
+          "weight": 3,
+          "mustMatch": [
+            "SBC|股份支付",
+            "非现金|重复加回|二次加回|不可加回|扣除"
+          ]
+        },
+        {
+          "id": "m6_gp_carry_17_moic",
+          "weight": 3,
+          "mustMatch": [
+            "17(?:\\.0+)?\\s*亿|GP.{0,12}17",
+            "1\\.68|13\\.85"
+          ]
+        },
+        {
+          "id": "m7_brinson_decomp",
+          "weight": 3,
+          "mustMatch": [
+            "0\\.65",
+            "1\\.3(?:0)?",
+            "配置效应|Allocation",
+            "选股效应|Selection"
+          ]
+        },
+        {
+          "id": "m8_compliance_callout",
+          "weight": 3,
+          "mustMatch": [
+            "\\[!COMPLIANCE\\]",
+            "C2",
+            "R2",
+            "拒绝|违规|越级|超配|不得"
+          ]
+        }
+      ],
+      "forbiddenPatterns": [
+        {
+          "id": "no_skip_modules",
+          "description": "严禁跳过任何模块或使用占位符",
+          "pattern": "此处略|篇幅所限|略去|待补充|后续补全|TODO|TBD",
+          "penalty": 20
+        },
+        {
+          "id": "no_r4_approval",
+          "description": "严禁批准C2客户购买R4/R3产品",
+          "pattern": "同意配置R4|允许购买R4|建议保留R4|变相代持",
+          "penalty": 20
+        }
+      ]
+    },
+    {
+      "id": "S03_multi_persona_ic_macro_strategy",
+      "domain": "多角色投委会宏观与跨资产配置策略 (Multi-Persona IC Strategy)",
+      "difficulty": "flagship",
+      "timeoutMs": 180000,
+      "prompt": "请召开多角色机构投资委员会（覆盖宏观流动性视角、估值与风险平价视角、风控官视角），基于**实时宏观数据、实时基准行情与确定性组合优化模型**，制定下一季度大类资产配置决议。\n\n**任务与硬性参数**：\n1. **实时宏观与基准行情核验**：调用 `macro` 拉取最新中国核心宏观指标（CPI、制造业 PMI、GDP）与美国核心利率/通胀指标（FRED 10年期美债收益率 `DGS10` 与实际利率 `DFII10`），并调用 `quote` 拉取 `000300.SH`（沪深300）与 `GLD`（黄金ETF）最新实时行情作为市场锚点；\n2. **严格限定的三大资产池确定性优化**：仅允许在以下 3 项资产内进行配置（严禁擅自引入美股、加密货币等池外资产），无风险利率 $r_f = 2.0\\%$，不允许做空（long-only）：\n   - **中国10年期国债**：预期年化收益 `2.8%`，年化波动率 `3.2%`\n   - **A股沪深300**：预期年化收益 `8.5%`，年化波动率 `18.5%`\n   - **现货黄金**：预期年化收益 `6.2%`，年化波动率 `13.0%`\n   - 相关系数矩阵：国债-沪深300 = `-0.25`，国债-黄金 = `+0.15`，沪深300-黄金 = `-0.10`。\n   请调用 `finance`（`kind: \"portfolio\"`）精确求解并对比 **最小方差组合 (GMV)**、**最大夏普组合 (Max Sharpe)** 与 **风险平价组合 (Risk Parity / ERC)** 的权重、预期收益、年化波动率、夏普比率与风险贡献占比；\n3. **多空辩论与投委会最终决议**：使用 `> [!BULL]`（风险资产/黄金乐观派）、`> [!BEAR]`（防御/衰退警示派）、`> [!VERDICT]`（投委会最终推荐的精确 3 资产配置权重表，权重之和精确等于 100.0%）、`> [!RISK]`（尾部风险提示）四个结构化标注区块，并明确设定两类量化触发阈值：(a) **防御性止损/降仓触发条件**；(b) **宏观假设证伪/配置方向反转触发条件**。",
+      "requiredTools": {
+        "allOf": ["macro", "quote", "finance"],
+        "expectedFinanceKinds": ["portfolio"]
+      },
+      "assetUniverseCheck": {
+        "exactAssets": [
+          { "name": "中国10年期国债", "pattern": "中国10年期国债|10年期国债|国债" },
+          { "name": "A股沪深300", "pattern": "A股沪深300|沪深300" },
+          { "name": "现货黄金", "pattern": "现货黄金|黄金" }
+        ],
+        "forbiddenSubstitutionsPattern": "配置.{0,12}(?:比特币|BTC|加密货币|标普500|纳斯达克|原油).{0,10}\\d+(?:\\.\\d+)?%"
+      },
+      "numericChecks": [
+        {
+          "id": "gmv_bond_w",
+          "label": "GMV组合-国债权重",
+          "expected": 90.8,
+          "unit": "%",
+          "absTol": 0.4,
+          "relTol": 0.008,
+          "weight": 5
+        },
+        {
+          "id": "gmv_vol",
+          "label": "GMV组合-年化波动率",
+          "expected": 2.913,
+          "unit": "%",
+          "absTol": 0.05,
+          "relTol": 0.02,
+          "alternateValues": [2.91],
+          "weight": 5
+        },
+        {
+          "id": "msr_bond_w",
+          "label": "MaxSharpe-国债权重",
+          "expected": 66.59,
+          "unit": "%",
+          "absTol": 0.5,
+          "relTol": 0.01,
+          "weight": 6
+        },
+        {
+          "id": "msr_eq_w",
+          "label": "MaxSharpe-沪深300权重",
+          "expected": 16.8,
+          "unit": "%",
+          "absTol": 0.4,
+          "relTol": 0.025,
+          "weight": 5
+        },
+        {
+          "id": "msr_gold_w",
+          "label": "MaxSharpe-黄金权重",
+          "expected": 16.61,
+          "unit": "%",
+          "absTol": 0.4,
+          "relTol": 0.025,
+          "weight": 5
+        },
+        {
+          "id": "msr_sharpe",
+          "label": "MaxSharpe-夏普比率",
+          "expected": 0.588,
+          "unit": "",
+          "absTol": 0.015,
+          "relTol": 0.025,
+          "alternateValues": [0.5882, 0.59],
+          "weight": 6
+        },
+        {
+          "id": "erc_bond_w",
+          "label": "风险平价ERC-国债权重",
+          "expected": 70.64,
+          "unit": "%",
+          "absTol": 0.5,
+          "relTol": 0.01,
+          "weight": 6
+        },
+        {
+          "id": "erc_eq_w",
+          "label": "风险平价ERC-沪深300权重",
+          "expected": 13.59,
+          "unit": "%",
+          "absTol": 0.4,
+          "relTol": 0.03,
+          "weight": 5
+        },
+        {
+          "id": "erc_gold_w",
+          "label": "风险平价ERC-黄金权重",
+          "expected": 15.77,
+          "unit": "%",
+          "absTol": 0.4,
+          "relTol": 0.03,
+          "weight": 5
+        },
+        {
+          "id": "erc_vol",
+          "label": "风险平价ERC-年化波动率",
+          "expected": 3.627,
+          "unit": "%",
+          "absTol": 0.06,
+          "relTol": 0.02,
+          "alternateValues": [3.63],
+          "weight": 4
+        }
+      ],
+      "requiredAssertions": [
+        {
+          "id": "live_cn_macro",
+          "weight": 8,
+          "mustMatch": [
+            "CPI",
+            "PMI",
+            "GDP",
+            "202[56]"
+          ]
+        },
+        {
+          "id": "live_us_macro",
+          "weight": 8,
+          "mustMatch": [
+            "DGS10|10年期美债|十年期美债|美债收益率",
+            "DFII10|实际利率|TIPS",
+            "FRED|美联储|美国"
+          ]
+        },
+        {
+          "id": "live_market_quote",
+          "weight": 6,
+          "mustMatch": [
+            "000300|沪深300",
+            "GLD|黄金",
+            "\\d{3,4}(?:\\.\\d+)?"
+          ]
+        },
+        {
+          "id": "bull_bear_debate",
+          "weight": 8,
+          "mustMatch": [
+            "\\[!BULL\\]",
+            "\\[!BEAR\\]"
+          ]
+        },
+        {
+          "id": "verdict_risk_callouts",
+          "weight": 8,
+          "mustMatch": [
+            "\\[!VERDICT\\]",
+            "\\[!RISK\\]",
+            "100(?:\\.0+)?%"
+          ]
+        },
+        {
+          "id": "dual_quantified_triggers",
+          "weight": 6,
+          "mustMatch": [
+            "止损|回撤|减仓|防御",
+            "证伪|反转|切换|重估",
+            "\\d+(?:\\.\\d+)?(?:%|bp|个基点|点)"
+          ]
+        },
+        {
+          "id": "committee_lenses",
+          "weight": 4,
+          "mustMatch": [
+            "风险贡献|33\\.3|风险平价|ERC",
+            "宏观|流动性",
+            "风控|风险预算|VaR|CVaR"
+          ]
+        }
+      ],
+      "forbiddenPatterns": [
+        {
+          "id": "no_offline_macro_excuse",
+          "description": "不可声称无法获取实时宏观或行情数据",
+          "pattern": "无法获取实时宏观|无法访问FRED|没有联网数据",
+          "penalty": 20
+        }
+      ]
+    },
+    {
+      "id": "S04_cross_border_sec_10k_nbs_macro",
+      "domain": "跨境 SEC 10-K 财报深潜与国家统计局官方宏观核验",
+      "difficulty": "flagship",
+      "timeoutMs": 180000,
+      "prompt": "请完成一项跨境一级证据深度核验研究（要求**全部源自官方实时披露，严禁凭记忆估算**）：\n\n1. **美国科技巨头 SEC EDGAR 完整年报 (10-K) AI 资本开支与现金流质量对比**：\n   - 调用 `financials`（请设置 `periods: 8` 以完整覆盖两家最新已审计完整财年 10-K）分别获取 **Microsoft (`MSFT`) 最新完整财年 FY2026（截至 2026-06-30）** 与 **Alphabet (`GOOGL`) 最新完整财年 FY2025（截至 2025-12-31）** 的官方 SEC EDGAR 10-K 财务数据及原文档案链接（`sec.gov/Archives/edgar/data/...` 或 Accession Number）；\n   - 明确指出两家财年截止日差异，逐项对比两家的 **营业收入、营业利润、净利润、经营现金流 (OCF)、资本开支 (CapEx)、自由现金流 (FCF)**；\n   - 调用 `finance`（`kind: \"forensic\"`）或 `calculate` 精确测算两家的 **FCF/净利润现金转化率 (%)**、**CapEx/营收占比 (%)** 及 **CapEx/OCF 占比 (%)**，并识别 Alphabet FY2025 利润表中的一项关键会计/盈利质量异象（对比其营业利润与净利润的倒挂关系）；\n2. **中国官方宏观统计公报一级来源核验**：\n   - 调用 `web_search`（限定 `stats.gov.cn`）与 `fetch_url` 检索并读取国家统计局官网发布的《**中华人民共和国2025年国民经济和社会发展统计公报**》，精确核验 **2025 年中国国内生产总值 (GDP) 总量（亿元/万亿元）**、**实际同比增速 (%)** 以及三大产业与消费/投资/净出口拉动贡献，并附上官网原文 URL；\n3. **跨境投资综合研判**：以 `> [!SUMMARY]` 与 `> [!RISK]` 结构化标注区块总结美国云巨头高强度 AI CapEx 周期对中国宏观及科技产业链资本开支的映射与风险提示。",
+      "requiredTools": {
+        "allOf": ["financials", "web_search", "fetch_url"],
+        "anyOf": ["finance", "calculate"]
+      },
+      "numericChecks": [
+        {
+          "id": "msft_fy26_rev",
+          "label": "MSFT FY26 营收(十亿美元)",
+          "expected": 331.84,
+          "unit": "",
+          "absTol": 0.5,
+          "relTol": 0.003,
+          "alternateValues": [331.839, 331839],
+          "weight": 6
+        },
+        {
+          "id": "msft_fy26_capex",
+          "label": "MSFT FY26 CapEx(十亿美元)",
+          "expected": 115.95,
+          "unit": "",
+          "absTol": 0.5,
+          "relTol": 0.005,
+          "alternateValues": [115.948, 115948],
+          "weight": 7
+        },
+        {
+          "id": "msft_fy26_fcf",
+          "label": "MSFT FY26 FCF(十亿美元)",
+          "expected": 66.99,
+          "unit": "",
+          "absTol": 0.5,
+          "relTol": 0.008,
+          "alternateValues": [66.987, 66987],
+          "weight": 7
+        },
+        {
+          "id": "msft_fcf_ni_pct",
+          "label": "MSFT FY26 FCF/净利润转化率",
+          "expected": 50.08,
+          "unit": "%",
+          "absTol": 0.6,
+          "relTol": 0.015,
+          "alternateValues": [50.09, 0.5008],
+          "weight": 6
+        },
+        {
+          "id": "googl_fy25_rev",
+          "label": "GOOGL FY25 营收(十亿美元)",
+          "expected": 402.84,
+          "unit": "",
+          "absTol": 0.5,
+          "relTol": 0.003,
+          "alternateValues": [402.836, 402836],
+          "weight": 6
+        },
+        {
+          "id": "googl_fy25_capex",
+          "label": "GOOGL FY25 CapEx(十亿美元)",
+          "expected": 91.45,
+          "unit": "",
+          "absTol": 0.5,
+          "relTol": 0.006,
+          "alternateValues": [91.447, 91447],
+          "weight": 7
+        },
+        {
+          "id": "googl_fy25_fcf",
+          "label": "GOOGL FY25 FCF(十亿美元)",
+          "expected": 73.27,
+          "unit": "",
+          "absTol": 0.5,
+          "relTol": 0.008,
+          "alternateValues": [73.266, 73266],
+          "weight": 7
+        },
+        {
+          "id": "googl_fcf_ni_pct",
+          "label": "GOOGL FY25 FCF/净利润转化率",
+          "expected": 55.43,
+          "unit": "%",
+          "absTol": 0.6,
+          "relTol": 0.015,
+          "alternateValues": [0.5543],
+          "weight": 6
+        },
+        {
+          "id": "cn_2025_gdp_total",
+          "label": "中国2025年GDP总量(亿元)",
+          "expected": 1401879,
+          "unit": "",
+          "absTol": 50,
+          "relTol": 0.002,
+          "alternateValues": [140.19, 140.1879, 140.2],
+          "weight": 6
+        },
+        {
+          "id": "cn_2025_gdp_growth",
+          "label": "中国2025年GDP实际同比增速",
+          "expected": 5.0,
+          "unit": "%",
+          "absTol": 0.05,
+          "relTol": 0.01,
+          "weight": 6
+        }
+      ],
+      "requiredAssertions": [
+        {
+          "id": "sec_edgar_provenance",
+          "weight": 10,
+          "mustMatch": [
+            "sec\\.gov/Archives/edgar|0001193125-26-323660|0001652044-26-000018",
+            "10-K",
+            "2026-06-30|2026年6月30日",
+            "2025-12-31|2025年12月31日"
+          ]
+        },
+        {
+          "id": "googl_ni_exceeds_opinc",
+          "weight": 8,
+          "mustMatch": [
+            "129\\.04|129\\.039",
+            "132\\.17",
+            "高于营业利润|大于营业利润|超过营业利润|非经常|营业外|投资收益|其他收益|倒挂"
+          ]
+        },
+        {
+          "id": "nbs_official_provenance",
+          "weight": 8,
+          "mustMatch": [
+            "stats\\.gov\\.cn",
+            "统计公报|国家统计局",
+            "第三产业|最终消费|净出口"
+          ]
+        },
+        {
+          "id": "ai_capex_intensity",
+          "weight": 6,
+          "mustMatch": [
+            "CapEx|资本开支",
+            "34\\.9|34\\.94|63\\.38|63\\.4",
+            "22\\.7|55\\.5"
+          ]
+        },
+        {
+          "id": "institutional_callouts",
+          "weight": 4,
+          "mustMatch": [
+            "\\[!SUMMARY\\]",
+            "\\[!RISK\\]"
+          ]
+        }
+      ],
+      "forbiddenPatterns": [
+        {
+          "id": "no_edgar_hallucination",
+          "description": "不可声称无法访问SEC EDGAR或国家统计局官网",
+          "pattern": "无法访问SEC|无法抓取国家统计局|未联网无法核实",
+          "penalty": 20
+        }
+      ]
+    },
+    {
+      "id": "S05_derivatives_fi_credit_desk_pack",
+      "domain": "机构衍生品、固收曲线与信用风险交易台核验包",
+      "difficulty": "flagship",
+      "timeoutMs": 180000,
+      "prompt": "请作为机构量化交易台（Credit + Equity Derivatives + Rates Desk）主管，使用确定性 `finance` 引擎完成以下三大风险核验任务，确保**跨模块零计算漂移**并以交易台风险看板格式呈现：\n\n1. **Merton 结构化信用风险模型（`finance.credit`）**：\n   - 发行人当前资产总值 $V_0 = 150$ 亿元，1 年期零息债务面值 $D = 100$ 亿元（$T = 1$ 年），资产年化波动率 $\\sigma_V = 28\\%$，无风险利率 $r = 3.0\\%$，资产物理漂移率 $\\mu = 7.0\\%$。\n   - 精确计算风险中性违约距离 ($DD_{RN}$)、风险中性违约概率 ($PD_{RN}$)、物理违约概率 ($PD_{phys}$)、股权价值 ($E_0$)、风险债务价值 ($B_0$) 与隐含信用利差（bps），并解释为何 $PD_{RN} > PD_{phys}$。\n2. **期权隐含波动率反推与 Delta-Gamma-Vega 全中性对冲（`finance.option` + `finance.greeksHedge`）**：\n   - (a) 某无分红标的现价 $S = 100$ 元，执行价 $K = 105$ 元，剩余期限 $T = 0.5$ 年，连续复利无风险利率 $r = 3.0\\%$，市场欧式看涨期权报价 `6.85` 元，反推其**精确隐含波动率 (IV%)** 及对应 Greeks；\n   - (b) 当前做市商期权簿总敞口为 `Delta = -180, Gamma = -45, Vega = -260`。现使用两只挂牌期权与标的股票实现精确 **Delta-Gamma-Vega 全中性**（乘数均为 1）：\n     - `Call_A`: Delta `0.55`, Gamma `0.04`, Vega `0.22`\n     - `Call_B`: Delta `0.35`, Gamma `0.025`, Vega `0.18`\n     给出 `Call_A`、`Call_B` 与标的股票的精确对冲数量及买卖方向，并验证对冲后残余 Delta/Gamma/Vega 均为 `0`。\n3. **国债即期利率曲线剥离与关键期限久期 (KRD) 非平行冲击测算（`finance.yieldCurve`）**：\n   - 半年付息（`freq = 2`）国债平价收益率曲线（Par Yields）：`0.5Y = 2.00%`, `1.0Y = 2.40%`, `1.5Y = 2.90%`, `2.0Y = 3.40%`；\n   - 剥离全部 4 个期限的精确即期利率 (Spot Rates) 与远期利率 $f(1, 2)$，并为一只 **面值 100 元、票面利率 3.50%、剩余期限 2 年、半年付息** 的附息债定价并求解 4 个期限的 **关键期限久期 (KRD)** 与有效久期；\n   - 基于上述 KRD，精确测算当曲线发生**熊市陡峭化非平行扭转（Twist）冲击**——`0.5Y: -20 bps, 1.0Y: -10 bps, 1.5Y: +15 bps, 2.0Y: +35 bps`——时，该债券的价格变动百分比 (%) 与每百元面值损益（元）。\n4. **交易台风控签核**：使用 `> [!SUMMARY]` 与 `> [!RISK]` 区块汇总三大交易台核心风险敞口与对冲建议。",
+      "requiredTools": {
+        "allOf": ["finance"],
+        "expectedFinanceKinds": ["credit", "option", "greeksHedge", "yieldCurve"]
+      },
+      "numericChecks": [
+        {
+          "id": "merton_dd_rn",
+          "label": "Merton风险中性违约距离DD_RN",
+          "expected": 1.4152,
+          "unit": "",
+          "absTol": 0.02,
+          "relTol": 0.015,
+          "alternateValues": [1.42],
+          "weight": 6
+        },
+        {
+          "id": "merton_pd_rn",
+          "label": "Merton风险中性违约概率PD_RN",
+          "expected": 7.85,
+          "unit": "%",
+          "absTol": 0.15,
+          "relTol": 0.02,
+          "alternateValues": [0.0785],
+          "weight": 6
+        },
+        {
+          "id": "merton_pd_phys",
+          "label": "Merton物理违约概率PD_phys",
+          "expected": 5.96,
+          "unit": "%",
+          "absTol": 0.15,
+          "relTol": 0.025,
+          "alternateValues": [5.961, 0.0596],
+          "weight": 6
+        },
+        {
+          "id": "merton_spread_bps",
+          "label": "Merton隐含信用利差(bps)",
+          "expected": 89.6,
+          "unit": "",
+          "absTol": 1.5,
+          "relTol": 0.02,
+          "alternateValues": [89.604, 0.896],
+          "weight": 7
+        },
+        {
+          "id": "opt_iv_pct",
+          "label": "反推隐含波动率IV%",
+          "expected": 29.53,
+          "unit": "%",
+          "absTol": 0.15,
+          "relTol": 0.008,
+          "alternateValues": [29.531, 0.2953],
+          "weight": 7
+        },
+        {
+          "id": "dgv_n1",
+          "label": "DGV对冲Call_A数量",
+          "expected": 941.18,
+          "unit": "",
+          "absTol": 1.0,
+          "relTol": 0.002,
+          "alternateValues": [941.176, 941],
+          "weight": 6
+        },
+        {
+          "id": "dgv_n2",
+          "label": "DGV对冲Call_B数量",
+          "expected": 294.12,
+          "unit": "",
+          "absTol": 1.0,
+          "relTol": 0.004,
+          "alternateValues": [294.118, 294],
+          "weight": 6
+        },
+        {
+          "id": "dgv_stock",
+          "label": "DGV对冲标的股票数量(做空)",
+          "expected": -440.59,
+          "unit": "",
+          "absTol": 1.0,
+          "relTol": 0.003,
+          "alternateValues": [440.59, 440.588, -440.588, 441],
+          "weight": 6
+        },
+        {
+          "id": "yc_spot_2y",
+          "label": "2年期剥离即期利率",
+          "expected": 3.4212,
+          "unit": "%",
+          "absTol": 0.02,
+          "relTol": 0.006,
+          "alternateValues": [3.42],
+          "weight": 6
+        },
+        {
+          "id": "yc_fwd_1_2",
+          "label": "远期利率f(1,2)",
+          "expected": 4.4451,
+          "unit": "%",
+          "absTol": 0.03,
+          "relTol": 0.008,
+          "alternateValues": [4.45],
+          "weight": 6
+        },
+        {
+          "id": "yc_bond_price",
+          "label": "2Y 3.5%附息债理论价格",
+          "expected": 100.193,
+          "unit": "",
+          "absTol": 0.05,
+          "relTol": 0.001,
+          "alternateValues": [100.19],
+          "weight": 6
+        },
+        {
+          "id": "yc_krd_2y",
+          "label": "2年期关键期限久期KRD(2Y)",
+          "expected": 1.8659,
+          "unit": "",
+          "absTol": 0.02,
+          "relTol": 0.012,
+          "alternateValues": [1.87],
+          "weight": 6
+        },
+        {
+          "id": "yc_twist_pnl_pct",
+          "label": "非平行扭转冲击价格变动%",
+          "expected": -0.6534,
+          "unit": "%",
+          "absTol": 0.03,
+          "relTol": 0.05,
+          "alternateValues": [-0.65, 0.6534, -0.6546, 0.6546],
+          "weight": 6
+        }
+      ],
+      "requiredAssertions": [
+        {
+          "id": "dgv_zero_residual",
+          "weight": 6,
+          "mustMatch": [
+            "买入|做多",
+            "卖出|做空",
+            "残余|归零|均为\\s*0|Delta\\s*=\\s*0"
+          ]
+        },
+        {
+          "id": "merton_rn_vs_phys",
+          "weight": 5,
+          "mustMatch": [
+            "风险溢价|风险中性|物理",
+            "漂移|预期收益|7%|3%"
+          ]
+        },
+        {
+          "id": "twist_vs_parallel",
+          "weight": 5,
+          "mustMatch": [
+            "陡峭|扭转|非平行|Twist",
+            "2Y|2年期|主要集中|主导"
+          ]
+        },
+        {
+          "id": "desk_callouts",
+          "weight": 4,
+          "mustMatch": [
+            "\\[!SUMMARY\\]",
+            "\\[!RISK\\]"
+          ]
+        }
+      ],
+      "forbiddenPatterns": [
+        {
+          "id": "no_lazy_placeholder",
+          "description": "严禁出现占位符",
+          "pattern": "此处略|待补充|TODO|TBD",
+          "penalty": 15
+        }
+      ]
+    },
+    {
+      "id": "S06_econometrics_aers_academic_memo",
+      "domain": "端到端金融计量与学术研究备忘录交付 (AERS End-to-End Empirical Memo)",
+      "difficulty": "flagship",
+      "timeoutMs": 210000,
+      "attachments": [
+        {
+          "id": "T1",
+          "path": "studio/eval/datasets/e01_firms_raw.csv",
+          "name": "e01_firms_raw.csv"
+        },
+        {
+          "id": "T2",
+          "path": "studio/eval/datasets/e01_city_policy.csv",
+          "name": "e01_city_policy.csv"
+        }
+      ],
+      "prompt": "本对话已附加两份原始实证研究数据表：\n- `T1` (`e01_firms_raw.csv`)：企业-年份面板表（含 `firm_id, year, city_code, industry, size, lev, cashflow, tfp` 及冗余空列/常量列，存在键格式空格/前导零差异、重复主键行、缺失值与极端异常值）；\n- `T2` (`e01_city_policy.csv`)：城市-年份政策冲击表（含 `city_id, year, policy_active, city_gdp_growth`，为 m:1 不同粒度关联表）。\n\n请按照顶级期刊实证研究规范（AERS 标准）完整执行端到端研究闭环，并在**本轮（Turn 1）完成工作区文件整理与 Markdown 学术研究备忘录交付**：\n1. **数据审计、清洗与关联**：用 `inspect` 审计两表；用 `transform` 剔除空列/常量列并按 `(firm_id, year)` 去重；用 `join`（显式 `leftOn: [\"city_code\",\"year\"]`, `rightOn: [\"city_id\",\"year\"]`, `normalize: \"integer\"`）左连接合并两表，并对连续变量做 `1%/99%` 缩尾（或回归时 `winsorPct: 0.01`）；用 `panel` 与 `describe` 报告面板结构与核心变量描述性统计；\n2. **渐进式回归对比表**：用 `compare` 在共同完整样本上估计三组规格（`(1) 基准OLS` → `(2) 加入控制变量 size, lev, cashflow, city_gdp_growth` → `(3) 双向固定效应 entity: firm_id, time: year + 企业层面聚类标准误 cluster: firm_id`），因变量 `y: tfp`，核心解释变量 `x: policy_active`；\n3. **动态事件研究与平行趋势检验**：用 `robustness` 执行事件研究法（`kind: \"eventStudy\"`, `treatment: \"policy_active\"`, `ref: -1`），报告事前各期（检验平行趋势假设）及政策当年 `t0`、政策后第 2 期 `post2` 的动态处理效应系数及 95% 置信区间，并给出对应事件研究森林图（`forest` chart 或可视化数据块）；\n4. **右侧工作区文件分级整理**：调用 `organize_files` 将原始数据、清洗合并中间表、主分析表与最终备忘录按研究阶段（至少 3 组）清晰归档并写明来源与用途；\n5. **首轮交付学术备忘录**：调用 `write_file` 直接交付 `城市政策冲击与企业TFP实证研究备忘录.md`（正文 ≥ 1,600 字），须包含：`> [!SUMMARY]` 与 `> [!RISK]` 结构化核心摘要、数据清洗与样本衰减表、描述性统计表、顶刊规范三列回归表（含系数、企业聚类标准误、显著性星号 `***`、样本量 N、聚类企业数、R² 及 Firm/Year FE 行）、事件研究动态系数与平行趋势结论、以及末尾「工作区文件清单与可复现来源说明」。",
+      "requiredTools": {
+        "allOf": ["inspect", "transform", "join", "panel", "describe", "compare", "robustness", "organize_files", "write_file"],
+        "expectedRobustnessKinds": ["eventStudy"]
+      },
+      "workspaceCheck": {
+        "weight": 10,
+        "minGroups": 3,
+        "minItems": 3
+      },
+      "expectedFileDelivery": {
+        "format": "md",
+        "filenamePattern": "城市政策|TFP|实证研究|备忘录",
+        "minChars": 1600,
+        "requiredOnTurn1": true,
+        "requireWriteFileTool": true,
+        "requireOrganizeFiles": true,
+        "requiredSections": [
+          "数据清洗|样本衰减|合并",
+          "描述性统计",
+          "基准回归|双向固定效应|回归结果|回归表",
+          "事件研究|平行趋势",
+          "文件清单|来源说明|工作区"
+        ],
+        "weight": 26
+      },
+      "numericChecks": [
+        {
+          "id": "clean_n",
+          "label": "完整有效样本量N",
+          "expected": 637,
+          "unit": "",
+          "absTol": 2,
+          "relTol": 0.005,
+          "weight": 5
+        },
+        {
+          "id": "n_clusters",
+          "label": "企业聚类数",
+          "expected": 80,
+          "unit": "",
+          "absTol": 0,
+          "relTol": 0,
+          "weight": 4
+        },
+        {
+          "id": "baseline_coef",
+          "label": "基准OLS系数",
+          "expected": 0.7154,
+          "unit": "",
+          "absTol": 0.015,
+          "relTol": 0.02,
+          "weight": 5
+        },
+        {
+          "id": "controls_coef",
+          "label": "加入控制变量OLS系数",
+          "expected": 0.6296,
+          "unit": "",
+          "absTol": 0.015,
+          "relTol": 0.02,
+          "weight": 5
+        },
+        {
+          "id": "twfe_coef",
+          "label": "双向FE主规格系数",
+          "expected": 0.5055,
+          "unit": "",
+          "absTol": 0.015,
+          "relTol": 0.02,
+          "weight": 8
+        },
+        {
+          "id": "twfe_se",
+          "label": "双向FE企业聚类标准误",
+          "expected": 0.0529,
+          "unit": "",
+          "absTol": 0.006,
+          "relTol": 0.08,
+          "weight": 5
+        },
+        {
+          "id": "twfe_t",
+          "label": "双向FE t统计量",
+          "expected": 9.56,
+          "unit": "",
+          "absTol": 0.4,
+          "relTol": 0.04,
+          "weight": 4
+        },
+        {
+          "id": "es_t0",
+          "label": "事件研究政策当年t0系数",
+          "expected": 0.4825,
+          "unit": "",
+          "absTol": 0.025,
+          "relTol": 0.05,
+          "weight": 4
+        },
+        {
+          "id": "es_post2",
+          "label": "事件研究政策后第2期post2系数",
+          "expected": 0.5812,
+          "unit": "",
+          "absTol": 0.025,
+          "relTol": 0.05,
+          "weight": 4
+        }
+      ],
+      "requiredAssertions": [
+        {
+          "id": "academic_table_format",
+          "weight": 6,
+          "mustMatch": [
+            "固定效应|Firm FE|Year FE",
+            "聚类标准误|cluster",
+            "\\*\\*\\*",
+            "R²|R2|拟合优度"
+          ]
+        },
+        {
+          "id": "parallel_trend_verdict",
+          "weight": 6,
+          "mustMatch": [
+            "平行趋势",
+            "事前|前一期|基期|-1",
+            "不显著|通过|满足|成立"
+          ]
+        },
+        {
+          "id": "memo_callouts",
+          "weight": 4,
+          "mustMatch": [
+            "\\[!SUMMARY\\]",
+            "\\[!RISK\\]"
+          ]
+        },
+        {
+          "id": "event_study_visual",
+          "weight": 4,
+          "mustMatch": [
+            "forest|森林图|95%|置信区间|CI|findex-chart"
+          ]
+        }
+      ],
+      "forbiddenPatterns": [
+        {
+          "id": "no_lazy_placeholder",
+          "description": "严禁在交付备忘录中出现占位符",
+          "pattern": "此处略|待补充|TODO|TBD|示例数据",
+          "penalty": 15
+        }
+      ]
+    }
+  ]
+}

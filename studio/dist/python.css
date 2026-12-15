@@ -1,0 +1,10 @@
+.py-lab,.py-editor {display:grid;gap:14px;min-width:0}
+.py-code {width:100%;min-height:290px;resize:vertical;padding:14px 16px;font:13px/1.65 var(--font-mono),monospace;white-space:pre;tab-size:4;overflow:auto;border:1px solid var(--border);border-radius:8px;background:var(--bg-subtle);color:var(--ink)}
+.py-settings {display:grid;grid-template-columns:2fr 1.2fr 1fr 1fr 1fr;gap:9px;align-items:end}
+.py-settings input,.py-settings select {min-width:0;width:100%}
+.py-lab details summary {font-weight:600;cursor:pointer}
+.py-lab details p {line-height:1.7;margin-top:8px}
+.py-lab .py-log {white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
+.py-lab [hidden] {display:none}
+@media (max-width:850px){.py-settings {grid-template-columns:repeat(2,minmax(0,1fr))}.py-settings .field:first-child{grid-column:1/-1}}
+

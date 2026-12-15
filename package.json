@@ -1,0 +1,14 @@
+{
+  "name": "findex-research-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test",
+    "build": "node studio/export.mjs",
+    "dev": "node studio/server.mjs",
+    "start": "node studio/server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
