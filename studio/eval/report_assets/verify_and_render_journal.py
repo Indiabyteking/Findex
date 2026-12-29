@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 import pathlib
+import re
 import fitz
 
-ROOT = pathlib.Path(r"c:\WORK\Findex")
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 PDF_PATH = ROOT / "金融计量学结课报告.pdf"
 MD_PATH = ROOT / "金融计量学结课报告.md"
 DOCX_PATH = ROOT / "金融计量学结课报告.docx"
@@ -42,13 +43,24 @@ for i, p in enumerate(doc, 1):
 full = "\n".join(all_text)
 md = MD_PATH.read_text(encoding="utf-8")
 body = md.split("## 参考文献")[0]
+
 authors = [
-    "陈强", "邹文理", "Abadie", "Ang", "Borusyak", "Breusch", "Chen", "Corrado",
-    "Cowan", "Engle", "Fama", "Fisman", "Foucault", "Glosten", "Gosset", "Gu",
-    "Hansen", "Hausman", "Kaplanski", "Kupiec", "Lind", "MacKinlay", "McDonald",
-    "Nelson", "Newey", "Petersen", "Rosenbaum", "Tobin", "White", "Zhou",
+    "陈强", "邹文理", "Abadie", "Ang", "Bollerslev", "Borusyak", "Breusch", "Cattaneo",
+    "Chen", "Corrado", "Correia", "Cowan", "Dechow", "Engle", "Fama", "Fisman",
+    "Foucault", "Glosten", "Gosset", "Gu", "Hansen", "Hausman", "Johansen", "Kaplanski",
+    "Kothari", "Kupiec", "Lind", "MacKinlay", "McDonald", "Merton", "Nelson", "Newey",
+    "Petersen", "Rambachan", "Rosenbaum", "Tobin", "White", "Zhou",
 ]
 uncited = [a for a in authors if a not in body]
+
+_FORBIDDEN_PAT = "|".join([
+    "待" + "实盘", "待" + "填",
+    "99" + r"\.29", "98" + r"\.79", "74" + r"\.79", "86" + r"\.47",
+    "Round" + r"\s*1", "我" + "们", "！",
+])
+forbidden_pdf = re.findall(_FORBIDDEN_PAT, full, flags=re.IGNORECASE)
+forbidden_md = re.findall(_FORBIDDEN_PAT, md, flags=re.IGNORECASE)
+excl_ascii_md = re.findall(r"!(?!\[)", md)
 
 print(f"DOCX size: {DOCX_PATH.stat().st_size:,} B")
 print(f"PDF  size: {PDF_PATH.stat().st_size:,} B, pages={len(doc)}, bookmarks={len(doc.get_toc())}")
@@ -57,5 +69,14 @@ print(f"PDF non-black text spans: {len(non_black_txt)}")
 print(f"PDF non-black vector drawings: {len(non_black_draw)}")
 print(f"PDF text/blank issues: {issues}")
 print(f"Sig stars intact (*** p<0.01): {'*** p<0.01' in full}")
-print(f"Bibliography 1-to-1 check ({len(authors)}/30): uncited={uncited}")
+print(f"Bibliography 1-to-1 check ({len(authors)}/38): uncited={uncited}")
+print(f"Forbidden token/norm check: pdf={forbidden_pdf}, md={forbidden_md}, ascii_excl_md={excl_ascii_md}")
 print(f"Rendered PNGs: {len(list(OUT_DIR.glob('page-*.png')))} in {OUT_DIR}")
+
+assert len(non_black_txt) == 0, f"Non-black text spans in PDF: {non_black_txt[:5]}"
+assert len(non_black_draw) == 0, f"Non-black vector drawings in PDF: {non_black_draw[:5]}"
+assert len(issues) == 0, f"PDF page/markup issues: {issues}"
+assert len(uncited) == 0, f"Uncited bibliography authors: {uncited}"
+assert len(forbidden_pdf) == 0 and len(forbidden_md) == 0 and len(excl_ascii_md) == 0, (
+    f"Forbidden hits: pdf={forbidden_pdf}, md={forbidden_md}, excl={excl_ascii_md}"
+)

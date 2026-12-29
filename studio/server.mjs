@@ -363,7 +363,9 @@ async function handleChat(req, res) {
     };
     if (data.json === true && new URL(baseUrl).hostname === "api.deepseek.com") {
       bodyPayload.response_format = {type:"json_object"};
-      if (/^deepseek-(flash|v4)/i.test(model)) bodyPayload.thinking = {type:"disabled"};
+      if (/^deepseek-(flash|v4)/i.test(model) && !["high", "xhigh"].includes(reasoningEffort)) {
+        bodyPayload.thinking = {type:"disabled"};
+      }
     }
     if (wantStream) {
       bodyPayload.stream_options = { include_usage: true };
@@ -824,7 +826,9 @@ const server = createServer(async (req, res) => {
       const family = variant[1] === "sans" ? "Sans" : "Serif";
       const style = variant[2] === "regular" ? "Romans" : "Italics";
       const filename = "Anthropic" + family + "-" + style + "-Variable-25x258.ttf";
-      const bytes = await readFile(path.join(process.env.LOCALAPPDATA, "Microsoft", "Windows", "Fonts", filename));
+      const fontFile = path.join(process.env.LOCALAPPDATA, "Microsoft", "Windows", "Fonts", filename);
+      const bytes = await readFile(fontFile).catch(() => null);
+      if (!bytes) return json(res, 404, { error: "本机未安装可选显示字体，已回退系统学术字体栈" });
       res.writeHead(200, {"Content-Type":"font/ttf", "Cache-Control":"private, no-store", "Cross-Origin-Resource-Policy":"same-origin"});
       return res.end(bytes);
     }

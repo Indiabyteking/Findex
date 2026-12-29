@@ -1,0 +1,40 @@
+{
+  "_comment_usage": "将外部标准 Harness（如 Trae + DeepSeek API、WorkBuddy + GLM、Codex 等）跑完 50 题或 100 题闭卷考卷后的输出按此格式整理为 B1.json 和 B2.json，然后运行：node studio/eval/fe100/build-abc-submissions.mjs --import-external=B1.json --import-external=B2.json 即可一键自动完成五维同尺度打分并生成完整 A/B/C 对比报告！",
+  "_comment_notes": [
+    "1. harnessId 建议填 'B1' 或 'B2'；harnessName 填具体组合名称（如 'Trae + DeepSeek API' 或 'WorkBuddy + GLM-4'）。",
+    "2. answers 数组中每道题必填 id（如 'Q001'）与 answerMarkdown（该 Agent 生成的完整 Markdown 回答原文）。",
+    "3. keyNumbers 可选但强烈推荐：可按闭卷题单中的建议指标键名填入数值（若未填 keyNumbers，自动评分器也会自动从 answerMarkdown 正文与三线表中智能提取数值进行容差比对）。",
+    "4. toolsCalled 与 tokenTelemetry 可选：若有记录该 Harness 调用的工具列表或平台账单 Token 用量，填入后会自动并入报告的 D4 维度与 Token 遥测对比列。"
+  ],
+  "harnessId": "B1",
+  "harnessName": "Trae + DeepSeek API",
+  "architecture": "External Standard Coding Agent Harness",
+  "model": "deepseek-chat",
+  "tokenTelemetry": {
+    "totalPromptTokens": 0,
+    "cachedPromptTokens": 0,
+    "totalCompletionTokens": 0,
+    "totalReActTurns": 0
+  },
+  "answers": [
+    {
+      "id": "Q001",
+      "answerMarkdown": "### Q001 作答示例\n\n在此粘贴外部 Harness 对 Q001 的完整 Markdown 原始回答（包含理论推导、识别陷阱分析与三线表结果）...",
+      "keyNumbers": {},
+      "toolsCalled": [
+        "python_repl"
+      ]
+    },
+    {
+      "id": "Q002",
+      "answerMarkdown": "### Q002 作答示例\n\n在此粘贴外部 Harness 对 Q002 的完整 Markdown 原始回答...",
+      "keyNumbers": {
+        "example_metric_key": 0
+      },
+      "toolsCalled": [
+        "read_file",
+        "python_repl"
+      ]
+    }
+  ]
+}

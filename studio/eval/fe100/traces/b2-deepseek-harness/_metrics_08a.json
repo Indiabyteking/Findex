@@ -1,0 +1,13 @@
+{
+  "lpm_lev_coef": 0.2734560844805547,
+  "lpm_oob_count": 172,
+  "logit_lev_coef": 4.530633212425834,
+  "probit_lev_coef": 2.2028683486417906,
+  "coef_scale_ratio": 2.056697221701542,
+  "logit_lev_ame": 0.2661876623534722,
+  "probit_lev_ame": 0.25522300972166456,
+  "logit_roc_auc": 0.7944653975095786,
+  "logit_sens_05": 0.05555555555555555,
+  "n_default": 72,
+  "n": 1000
+}

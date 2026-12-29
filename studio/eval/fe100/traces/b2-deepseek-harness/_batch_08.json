@@ -1,0 +1,425 @@
+[
+  {
+    "id": "Q071",
+    "chapter": 9,
+    "chapterTitle": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+    "topic": "LPM 三大缺陷、5% 罕见违约 95% 准确率零召回悖论与 Logit/Probit π/√3 尺度尾差证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【二元选择模型三大理论陷阱与精确核算 · Chap 9】某信用风险研究在 $N = 4000$ 只企业债样本（实际违约占比恰好 $5.0\\%$，即 200 只违约、3800 只正常兑付）上建模违约概率 $P(Y_i = 1 | X_i)$，纳入资产负债率（`lev`）、利息保障倍数与 ROA 三个解释变量（$k = 3$）。已知仅含截距的受限 Logit 对数似然 $\\ell_r = -800.0000$，无约束 Logit 对数似然 $\\ell_{ur} = -640.0000$，且 `lev` 的 Logit 系数 $\\hat{\\beta}_{\\text{lev}} = 0.6000$。\n1. 从数学上列出线性概率模型（LPM）的三大结构性缺陷，解释为何 White HC1 异方差稳健标准误无法修复 LPM 的函数形式硬伤。\n2. 精确计算该 Logit 模型的 McFadden Pseudo-$R^2$（`mcfadden_r2`）与整体似然比检验统计量 $LR \\sim \\chi^2(3)$（`lr_chi2`）。\n3. **尺度换算与深尾发散证明**：写出标准 Logistic 分布与标准正态分布潜变量标准差理论缩放比 $\\sigma_{\\text{Logistic}} / \\sigma_{\\text{Normal}} = \\pi / \\sqrt{3}$（`logit_probit_scale`）；在未缩放指数 $z = -3.0$ 处分别计算 $\\Lambda(-3.0)$（`logit_p_m3`）、$\\Phi(-3.0)$ 以及两者的尾部概率倍数比 $\\Lambda(-3.0) / \\Phi(-3.0)$（`raw_tail_ratio`），并计算 `lev` 在 $X\\hat{\\beta} = -3.0$ 处的精确 Logit 边际效应（`me_lev_m3`）。\n4. **罕见违约分类悖论**：若某“风控模型”将全部 4000 只债券一律预测为不违约（$\\hat{Y}_i \\equiv 0$），求其 `estat classification` 总预测准确率百分数（`trivial_pcp_pct`）、真实违约召回率/敏感度百分数（`trivial_tpr_pct`）与 ROC-AUC（`trivial_auc`），指出类别严重失衡下的正确评估体系。",
+    "expectedMetricKeys": [
+      {
+        "key": "mcfadden_r2",
+        "label": "McFadden伪R方"
+      },
+      {
+        "key": "lr_chi2",
+        "label": "整体似然比统计量LR"
+      },
+      {
+        "key": "logit_probit_scale",
+        "label": "Logit与Probit理论尺度比π/√3"
+      },
+      {
+        "key": "logit_p_m3",
+        "label": "Logit在-3处的预测概率"
+      },
+      {
+        "key": "raw_tail_ratio",
+        "label": "z=-3处未缩放尾部概率比"
+      },
+      {
+        "key": "me_lev_m3",
+        "label": "Xβ=-3处lev的Logit边际效应"
+      },
+      {
+        "key": "trivial_pcp_pct",
+        "label": "全零预测总准确率(%)"
+      },
+      {
+        "key": "trivial_tpr_pct",
+        "label": "全零预测违约召回率(%)"
+      },
+      {
+        "key": "trivial_auc",
+        "label": "全零预测ROC-AUC"
+      }
+    ]
+  },
+  {
+    "id": "Q072",
+    "chapter": 9,
+    "chapterTitle": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+    "topic": "罕见违约样本下 LPM 概率越界实测、Logit vs Probit 系数尺度差与平均边际效应（AME）收敛实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q072_logit_probit.csv",
+        "relativePath": "datasets/Q072_logit_probit.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q072_logit_probit.csv"
+      }
+    ],
+    "prompt": "【LPM 概率越界、Logit vs Probit 尺度差与 AME 收敛实战 · Chap 9】数据集 `studio/eval/fe100/datasets/Q072_logit_probit.csv` 包含 1000 家发债企业信用违约横截面数据：`firm_id`、`default_flag`（1=违约，0=正常，属罕见违约低基础率样本）、`lev`（资产负债率）、`roa`（总资产收益率）与 `size`（对数总资产）。以 `default_flag` 为因变量、`lev` 为核心解释变量、`roa` 与 `size` 为控制变量（均采用异方差稳健 HC1 标准误），完成以下实证核验：\n1. 估计线性概率模型（LPM / OLS）：报告 `lev` 的斜率系数（`lpm_lev_coef`），并逐行核对全样本 1000 家企业中 LPM 拟合违约概率越出 $[0, 1]$ 区间（$\\hat{p}_i < 0$ 或 $\\hat{p}_i > 1$）的精确企业户数（`lpm_oob_count`）。\n2. 分别估计 Logit 与 Probit 模型：\n   - 报告 Logit 模型 `lev` 原始系数（`logit_lev_coef`）、Probit 模型 `lev` 原始系数（`probit_lev_coef`）以及两者的系数比值 $\\hat{\\beta}_{\\text{Logit}} / \\hat{\\beta}_{\\text{Probit}}$（`coef_scale_ratio`）；\n   - 报告 Logit 模型 `lev` 的样本平均边际效应 AME（`logit_lev_ame`）与 Probit 模型 `lev` 的样本平均边际效应 AME（`probit_lev_ame`），验证尽管原始系数相差近 2 倍，两模型的 AME 与 LPM 平均斜率却高度收敛！\n3. 报告 Logit 模型的 ROC-AUC（`logit_roc_auc`）以及在默认截断阈值 `cutoff = 0.50` 下的敏感度/违约召回率（`logit_sens_05`，按小数或与分类表一致口径报告，如 0.1852），诊断为何高 ROC-AUC 模型在 `0.50` 默认阈值下仍会漏报绝大多数违约企业。",
+    "expectedMetricKeys": [
+      {
+        "key": "lpm_lev_coef",
+        "label": "LPM模型lev斜率"
+      },
+      {
+        "key": "lpm_oob_count",
+        "label": "LPM拟合概率越界样本户数"
+      },
+      {
+        "key": "logit_lev_coef",
+        "label": "Logit模型lev原始系数"
+      },
+      {
+        "key": "probit_lev_coef",
+        "label": "Probit模型lev原始系数"
+      },
+      {
+        "key": "coef_scale_ratio",
+        "label": "Logit与Probit系数比值"
+      },
+      {
+        "key": "logit_lev_ame",
+        "label": "Logit模型lev平均边际效应AME"
+      },
+      {
+        "key": "probit_lev_ame",
+        "label": "Probit模型lev平均边际效应AME"
+      },
+      {
+        "key": "logit_roc_auc",
+        "label": "Logit模型ROC-AUC"
+      },
+      {
+        "key": "logit_sens_05",
+        "label": "0.5阈值违约召回率"
+      }
+    ]
+  },
+  {
+    "id": "Q073",
+    "chapter": 9,
+    "chapterTitle": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+    "topic": "Tobit 角点解 vs 数据删失三重边际效应严格递减不等式与 McDonald-Moffitt 集约/广延分解证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【Tobit 三重边际效应严格递减层级与 McDonald-Moffitt 分解 · Chap 9】设左侧零点堆积 Tobit 模型 $y_i^* = X_i\\beta + e_i,\\ e_i \\sim N(0, \\sigma^2),\\ y_i = \\max(0, y_i^*)$。极大似然估计得现金流系数 $\\hat{\\beta}_{\\text{cf}} = 1.2000$，扰动标准差 $\\hat{\\sigma} = 1.5000$。考察线性预测指数 $X_0\\hat{\\beta} = 1.2000$ 的代表性企业：\n1. 写出标准化阈值 $z = X_0\\hat{\\beta}/\\hat{\\sigma}$ 与逆米尔斯比 $\\lambda(z) = \\phi(z)/\\Phi(z)$（`imr_lambda`），精确计算全部三重边际效应（保留 4 位小数）：\n   - 潜变量边际效应 $\\partial E[y^*|X]/\\partial x$（`me_latent`）；\n   - 无条件观测边际效应 $\\partial E[y|X]/\\partial x$（`me_unconditional`）；\n   - 正观测条件边际效应 $\\partial E[y|y>0, X]/\\partial x$（`me_conditional_pos`）。\n   验证严格递减层级 $|\\beta| > |\\partial E[y|X]/\\partial x| > |\\partial E[y|y>0,X]/\\partial x|$（注：对 $z>0$ 恒有 $\\Phi(z) > 1 - \\lambda(z)(z+\\lambda(z))$），并从数学上批驳「既然在 $y>0$ 子样本上有 $y=y^*$，那么 $\\partial E[y|y>0,X]/\\partial x$ 就等于 $\\beta = 1.2000$」的典型错误！\n2. 执行 McDonald & Moffitt (1980) 精确分解，计算无条件边际效应中由**存量正支出企业追加投入（集约边际 Intensive Margin）**贡献的百分比份额（`intensive_share_pct`）与由**零支出企业跨越门槛新进入研发（广延边际 Extensive Margin）**贡献的百分比份额（`extensive_share_pct`）。\n3. 明确指出在（i）**企业最优研发/分红零支出角点解（Corner Solution）** 与（ii）**高管财富调查顶码/底码纯数据删失（Pure Data Censoring）** 两种截然不同的经济场景下，研究者各应汇报哪一种边际效应作为核心政策结论。",
+    "expectedMetricKeys": [
+      {
+        "key": "imr_lambda",
+        "label": "逆米尔斯比λ(0.8)"
+      },
+      {
+        "key": "me_latent",
+        "label": "潜变量边际效应"
+      },
+      {
+        "key": "me_unconditional",
+        "label": "无条件观测边际效应"
+      },
+      {
+        "key": "me_conditional_pos",
+        "label": "正观测条件边际效应"
+      },
+      {
+        "key": "intensive_share_pct",
+        "label": "集约边际贡献占比(%)"
+      },
+      {
+        "key": "extensive_share_pct",
+        "label": "广延边际贡献占比(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q074",
+    "chapter": 9,
+    "chapterTitle": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+    "topic": "右删失 Tobit vs 上截断 truncreg 逆米尔斯比符号方向、极大似然信息增益与截断 OLS 衰减偏误实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q074_censor_tobit.csv",
+        "relativePath": "datasets/Q074_censor_tobit.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q074_censor_tobit.csv"
+      },
+      {
+        "name": "Q074_upper_trunc.csv",
+        "relativePath": "datasets/Q074_upper_trunc.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q074_upper_trunc.csv"
+      }
+    ],
+    "prompt": "【上截断 truncreg vs 右删失 Tobit 与逆米尔斯比符号方向实战 · Chap 9】高管薪酬受限披露研究面临两种不同的数据库缺陷（真实薪酬上限阈值均为 `ul = 1500` 万元）：\n- 表 1 `studio/eval/fe100/datasets/Q074_censor_tobit.csv`（右删失样本，750 行）：所有真实薪酬 $\\ge 1500$ 的高管仍保留在表中（`roe` 可精确观测），但 `salary_cens` 被封顶记为 `1500`；\n- 表 2 `studio/eval/fe100/datasets/Q074_upper_trunc.csv`（上截断样本）：所有薪酬 $\\ge 1500$ 的高管记录被数据库**彻底删除**（连人数与 `roe` 均缺失，仅余 `salary_trunc < 1500` 子样本）。\n请调用受限因变量与回归工具完成：\n1. **逆米尔斯比符号方向辨析**：对比下截断 $E[y|y > a, X] = X\\beta + \\sigma\\lambda_L$ 与上截断 $E[y|y < c, X] = X\\beta - \\sigma\\lambda_U$ 的逆米尔斯比符号差异，证明为何**无论是上截断还是下截断，在截断子样本上直接跑朴素 OLS 都会使斜率估计值相对真实 $\\beta$ 严格向零衰减**（而非一个高估一个低估！），并说明为何无法在 OLS 中直接加入 $\\lambda$ 两步求解。\n2. 在表 1 上运行右侧删失 Tobit MLE（`lower = null, upper = 1500`），报告 `roe` 的潜变量系数（`tobit_roe_coef`）及其标准误（`tobit_roe_se`）。\n3. 在表 2 上对比截断样本朴素 OLS 与上截断正态 MLE `truncreg`（`lower = null, upper = 1500`）：报告观测样本数（`trunc_n`）、朴素截断 OLS 斜率（`ols_trunc_coef`）、`truncreg` 恢复的斜率（`truncreg_roe_coef`）及其标准误（`truncreg_roe_se`），以及朴素截断 OLS 相对 `truncreg` 的向下衰减百分比（`ols_bias_pct`，带负号如 -45.12），并对比 `tobit_roe_se` 与 `truncreg_roe_se` 说明保留封顶样本 `roe` 带来的 Fisher 信息效率增益。",
+    "expectedMetricKeys": [
+      {
+        "key": "tobit_roe_coef",
+        "label": "右删失Tobit的roe系数"
+      },
+      {
+        "key": "tobit_roe_se",
+        "label": "右删失Tobit标准误"
+      },
+      {
+        "key": "trunc_n",
+        "label": "上截断子样本观测数"
+      },
+      {
+        "key": "ols_trunc_coef",
+        "label": "截断样本朴素OLS斜率"
+      },
+      {
+        "key": "truncreg_roe_coef",
+        "label": "上截断truncreg斜率"
+      },
+      {
+        "key": "truncreg_roe_se",
+        "label": "上截断truncreg标准误"
+      },
+      {
+        "key": "ols_bias_pct",
+        "label": "截断OLS相对衰减百分比(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q075",
+    "chapter": 9,
+    "chapterTitle": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+    "topic": "多项 Logit（Multinomial Logit）相对风险比 RRR 与中间选项边际效应符号反转悖论实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q075_mlogit_venue.csv",
+        "relativePath": "datasets/Q075_mlogit_venue.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q075_mlogit_venue.csv"
+      }
+    ],
+    "prompt": "【多项 Logit 相对风险比 RRR 与边际效应符号反转悖论实战 · Chap 9】数据集 `studio/eval/fe100/datasets/Q075_mlogit_venue.csv` 包含 1200 家科技拟上市企业的上市地选择数据：`firm_id`、`venue`（`0` = A 股主板，`1` = 香港联交所，`2` = 纳斯达克）与全球化研发强度指标 `global_rd`。以 A 股（`baseCategory = 0`）为基准类别估计多项 Logit（`mlogit`）模型：\n1. 报告港股（类别 `1` 相对基准 `0`）关于 `global_rd` 的回归系数 $\\hat{\\beta}_{1}$（`beta_hk`）与相对风险比 $\\text{RRR}_1 = \\exp(\\hat{\\beta}_1)$（`rrr_hk`），以及纳斯达克（类别 `2` 相对基准 `0`）的回归系数 $\\hat{\\beta}_2$（`beta_us`）与相对风险比 $\\text{RRR}_2$（`rrr_us`）。\n2. 报告三类上市地关于 `global_rd` 的样本平均边际效应（AME）：基准类 A 股 `ame_a`、港股 `ame_hk`、纳斯达克 `ame_us`（验证三者之和严格等于 0）。\n3. **符号反转悖论证明与 IIA 边界**：从多项 Logit 边际效应公式 $\\frac{\\partial P_j}{\\partial x} = P_j(\\beta_j - \\sum_{m=0}^{J-1} P_m \\beta_m)$ 严格解释，为何港股方程的斜率 $\\hat{\\beta}_1 > 0$（$\\text{RRR}_1 > 1$），但 `global_rd` 提高却使企业赴港上市的绝对概率显著**下降**（`ame_hk < 0`）！并简述多项 Logit 依赖的无关备选方案独立性（IIA）假设及其红蓝巴士失效场景。",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_hk",
+        "label": "港股相对A股回归系数"
+      },
+      {
+        "key": "rrr_hk",
+        "label": "港股相对A股相对风险比RRR"
+      },
+      {
+        "key": "beta_us",
+        "label": "美股相对A股回归系数"
+      },
+      {
+        "key": "rrr_us",
+        "label": "美股相对A股相对风险比RRR"
+      },
+      {
+        "key": "ame_a",
+        "label": "A股平均边际效应AME"
+      },
+      {
+        "key": "ame_hk",
+        "label": "港股平均边际效应AME(负值)"
+      },
+      {
+        "key": "ame_us",
+        "label": "美股平均边际效应AME"
+      }
+    ]
+  },
+  {
+    "id": "Q076",
+    "chapter": 10,
+    "chapterTitle": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+    "topic": "倾向得分匹配（PSM）选择偏误分解、Rosenbaum-Rubin 固定匹配前分母 SMD 口径与 AUC=0.99 正性崩塌悖论",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【PSM 偏误精确分解、SMD 固定分母口径与 AUC=0.99 正性崩塌悖论 · Chap 10】某科创贴息效应评估包含 $N = 500$ 家企业（高技术组 $H=1$ 与传统组 $H=0$ 各 250 家）：\n- 高技术组（$H=1, n=250$）：200 家获贴息（结果均值 $\\bar{Y}_1 = 15.0$），50 家未获贴息（结果均值 $\\bar{Y}_0 = 11.5$）；\n- 传统组（$H=0, n=250$）：50 家获贴息（结果均值 $\\bar{Y}_1 = 8.0$），200 家未获贴息（结果均值 $\\bar{Y}_0 = 5.5$）。\n1. 精确计算全样本朴素均值差 $\\bar{Y}_{T} - \\bar{Y}_{C}$（`naive_diff`）、基于倾向得分 $e(H)$ 的 1:1 有放回精确匹配处理组平均处理效应 $\\widehat{\\text{ATT}}$（`matched_att`）以及匹配消除的选择偏误（`selection_bias`）。\n2. **SMD 标准化偏差分母口径陷阱**：设连续协变量「对数资产规模」在匹配前的处理组与对照组均值分别为 $\\bar{X}_{T,\\text{pre}} = 10.60,\\ \\bar{X}_{C,\\text{pre}} = 9.10$，匹配前组内样本方差分别为 $s_{T,\\text{pre}}^2 = 1.48,\\ s_{C,\\text{pre}}^2 = 1.02$；匹配后配对样本均值变为 $\\bar{X}_{T,\\text{post}} = 10.45,\\ \\bar{X}_{C,\\text{post}} = 10.36$，而匹配后少量对照样本被高频重复使用导致配对组样本标准差扩大至 $1.50$。严格按 Rosenbaum & Rubin (1985) 标准公式（分母固定采用**匹配前组内合并标准差** $\\sqrt{(s_{T,\\text{pre}}^2 + s_{C,\\text{pre}}^2)/2}$）计算匹配前 SMD 百分数（`smd_pre_pct`）与匹配后 SMD 百分数（`smd_post_pct`），并解释为何匹配后严禁改用匹配后样本标准差作分母，以及为何平衡性检验不能用配对 $t$ 检验 p 值替代 SMD！\n3. **第一阶段 AUC = 0.99 悖论**：严格论证为何将只强预测政策分配 $D$ 但不影响潜在结果 $Y(0)$ 的工具型变量塞入倾向得分 Logit 模型、把第一阶段 ROC-AUC 刷到 $0.99$ 反而会彻底摧毁 PSM 因果推断（从共同支撑/正性假设崩溃、对照权重方差爆炸与 Z-bias 三个维度阐述）。",
+    "expectedMetricKeys": [
+      {
+        "key": "naive_diff",
+        "label": "全样本朴素均值差"
+      },
+      {
+        "key": "matched_att",
+        "label": "匹配后精确ATT"
+      },
+      {
+        "key": "selection_bias",
+        "label": "消除的选择偏误"
+      },
+      {
+        "key": "smd_pre_pct",
+        "label": "匹配前标准化偏差SMD(%)"
+      },
+      {
+        "key": "smd_post_pct",
+        "label": "匹配后标准化偏差SMD(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q077",
+    "chapter": 10,
+    "chapterTitle": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+    "topic": "倾向得分匹配（PSM）剥离逆向风险自选择、ROC-AUC 诊断、协变量 SMD 平衡与卡尺 ATT 实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q077_psm_matching.csv",
+        "relativePath": "datasets/Q077_psm_matching.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q077_psm_matching.csv"
+      }
+    ],
+    "prompt": "【倾向得分匹配（PSM）剥离逆向自选择偏误实战 · Chap 10】数据集 `studio/eval/fe100/datasets/Q077_psm_matching.csv` 包含 500 家发债企业横截面数据：`firm_id`、`green_cert`（1=申请获得绿色第三方认证，0=未认证）、`cost_spread`（发债信用利差，百分点）、`risk_index`（事前信用风险评分）、`lev`（资产负债率）与 `size`（对数资产规模）。由于自身信用风险偏高、杠杆较高的企业更有动机花钱购买第三方认证增信，简单比较会产生严重逆向选择假象。请完成以下分析：\n1. 计算未匹配全样本中认证组与未认证组的 `cost_spread` 朴素均值差（`naive_spread_diff`），解释为何其符号为正。\n2. 以 `[\"risk_index\", \"lev\", \"size\"]` 为混杂协变量执行倾向得分匹配（设定 1:2 有放回最近邻匹配 `k = 2`、概率卡尺 `caliper = 0.05`、开启共同支撑约束 `commonSupport = true`）：\n   - 报告第一阶段倾向得分 Logit 模型的 ROC-AUC（`ps_roc_auc`）；\n   - 报告核心混杂变量 `risk_index` 匹配前的标准化均值差百分数（`smd_risk_before_pct`）与匹配后的标准化均值差百分数（`smd_risk_after_pct`），以及匹配后整体 Rubin's B 指标（`rubin_b`）；\n   - 报告匹配后 `green_cert` 对信用利差的因果处理效应 ATT（`psm_att`）及其标准误（`psm_att_se`）。\n3. 说明卡尺约束 `caliper = 0.05` 与共同支撑裁剪如何权衡内部效度（降低坏匹配偏误）与外部效度（丢弃极端高倾向得分处理样本）。",
+    "expectedMetricKeys": [
+      {
+        "key": "naive_spread_diff",
+        "label": "未匹配朴素利差均值差"
+      },
+      {
+        "key": "ps_roc_auc",
+        "label": "第一阶段倾向得分ROC-AUC"
+      },
+      {
+        "key": "smd_risk_before_pct",
+        "label": "risk_index匹配前SMD(%)"
+      },
+      {
+        "key": "smd_risk_after_pct",
+        "label": "risk_index匹配后SMD(%)"
+      },
+      {
+        "key": "rubin_b",
+        "label": "匹配后Rubin's B"
+      },
+      {
+        "key": "psm_att",
+        "label": "PSM匹配后ATT"
+      },
+      {
+        "key": "psm_att_se",
+        "label": "PSM匹配ATT标准误"
+      }
+    ]
+  },
+  {
+    "id": "Q078",
+    "chapter": 10,
+    "chapterTitle": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+    "topic": "合成控制法（SCM）受污染供体剔除、多量纲特征标准化与前 RMSPE 过滤空间安慰剂检验实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q078_scm_policy.csv",
+        "relativePath": "datasets/Q078_scm_policy.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q078_scm_policy.csv"
+      }
+    ],
+    "prompt": "【合成控制法（SCM）供体池清洗与空间安慰剂过滤实战 · Chap 10】数据集 `studio/eval/fe100/datasets/Q078_scm_policy.csv` 包含 18 个地区（`R01`–`R18`）2014–2025 年平衡面板（216 行）：处理地区 `R01` 于 `2021` 年实施碳税试点，`is_contaminated_donor` 标记了 `R02` 是否在 2021 年同期自行出台了同类地方碳减排政策（`1` = 受污染供体，`0` = 干净地区），结果变量为碳排放强度 `carbon_int`，预测协变量包含万元级人均 GDP `gdp_pc` 与小数级工业占比 `ind_share`。请调用合成控制工具（协变量纳入 `[\"gdp_pc\", \"ind_share\"]`，开启预测变量标准化 `standardizePredictors = true`，安慰剂事前误差过滤倍数 `preRmspeFilterRatio = 5`）完成：\n1. **供体污染灾难验证**：对比未剔除 `R02` 全样本合成控制估出的事后平均处理效应（`contam_scm_att`）与严格剔除 `is_contaminated_donor = 1` 后在干净供体池（`R03`–`R18`）上估出的平均处理效应（`clean_scm_att`），参照 Abadie et al. (2010) 加州 99 号控烟法案清洗原则阐明为何保留 `R02` 会彻底掩盖政策效应。\n2. 在干净供体池合成控制模型中，报告事前均方根预测误差（`clean_pre_rmspe`）、事后/事前均方预测误差比 MSPE Ratio（`clean_mspe_ratio`）以及按事前 RMSPE 5 倍阈值过滤极差拟合地区后的精确空间安慰剂置换 p 值（`filtered_placebo_p`）。\n3. 说明：（a）为何 `gdp_pc`（数万量级）与 `ind_share`（0.3–0.6 小数量级）并存时必须执行特征标准化；（b）为何凸组合单纯形权重约束（$w_j \\ge 0, \\sum w_j = 1$）能防止线性外推偏误，但也决定了处理单元若处于全体供体凸包边界之外将无法获得良好事前拟合（故空间安慰剂检验需过滤高 pre-RMSPE 边界供体）。",
+    "expectedMetricKeys": [
+      {
+        "key": "contam_scm_att",
+        "label": "未剔除污染供体的有偏ATT"
+      },
+      {
+        "key": "clean_scm_att",
+        "label": "干净供体池合成控制ATT"
+      },
+      {
+        "key": "clean_pre_rmspe",
+        "label": "干净SCM事前pre-RMSPE"
+      },
+      {
+        "key": "clean_mspe_ratio",
+        "label": "干净SCM事后/事前MSPE比值"
+      },
+      {
+        "key": "filtered_placebo_p",
+        "label": "过滤后空间安慰剂p值"
+      }
+    ]
+  },
+  {
+    "id": "Q079",
+    "chapter": 10,
+    "chapterTitle": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+    "topic": "Sharp/Fuzzy RDD 局部识别、Calonico-Cattaneo-Titiunik (rdrobust) 偏差修正稳健区间与全局多项式/操纵陷阱",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【断点回归 Cattaneo `rdrobust` 偏差修正稳健推断与三大识别陷阱 · Chap 8 & Chap 10】设运行变量 $X_i$ 在政策阈值 $c$ 处触发资格跳跃。\n1. 写出模糊断点回归（Fuzzy RDD）识别断点处依从者局部平均处理效应（LATE）的连续性假设与单调性假设；解释为何在均方误差最优带宽 $h_{\\text{MSE}} \\propto n^{-1/5}$ 下，传统局部线性估计量 $\\hat{\\tau}_{\\text{conv}}(h_{\\text{MSE}})$ 的常规 95% 置信区间 $\\hat{\\tau}_{\\text{conv}} \\pm 1.96\\,\\text{SE}_{\\text{conv}}$ 渐近覆盖率**严格低于 95%**，必须采用 Calonico, Cattaneo & Titiunik (2014 *Econometrica*, `rdrobust`) 的偏差修正稳健置信区间！\n2. 精确解析核算：在阈值 $c$ 处，局部线性三角核（$h_{\\text{MSE}}$）估得结果变量右左极限跳跃 $\\Delta Y = +1.8900$，实际受处理概率从左侧极限 $0.1500$ 跃升至右侧极限 $0.7800$，常规标准误 $\\text{SE}_{\\text{conv}} = 0.4000$。进一步通过局部二次拟合估得 $h_{\\text{MSE}}$ 下的平滑曲率渐近偏误 $\\hat{B}_n = +0.4800$，计入估计偏误项带来的额外方差后，稳健标准误扩大为 $\\text{SE}_{\\text{rb}} = 0.5200$。按 $z_{0.975} = 1.9600$ 精确计算（保留 4 位小数）：\n   - 第一阶段依从率跳跃（`first_stage_jump`）与常规 Fuzzy RDD 点估计（`tau_conventional`）；\n   - 偏差修正后的点估计 $\\hat{\\tau}_{\\text{BC}} = \\hat{\\tau}_{\\text{conv}} - \\hat{B}_n$（`tau_bias_corrected`）；\n   - `rdrobust` 95% 偏差修正稳健置信区间下界（`rb_ci95_low`）与上界（`rb_ci95_high`）。\n3. 简述实务中另外两大经典死穴：（a）为何 Gelman & Imbens (2019 *JBES*) 严厉反对在全样本拟合 4–5 阶全局高阶多项式？（b）当 McCrary (2008) / Cattaneo 密度连续性检验在阈值右侧检出显著密度堆积跳跃（$p < 0.001$）时意味着什么？",
+    "expectedMetricKeys": [
+      {
+        "key": "first_stage_jump",
+        "label": "第一阶段处理率跳跃"
+      },
+      {
+        "key": "tau_conventional",
+        "label": "常规Fuzzy RDD点估计"
+      },
+      {
+        "key": "tau_bias_corrected",
+        "label": "偏差修正后点估计"
+      },
+      {
+        "key": "rb_ci95_low",
+        "label": "rdrobust稳健95%区间下界"
+      },
+      {
+        "key": "rb_ci95_high",
+        "label": "rdrobust稳健95%区间上界"
+      }
+    ]
+  },
+  {
+    "id": "Q080",
+    "chapter": 10,
+    "chapterTitle": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+    "topic": "模糊断点回归（Fuzzy RDD）局部线性三角核估计、rdrobust 偏差修正推断与驱动变量密度操纵检验实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q080_fuzzy_rdd.csv",
+        "relativePath": "datasets/Q080_fuzzy_rdd.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q080_fuzzy_rdd.csv"
+      }
+    ],
+    "prompt": "【模糊断点回归（Fuzzy RDD）与密度连续性检验实战 · Chap 8 & Chap 10】某指数成分股调整规则以综合市值流动性得分 `score = 0` 为准入门槛，但因存在老成分股缓冲区与委员会豁免条款，门槛两侧均存在不完全依从（`included_d` 为实际是否纳入指数的 0/1 变量）。数据集 `studio/eval/fe100/datasets/Q080_fuzzy_rdd.csv` 记录了门槛附近 1200 只候选股票的 `firm_id`、`score`（运行变量，断点 `cutoff = 0`）、`included_d`（实际处理变量）与机构流动性指标 `inst_liq`。请采用局部线性（`poly = 1`）、三角核（`kernel = \"triangular\"`）默认最优带宽调用断点回归工具完成：\n1. **误把 Fuzzy 当 Sharp 的衰减陷阱**：若忽略实际入选状态 `included_d`，直接按清晰断点（Sharp RDD）估计 `inst_liq` 在 `score = 0` 处的跳跃，报告该约简型意向处理效应（`sharp_itt_jump`），说明为何它严重低估指数纳入的真实因果效应。\n2. 执行指定 `treatCol = \"included_d\"` 的 **模糊断点回归（Fuzzy RDD）**，精确报告：\n   - 第一阶段入选概率在断点处的跳跃幅度（`first_stage_jump`）与第一阶段 $F$ 统计量（`first_stage_f`）；\n   - 模糊断点局部平均处理效应常规估计值（`fuzzy_late`）及其标准误（`fuzzy_se`）；\n   - `rdrobust` 二阶曲率偏差修正后的点估计（`bias_corrected_late`）与稳健标准误（`robust_se`）。\n3. 报告运行变量 `score` 在断点 `0` 处的密度连续性（操纵）检验 p 值（`manipulation_p`），判断候选企业是否存在人为操纵得分跨过门槛的行为。",
+    "expectedMetricKeys": [
+      {
+        "key": "sharp_itt_jump",
+        "label": "误按Sharp估计的ITT跳跃"
+      },
+      {
+        "key": "first_stage_jump",
+        "label": "第一阶段处理率跳跃"
+      },
+      {
+        "key": "first_stage_f",
+        "label": "第一阶段F统计量"
+      },
+      {
+        "key": "fuzzy_late",
+        "label": "Fuzzy RDD局部平均处理效应"
+      },
+      {
+        "key": "fuzzy_se",
+        "label": "Fuzzy RDD常规标准误"
+      },
+      {
+        "key": "bias_corrected_late",
+        "label": "rdrobust偏差修正点估计"
+      },
+      {
+        "key": "robust_se",
+        "label": "rdrobust稳健标准误"
+      },
+      {
+        "key": "manipulation_p",
+        "label": "断点密度操纵检验p值"
+      }
+    ]
+  }
+]

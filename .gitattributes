@@ -1,0 +1,4 @@
+Findex.html linguist-generated=true
+studio/eval/** linguist-vendored=true
+*.csv linguist-vendored=true
+*.jsonl linguist-vendored=true

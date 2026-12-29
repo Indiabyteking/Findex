@@ -1,0 +1,9 @@
+{
+  "raw_t5_var": 1.6666666666666667,
+  "std_t5_scale": 0.7745966692,
+  "std_t5_q99": 2.6064635702,
+  "var99_uplift_over_norm_pct": 12.0410003246,
+  "kurtosis_t5": 9.0,
+  "qml_var_inflation": 4.0,
+  "qml_se_inflation": 2.0
+}

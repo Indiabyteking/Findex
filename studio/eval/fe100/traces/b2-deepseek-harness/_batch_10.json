@@ -1,0 +1,380 @@
+[
+  {
+    "id": "Q091",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "Foucault et al. (2011) 波动率三元组（Vol1/Vol2/Vol3）精确解析与 β≠1 时 Vol2 > Vol3 严格证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【波动率三元组（`Vol1/Vol2/Vol3`）代数证明与低 Beta 股过度对冲陷阱 · Chap 14】参照第十四章 Foucault, Sraer & Thesmar (2011 *Journal of Finance*) 的三种日度收益波动率度量：`Vol1` 为个股原始日收益率标准差，`Vol2` 为市场调整日收益率 $(r_{i,t} - r_{m,t})$ 的标准差，`Vol3` 为 CAPM 回归残差 $\\varepsilon_{i,t}$ 的标准差（真实特质波动率 IVOL）。设股票 $i$ 严格服从单因子市场模型 $r_{i,t} = \\alpha_i + \\beta_i r_{m,t} + \\varepsilon_{i,t}$（$\\text{Cov}(r_{m,t}, \\varepsilon_{i,t}) = 0$）。\n1. 从方差正交分解严格导出 $\\text{Vol2}^2 - \\text{Vol3}^2$ 的精确闭式表达式，证明对**任意 $\\beta_i \\neq 1$（不仅限于高 Beta 股 $\\beta_i > 1$，对防御型低 Beta 股 $\\beta_i < 1$ 同样成立！）**恒有严格不等式 $\\text{Vol2} > \\text{Vol3}$，并解释低 Beta 股为何在扣除市场收益率 $r_{m,t}$ 后波动率反而被人为注入了系统性市场方差！\n2. 精确解析核算：设某公用事业防御股的 $\\beta_i = 0.60$，市场指数日波动率 $\\sigma_m = 1.50\\%$，该股总日波动率 $\\text{Vol1} = 1.80\\%$。请按百分数数值口径（如 `1.5000` 表示 `1.50%`，平方项按百分数平方口径）精确计算（保留 4 位小数）：\n   - 系统性风险日波动率（`sys_vol_pct`）与 CAPM 拟合优度 $R^2$ 百分数（`capm_r2_pct`）；\n   - 真实特质波动率 `Vol3` 百分数（`vol3_pct`）；\n   - 市场调整波动率 `Vol2` 中泄漏混入的系统性方差项 $(\\beta_i - 1)^2 \\sigma_m^2$（`leaked_sys_var`）以及 `Vol2` 百分数（`vol2_pct`）。\n3. 从测度信息集与风险中性定价测度（$\\mathbb{Q}$ vs $\\mathbb{P}$）角度，辨析历史已实现波动率（`Vol1`）、特质波动率（`Vol3`）与期权隐含波动率（Implied Volatility，如 VIX）的本质区别。",
+    "expectedMetricKeys": [
+      {
+        "key": "sys_vol_pct",
+        "label": "系统性日波动率(%)"
+      },
+      {
+        "key": "capm_r2_pct",
+        "label": "CAPM拟合优度R²(%)"
+      },
+      {
+        "key": "vol3_pct",
+        "label": "真实特质波动率Vol3(%)"
+      },
+      {
+        "key": "leaked_sys_var",
+        "label": "泄漏进Vol2的系统方差(%²)"
+      },
+      {
+        "key": "vol2_pct",
+        "label": "市场调整波动率Vol2(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q092",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "巴黎泛欧交易所 RM 制度废除准自然实验（Foucault et al. 2011）三重偏误对比与 Amihud 非流动性 DID 实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q092_euronext_rm_did.csv",
+        "relativePath": "datasets/Q092_euronext_rm_did.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q092_euronext_rm_did.csv"
+      }
+    ],
+    "prompt": "【Foucault, Sraer & Thesmar (2011 JF) 散户投机与波动率准自然实验实战 · Chap 14】为识别散户噪声交易对个股特质波动率与流动性的因果冲击，数据集 `studio/eval/fe100/datasets/Q092_euronext_rm_did.csv` 模拟复现了巴黎泛欧交易所废除月末延期交割市场（RM 制度，外生抬高 RM 标的散户投机交易成本）的月度面板（80 只股票 × 8 个月 = 640 行）：`stock_id`、`month`（`1..4` 为改革前，`5..8` 为改革后）、`is_rm`（1=原 RM 标的，0=现货对照标的）、`post`、`rm_post`（`is_rm × post`）、`vol3_pct`（月内日度 CAPM 特质波动率 `Vol3`，百分数数值口径如 2.15 表示 2.15%）与 `amihud_illiq`（Amihud 2002 非流动性价格冲击比率）。请完成：\n1. **两种朴素估计的致命偏误实算**：\n   - 计算改革后子样本（`post = 1`）中 RM 组与现货对照组的 `vol3_pct` 朴素横截面均值差（`naive_post_cs_diff`）；\n   - 计算仅在 RM 处理组（`is_rm = 1`）内部的改革后减改革前 `vol3_pct` 朴素前后均值差（`naive_rm_ba_diff`）。\n2. **双向固定效应精确 DID 识别**：控制股票固定效应（`stock_id`）与月份固定效应（`month`），标准误聚类在 `stock_id` 层面：\n   - 估计 `rm_post` 对特质波动率 `vol3_pct` 的净因果效应（`did_vol3_att`）及其聚类标准误（`did_vol3_se`），计算朴素前后差绝对幅度相对精确 DID 绝对幅度的高估百分比（`ba_overstate_pct`）；\n   - 估计 `rm_post` 对 `amihud_illiq` 的 DID 效应（`did_amihud_att`）。\n3. **经济学机制闭环**：为什么散户噪声交易撤出后，Amihud 非流动性价格冲击比率反而显著**下降**（即市场流动性改善而非恶化）？写出 Amihud (2002) 指标定义并从知情/噪声交易逆向选择模型或流动性提供视角阐释 Foucault et al. (2011) 的核心发现。",
+    "expectedMetricKeys": [
+      {
+        "key": "naive_post_cs_diff",
+        "label": "改革后朴素截面均值差"
+      },
+      {
+        "key": "naive_rm_ba_diff",
+        "label": "RM组朴素前后均值差"
+      },
+      {
+        "key": "did_vol3_att",
+        "label": "特质波动率Vol3的DID效应"
+      },
+      {
+        "key": "did_vol3_se",
+        "label": "Vol3的DID股票聚类标准误"
+      },
+      {
+        "key": "ba_overstate_pct",
+        "label": "朴素前后差相对DID高估幅度(%)"
+      },
+      {
+        "key": "did_amihud_att",
+        "label": "Amihud非流动性DID效应"
+      }
+    ]
+  },
+  {
+    "id": "Q093",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "超额波动率之谜（Shiller/Wachter）与特质波动率之谜（IVOL Puzzle）三派文献对决及 Merton 欠分散溢价计算",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【第十四章两大波动率资产定价之谜：理论对决与 Merton (1987) 欠分散溢价精确核算 · Chap 14】结合第十四章课件文献体系完成深度理论剖析与定量核算：\n1. **超额波动率之谜（Excess Volatility Puzzle）**：阐述 Shiller (1981) 与 LeRoy & Porter (1981) 提出的核心实证矛盾（现实股价波动率远超未来股利现值理性边界），并对比 Campbell-Shiller (1988) 时变折现率分解与 Wachter (2013 *JF*) 时变罕见宏观灾难概率（Time-Varying Rare Disaster Probability）如何解释该异象。\n2. **特质波动率之谜（Idiosyncratic Volatility Puzzle）三派文献精准对决**：\n   - 系统归纳并对比三派里程碑文献的核心结论与成因解释：（i）**Merton (1987 *JF*)** 不完全信息/欠分散均衡理论；（ii）**Ang, Hodrick, Xing & Zhang (2006 *JF*)** 实证异象发现；（iii）**Bali & Cakici (2008 *JFQA*)** 稳健性质疑与微结构消解。\n3. **定量对比核算**：\n   - 在 Merton (1987) 受限投资者认知度（Investor Recognition）均衡中，个股预期超额收益满足 $E[R_i] - R_f = \\beta_i (E[R_m]-R_f) + \\gamma x_i (1 - q_i) \\sigma_{\\varepsilon,i}^2$。设市场风险厌恶系数 $\\gamma = 3.0$，股票 $i$ 的市场权重 $x_i = 0.04$，投资者知晓并持有比例仅 $q_i = 0.15$，年化特质波动率 $\\sigma_{\\varepsilon,i} = 50\\%$（即 $\\sigma_{\\varepsilon,i} = 0.50$），$\\beta_i = 1.10$，年化市场风险溢价 $6.00\\%$。按百分数数值口径（如 `6.6000` 表示 `6.60%`）计算完全分散 CAPM 基准年化超额收益（`capm_excess_pct`）、Merton 特质波动率正风险补偿（`merton_ivol_prem_pct`）及总均衡年化超额收益（`merton_total_excess_pct`）；\n   - 若实证观测到如 Ang et al. (2006) 市值加权最高与最低 IVOL 五分位组合月度超额收益差为 $-1.06\\%$/月，计算其简单年化（$\\times 12$）利差百分数（`ang_annualized_spread_pct`），并解释彩票型偏好（Barberis & Huang 2001）/ 套利限制卖空约束如何造成理论正溢价与实证负溢价的剧烈背离。",
+    "expectedMetricKeys": [
+      {
+        "key": "capm_excess_pct",
+        "label": "完全分散CAPM年化超额收益(%)"
+      },
+      {
+        "key": "merton_ivol_prem_pct",
+        "label": "Merton欠分散特质风险溢价(%)"
+      },
+      {
+        "key": "merton_total_excess_pct",
+        "label": "Merton总均衡年化超额收益(%)"
+      },
+      {
+        "key": "ang_annualized_spread_pct",
+        "label": "Ang等(2006)年化高减低IVOL利差(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q094",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "Engle ARCH-LM 检验、GARCH(1,1)=ARCH(∞) 无穷展开与多步方差预测 h-1 幂次陷阱证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【ARCH-LM 检验、GARCH(1,1)=ARCH($\\infty$) 展开与多步预测 $h-1$ 幂次陷阱 · Chap 14】完成以下推导与精确计算：\n1. 在 $T = 600$ 个交易日的均值方程残差序列 $\\{\\hat{u}_t\\}$ 上，将 $\\hat{u}_t^2$ 对自身 $q = 4$ 阶滞后项做辅助 OLS 回归得到拟合优度 $R^2 = 0.0450$。计算 Engle (1982) ARCH-LM 检验统计量（`arch_lm_stat`），并归纳高阶纯 $\\text{ARCH}(q)$ 模型的三大结构性缺陷。\n2. 设 $\\text{GARCH}(1,1)$ 方差方程为 $\\sigma_t^2 = \\omega + \\alpha u_{t-1}^2 + \\beta \\sigma_{t-1}^2$，估得 $\\hat{\\omega} = 0.000010$（日收益小数平方口径）、$\\hat{\\alpha} = 0.0700$、$\\hat{\\beta} = 0.9000$，且已知基于 $T$ 期信息集的 **1 步向前**条件方差精确值 $\\hat{\\sigma}_{T+1}^2 = 0.001200$。请精确推导并计算：\n   - 将 $\\sigma_t^2$ 迭代展开为等价的 $\\text{ARCH}(\\infty)$ 表示 $\\sigma_t^2 = c_0 + \\sum_{j=1}^\\infty \\theta_j u_{t-j}^2$，求第 4 阶历史平方冲击 $u_{t-4}^2$ 的权重系数 $\\theta_4$（`arch_inf_lag4_w`，保留 6 位小数）；\n   - 波动率持续性参数（`garch_persistence`）、长期无条件年化波动率百分数 $\\sqrt{252\\,\\bar{\\sigma}^2}\\times 100$（`uncond_ann_vol_pct`，保留 4 位小数）以及方差冲击衰减半衰期天数（`vol_half_life_days`）；\n   - **多步预测幂次陷阱**：严格从 $\\hat{\\sigma}_{T+h}^2 - \\bar{\\sigma}^2 = (\\alpha+\\beta)(\\hat{\\sigma}_{T+h-1}^2 - \\bar{\\sigma}^2)$ 递推证明第 $h$ 步（$h \\ge 1$）方差预测相对于已知起点 $\\hat{\\sigma}_{T+1}^2$ 的衰减幂次是 $h - 1$ 而非 $h$！据此精确计算 **第 $h = 15$ 个交易日**的条件方差预测值 $\\hat{\\sigma}_{T+15}^2$（`var_forecast_h15`，保留 6 位小数）及其对应年化波动率百分数（`ann_vol_forecast_h15_pct`，保留 4 位小数）。",
+    "expectedMetricKeys": [
+      {
+        "key": "arch_lm_stat",
+        "label": "Engle ARCH-LM(4)统计量"
+      },
+      {
+        "key": "arch_inf_lag4_w",
+        "label": "ARCH(∞)第4阶冲击权重αβ³"
+      },
+      {
+        "key": "garch_persistence",
+        "label": "GARCH波动持续性α+β"
+      },
+      {
+        "key": "uncond_ann_vol_pct",
+        "label": "长期无条件年化波动率(%)"
+      },
+      {
+        "key": "vol_half_life_days",
+        "label": "波动冲击半衰期(交易日)"
+      },
+      {
+        "key": "var_forecast_h15",
+        "label": "第15步日条件方差预测"
+      },
+      {
+        "key": "ann_vol_forecast_h15_pct",
+        "label": "第15步年化波动率预测(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q095",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "GJR-GARCH（γ>0，平稳条件 α+0.5γ+β<1）vs EGARCH（γ<0）相反杠杆符号约定与新闻冲击曲线 NIC 证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【非对称波动率模型双重核心陷阱：GJR 平稳性边界与 GJR vs EGARCH 相反杠杆符号约定 · Chap 14】设标准化新息 $z_t = u_t / \\sigma_t$ 服从关于零对称的独立同分布（$E[z_t]=0,\\ E[z_t^2]=1,\\ P(z_t<0)=0.5$）。对比以下两个已估计的非对称波动率模型：\n- **GJR-GARCH(1,1)**：$\\sigma_{t+1}^2 = 0.06 + 0.05\\,u_t^2 + 0.16\\,u_t^2 \\mathbf{1}[u_t < 0] + 0.84\\,\\sigma_t^2$；\n- **EGARCH(1,1)**：$\\ln(\\sigma_{t+1}^2) = -0.02 + 0.18\\big(|z_t| - \\sqrt{2/\\pi}\\big) - 0.12\\,z_t + 0.92\\,\\ln(\\sigma_t^2)$。\n请完成严格数学证明与精确核算（保留 4 位小数）：\n1. **GJR 协方差平稳性陷阱**：某审稿意见声称「GJR 模型的参数和 $0.05 + 0.16 + 0.84 = 1.05 > 1$，因此方差发散非平稳」。请通过对 GJR 方程两边取无条件期望（利用 $u_t = \\sigma_t z_t$ 及 $z_t$ 的独立对称性 $E[z_t^2 \\mathbf{1}[z_t<0]] = 1/2$）严格证明该判断错误！计算 GJR 真实的方差持续性系数（`gjr_true_persistence`）及长期无条件方差 $\\bar{\\sigma}^2$（`gjr_uncond_var`）。\n2. **相反杠杆效应符号约定与参数正定性对比**：明确指出股票市场「坏消息（负收益）比等幅好消息引发更高未来波动率」的金融学杠杆效应（Black 1976）在 GJR-GARCH 与 Nelson (1991) EGARCH 中对非对称参数 $\\gamma$ 的**截然相反符号要求**，并解释为何 EGARCH 无需对任何回归系数施加非负不等式约束。\n3. **新闻冲击曲线（News Impact Curve, NIC）非对称比值计算**：固定当期条件波动率 $\\sigma_t = 1.0$，分别计算 GJR 模型在好消息 $z_t = +2$ 处的下期方差（`gjr_nic_pos2`）、坏消息 $z_t = -2$ 处的下期方差（`gjr_nic_neg2`）、GJR 的坏好消息方差比 $\\sigma_{t+1}^2(-2)/\\sigma_{t+1}^2(+2)$（`gjr_nic_ratio`），以及 EGARCH 模型在 $\\sigma_t = 1.0$ 处的坏好消息方差比 $\\sigma_{t+1}^2(-2)/\\sigma_{t+1}^2(+2)$（`egarch_nic_ratio`）。",
+    "expectedMetricKeys": [
+      {
+        "key": "gjr_true_persistence",
+        "label": "GJR真实持续性α+0.5γ+β"
+      },
+      {
+        "key": "gjr_uncond_var",
+        "label": "GJR长期无条件方差"
+      },
+      {
+        "key": "gjr_nic_pos2",
+        "label": "GJR在z=+2处条件方差"
+      },
+      {
+        "key": "gjr_nic_neg2",
+        "label": "GJR在z=-2处条件方差"
+      },
+      {
+        "key": "gjr_nic_ratio",
+        "label": "GJR新闻冲击曲线非对称比"
+      },
+      {
+        "key": "egarch_nic_ratio",
+        "label": "EGARCH新闻冲击曲线非对称比"
+      }
+    ]
+  },
+  {
+    "id": "Q096",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "GJR-GARCH 与 EGARCH 实证拟合、相反杠杆参数符号核验、NIC 比值与事后标准化残差诊断实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q096_gjr_egarch.csv",
+        "relativePath": "datasets/Q096_gjr_egarch.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q096_gjr_egarch.csv"
+      }
+    ],
+    "prompt": "【GJR-GARCH vs EGARCH 实证拟合与相反杠杆符号核验实战 · Chap 14】数据集 `studio/eval/fe100/datasets/Q096_gjr_egarch.csv` 记录了某股指 $T = 850$ 个交易日的日收益率 `ret_pct`（时间列 `day`）。请调用非对称 GARCH 族估计工具（高斯分布正态 QML，`dist = \"normal\"`）完成以下实证核验：\n1. 报告事前原始均值残差平方的 Engle ARCH-LM(4) 统计量（`pre_arch_lm`），验证是否存在显著波动聚集。\n2. 分别在同一序列上拟合 **GJR-GARCH**（`variant = \"gjr\"`）与 **EGARCH**（`variant = \"egarch\"`）：\n   - 报告 GJR-GARCH 的非对称杠杆参数估计值 $\\hat{\\gamma}_{\\text{GJR}}$（`gjr_gamma`）、波动率持续性 $\\hat{\\alpha} + 0.5\\hat{\\gamma} + \\hat{\\beta}$（`gjr_persistence`）以及 $z = -2$ 相对 $z = +2$ 的新闻冲击曲线方差比（`gjr_nic_ratio`）；\n   - 报告 EGARCH 的非对称杠杆参数估计值 $\\hat{\\gamma}_{\\text{EGARCH}}$（`egarch_gamma`）及其新闻冲击曲线方差比（`egarch_nic_ratio`）；\n   - 报告 GJR 拟合后**标准化残差** $\\hat{z}_t = \\hat{u}_t / \\hat{\\sigma}_t$ 的事后 ARCH-LM(4) p 值（`post_arch_lm_p`）。\n3. 对照实算结果解释为何同一条存在负收益波动放大效应的收益率序列，GJR 估出的 $\\hat{\\gamma} > 0$ 而 EGARCH 估出的 $\\hat{\\gamma} < 0$，以及事后标准化残差 ARCH-LM 不显著代表了什么模型充分性结论。",
+    "expectedMetricKeys": [
+      {
+        "key": "pre_arch_lm",
+        "label": "事前ARCH-LM(4)统计量"
+      },
+      {
+        "key": "gjr_gamma",
+        "label": "GJR杠杆参数γ(>0)"
+      },
+      {
+        "key": "gjr_persistence",
+        "label": "GJR持续性系数"
+      },
+      {
+        "key": "gjr_nic_ratio",
+        "label": "GJR新闻冲击曲线比(-2/+2)"
+      },
+      {
+        "key": "egarch_gamma",
+        "label": "EGARCH杠杆参数γ(<0)"
+      },
+      {
+        "key": "egarch_nic_ratio",
+        "label": "EGARCH新闻冲击曲线比(-2/+2)"
+      },
+      {
+        "key": "post_arch_lm_p",
+        "label": "事后标准化残差ARCH-LM p值"
+      }
+    ]
+  },
+  {
+    "id": "Q097",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "Student-t 厚尾 GARCH 自由度估计、99% 条件 VaR 对比高斯低估与 Bollerslev-Wooldridge QML 稳健标准误实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q097_t_garch_qml.csv",
+        "relativePath": "datasets/Q097_t_garch_qml.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q097_t_garch_qml.csv"
+      }
+    ],
+    "prompt": "【Student-$t$ 厚尾 GARCH 自由度估计、99% VaR 正态低估与 QML 夹心标准误实战 · Chap 11 & Chap 14】数据集 `studio/eval/fe100/datasets/Q097_t_garch_qml.csv` 记录了具有显著尖峰厚尾特征的资产日收益率序列 `ret_heavy`（$T = 900$ 期，时间列 `day`）。请分别拟合**高斯正态 GARCH(1,1)**（`variant = \"garch\", dist = \"normal\"`）与**标准化 Student-$t$ GARCH(1,1)**（`variant = \"garch\", dist = \"t\"`）完成对比：\n1. 报告正态 QML GARCH(1,1) 的 $\\hat{\\alpha}$ 参数估计值（`qml_alpha`）及其 Bollerslev-Wooldridge (1992) 夹心稳健标准误（`qml_alpha_se`），说明当真实新息厚尾非正态时为何普通逆海森矩阵标准误失效而必须采用 QML 三明治标准误。\n2. 报告标准化 Student-$t$ GARCH(1,1) 极大似然估计出的尾部自由度 $\\hat{\\nu}$（`student_df_nu`）、末期 1 日向前 99% Student-$t$ 条件风险价值绝对幅度（`t_garch_var99_abs`）以及同一点波动率下按标准正态 $2.3263$ 分位数测算的基准 99% VaR 绝对幅度（`normal_bench_var99_abs`）。\n3. 对比全样本回测中「正态 GARCH 99% VaR」的实际穿透率百分数（`normal_garch99_breach_pct`）与「Student-$t$ GARCH 99% VaR」的实际穿透率百分数（`t_garch99_breach_pct`，名义目标为 `1.00%`），解释为何即使采用了时变 GARCH 波动率，沿用正态分位数仍会系统性低估 99% 极端尾部风险导致穿透超标。",
+    "expectedMetricKeys": [
+      {
+        "key": "qml_alpha",
+        "label": "正态QML的α估计值"
+      },
+      {
+        "key": "qml_alpha_se",
+        "label": "Bollerslev-Wooldridge QML标准误"
+      },
+      {
+        "key": "student_df_nu",
+        "label": "Student-t估计自由度ν"
+      },
+      {
+        "key": "t_garch_var99_abs",
+        "label": "Student-t GARCH末期99% VaR幅度"
+      },
+      {
+        "key": "normal_bench_var99_abs",
+        "label": "同波动率正态基准99% VaR幅度"
+      },
+      {
+        "key": "normal_garch99_breach_pct",
+        "label": "正态GARCH 99% VaR实际穿透率(%)"
+      },
+      {
+        "key": "t_garch99_breach_pct",
+        "label": "Student-t GARCH 99% VaR实际穿透率(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q098",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "标准化 Student-t GARCH 方差归一化因子 √((ν-2)/ν) 似然陷阱、99% VaR 分位数修正与 QML 方差膨胀证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【厚尾 Student-$t$ GARCH 标准化缩放陷阱与 Bollerslev-Wooldridge QML 方差膨胀证明 · Chap 11 & Chap 14】在金融厚尾波动率建模 $u_t = \\sigma_t z_t$ 中，为使 $\\sigma_t^2 = \\text{Var}(u_t \\mid \\mathcal{F}_{t-1})$ 严格代表条件方差，新息 $z_t$ 必须满足 $E[z_t] = 0,\\ \\text{Var}(z_t) = 1$。设自由度 $\\nu = 5$ 的原始学生 $t$ 随机变量为 $T_5$（已知单侧 1% 分位数 $P(T_5 > 3.364930) = 0.01$，标准正态单侧 1% 分位数 $z_{0.99} = 2.326348$）。\n1. **未缩放 $T_\\nu$ 标定陷阱**：求原始 $T_5$ 分布的方差 $\\text{Var}(T_5) = \\frac{\\nu}{\\nu - 2}$（`raw_t5_var`）以及构造单位方差标准化新息 $z_t = s_\\nu T_5$ 所需的精确缩放乘数 $s_5 = \\sqrt{(\\nu-2)/\\nu}$（`std_t5_scale`）。说明若某程序员在计算 99% VaR 时忘记乘 $s_5$、直接用 $\\hat{\\sigma}_{t+1} \\times t_{5, 0.99}$ 会产生怎样的系统性误标定。\n2. 精确计算单位方差标准化 Student-$t(5)$ 的 99% 分位数 $q_{\\text{std-}t_5, 0.99}$（`std_t5_q99`），以及在**完全相同的真实条件标准差 $\\sigma_{t+1}$** 下，标准化 $t(5)$ 的 99% VaR 相对高斯正态 99% VaR 的精确上浮百分比（`var99_uplift_over_norm_pct`）。\n3. **QML 三明治标准误膨胀倍数严格证明**：求标准化 $t(5)$ 分布的四阶矩峰度 $\\kappa_z = E[z_t^4] = 3 + \\frac{6}{\\nu - 4}$（`kurtosis_t5`）。在正态拟极大似然（Gaussian QML）估计下，方差方程参数的得分贡献正比于 $(z_t^2 - 1)$：利用 $\\text{Var}(z_t^2 - 1) = \\kappa_z - 1$（对比正态下 $\\kappa = 3 \\implies \\text{Var}(z_t^2 - 1) = 2$），严格证明当真实新息服从标准化 $t(5)$ 时，真实 QML 渐近方差相对朴素正态逆海森方差阵的膨胀倍数 $\\frac{\\kappa_z - 1}{2}$（`qml_var_inflation`）与标准误膨胀倍数（`qml_se_inflation`），并指出若真实分布自由度 $\\nu \\le 4$ 时正态 QML 渐近正态性会发生什么。",
+    "expectedMetricKeys": [
+      {
+        "key": "raw_t5_var",
+        "label": "原始T_5分布方差"
+      },
+      {
+        "key": "std_t5_scale",
+        "label": "单位方差缩放因子√(3/5)"
+      },
+      {
+        "key": "std_t5_q99",
+        "label": "标准化t(5)的99%分位数"
+      },
+      {
+        "key": "var99_uplift_over_norm_pct",
+        "label": "99% VaR相对正态上浮比例(%)"
+      },
+      {
+        "key": "kurtosis_t5",
+        "label": "标准化t(5)四阶峰度"
+      },
+      {
+        "key": "qml_var_inflation",
+        "label": "QML渐近方差膨胀倍数"
+      },
+      {
+        "key": "qml_se_inflation",
+        "label": "QML渐近标准误膨胀倍数"
+      }
+    ]
+  },
+  {
+    "id": "Q099",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "Engle (2002) 两步 DCC-GARCH 动态条件相关危机传染估计与 60/40 组合 VaR 穿透回测实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q099_dcc_var_backtest.csv",
+        "relativePath": "datasets/Q099_dcc_var_backtest.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q099_dcc_var_backtest.csv"
+      }
+    ],
+    "prompt": "【两步 DCC-GARCH 动态相关危机传染与组合 VaR 回测实战 · Chap 11 & Chap 14】数据集 `studio/eval/fe100/datasets/Q099_dcc_var_backtest.csv` 记录了股票与信用债双资产在 $T = 500$ 个交易日（第 `1..360` 日为 `calm` 平稳期，第 `361..500` 日为 `crisis` 流动性危机传染期）的日收益率 `r_eq` 与 `r_bond`。构建权重固定为 `[0.60, 0.40]` 的股债组合，请完成：\n1. 分别计算 `calm` 平稳期（前 360 日）与 `crisis` 危机期（后 140 日）两资产原始收益率的样本皮尔逊相关系数（`calm_sample_corr` 与 `crisis_sample_corr`），量化危机相关性跃升如何瓦解传统静态分散化效应。\n2. 在全样本上以 `vars = [\"r_eq\", \"r_bond\"]`、`weights = [0.6, 0.4]` 调用 Engle (2002) 两步 **DCC(1,1)-GARCH** 模型：\n   - 报告动态相关递归方程 $Q_t = (1 - a - b)\\bar{Q} + a(z_{t-1}z_{t-1}') + b Q_{t-1}$ 的参数估计值 $a$（`dcc_a`）与 $b$（`dcc_b`）；\n   - 报告全样本组合的「DCC-GARCH 95% 动态 VaR」实际穿透率百分数（`dcc95_breach_pct`，名义目标 `5.00%`）及其 Kupiec POF 检验 p 值（`dcc95_kupiec_p`），以及「静态无条件 99% VaR」的实际穿透率百分数（`static99_breach_pct`，名义目标 `1.00%`）。\n3. 简述 Engle (2002) 两步 DCC-GARCH 如何克服传统全参数 VECH 多元 GARCH 的「维数灾难」并保证条件相关矩阵 $R_t = \\text{diag}(Q_t)^{-1/2} Q_t \\text{diag}(Q_t)^{-1/2}$ 处处正定且对角元严格为 1。",
+    "expectedMetricKeys": [
+      {
+        "key": "calm_sample_corr",
+        "label": "平稳期样本相关系数"
+      },
+      {
+        "key": "crisis_sample_corr",
+        "label": "危机期样本相关系数"
+      },
+      {
+        "key": "dcc_a",
+        "label": "DCC新息冲击系数a"
+      },
+      {
+        "key": "dcc_b",
+        "label": "DCC持续性系数b"
+      },
+      {
+        "key": "dcc95_breach_pct",
+        "label": "DCC动态95% VaR穿透率(%)"
+      },
+      {
+        "key": "dcc95_kupiec_p",
+        "label": "DCC动态95% VaR的Kupiec p值"
+      },
+      {
+        "key": "static99_breach_pct",
+        "label": "静态99% VaR实际穿透率(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q100",
+    "chapter": 14,
+    "chapterTitle": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+    "topic": "Kupiec (1995) POF 失败频率回测、巴塞尔三色区与 Christoffersen (1998) 连续穿透聚集独立性检验推导",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【VaR 风险模型回测终极判据：Kupiec POF 盲区与 Christoffersen 连续穿透独立性检验 · Chap 11 & Chap 14】设令穿透指示序列 $I_t = \\mathbf{1}[r_t < -\\text{VaR}_{t|t-1}(p)]$。理想的条件风险价值模型不仅要求平均穿透率等于名义水平 $p$，更要求 $I_t \\stackrel{\\text{i.i.d.}}{\\sim} \\text{Bernoulli}(p)$ 彼此序列独立（无波动率漏检聚集）。\n1. **Kupiec (1995) POF 无条件覆盖似然比检验**：在巴塞尔协议标准 1 年回测窗口 $T = 250$ 个交易日、名义水平 $p = 0.01$（99% VaR）下，某风控模型共发生 $x = 8$ 次穿透。\n   - 计算样本实际穿透率 $\\hat{\\pi} = x / T$（小数口径，`emp_breach_rate`）、精确 Kupiec 似然比统计量 $LR_{\\text{POF}} = -2\\ln\\left[\\frac{(1-p)^{T-x}p^x}{(1-\\hat{\\pi})^{T-x}\\hat{\\pi}^x}\\right]$（`kupiec_lr_pof`）及其在 $\\chi^2(1)$ 下的 p 值（`kupiec_p_val`），结合巴塞尔协议 250 日 99% VaR 绿区（$0\\text{–}4$ 次）、黄区（$5\\text{–}9$ 次）、红区（$\\ge 10$ 次）规则评判该模型。\n2. **Kupiec 盲区陷阱与 Christoffersen (1998) 独立性检验严格证明**：\n   - 某静态历史模拟 95% VaR 模型（$p = 0.05$）在 200 对相邻交易日转移样本中恰好发生 10 次穿透（总穿透率完美等于 $10/200 = 5.00\\%$，故 $LR_{\\text{POF}} = 0.0000$！），但这 10 次穿透高度集中在同一场市场暴跌周内连续爆发，一阶马尔可夫转移频数矩阵为：$n_{00} = 188$（未穿$\\to$未穿）、$n_{01} = 2$（未穿$\\to$穿透）、$n_{10} = 2$（穿透$\\to$未穿）、$n_{11} = 8$（穿透$\\to$次日继续穿透！）。\n   - 计算在今日已发生穿透条件下明日继续穿透的条件概率 $\\hat{\\pi}_{11} = n_{11}/(n_{10}+n_{11})$（`cond_prob_pi11`），以及 Christoffersen 一阶马尔可夫独立性似然比统计量 $LR_{\\text{ind}} = 2(\\ell_{\\text{Markov}} - \\ell_{\\text{indep}})$（`christoffersen_lr_ind`），阐明为何仅做 Kupiec POF 回测会放过引发机构连续爆仓的静态波动率模型，以及 GARCH 动态波动率调整如何消除穿透聚集！",
+    "expectedMetricKeys": [
+      {
+        "key": "emp_breach_rate",
+        "label": "250日8次穿透样本穿透率"
+      },
+      {
+        "key": "kupiec_lr_pof",
+        "label": "Kupiec POF似然比统计量"
+      },
+      {
+        "key": "kupiec_p_val",
+        "label": "Kupiec POF检验p值"
+      },
+      {
+        "key": "cond_prob_pi11",
+        "label": "穿透后次日连续穿透条件概率"
+      },
+      {
+        "key": "christoffersen_lr_ind",
+        "label": "Christoffersen独立性LR统计量"
+      }
+    ]
+  }
+]

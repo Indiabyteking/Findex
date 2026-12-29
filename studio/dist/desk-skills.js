@@ -140,7 +140,7 @@
       persona: "ib_md",
       source: "virattt/dexter + anthropics/financial-services (/debug-model)",
       summary: "OCF/NI、FCF_ex_SBC、Beneish 8因子M-Score、Sloan应计、CCC、杜邦三向不平假设与Altman Z''/Merton",
-      triggers: /财报排雷|财务造假|盈余操纵|Beneish|M-?Score|斯隆应计|Sloan|现金循环周期|\bCCC\b|\bDSO\b|\bDIO\b|\bDPO\b|\bSBC\b|股权激励|商誉|坏账|杜邦|资产负债表不平|Altman|Z-?Score|Z''|Merton|违约距离|信用风险|会计调整|年末结账|授信契约|核验|审计|排雷|造假/i,
+      triggers: /财报排雷|财务排雷|财务造假|财务舞弊|盈余操纵|Beneish|M-?Score|斯隆应计|Sloan|现金循环周期|\bCCC\b|\bDSO\b|\bDIO\b|\bDPO\b|\bSBC\b|股权激励|商誉减值|坏账计提|杜邦|资产负债表不平|Altman(?:\s*Z)?|Z''(?:-?Score)?|Merton\s*(?:违约|信用|结构|DD|PD|KMV)|违约距离|信用风险|会计调整|年末结账|复式结账|授信契约/i,
       tools: ["finance(forensic)", "finance(dupont)", "finance(accounting)", "finance(credit)"],
       legacyMethods: ["evidence", "modeling"],
       mandatoryTools: ["finance"],
@@ -168,7 +168,8 @@
       persona: "ib_md",
       source: "TradingAgents + AlphaAgents + anthropics/financial-services (ER)",
       summary: "实时行情+SEC/A/HK财报+3Y分位/同业/资金/技术面+归母净利率口径+多空辩论与双轨触发阈值",
-      triggers: /研报|Tearsheet|深度分析|投委会|多空|辩论|投资建议|配置策略|估值分位|同业对比|同行对比|主力资金|两融|技术面|目标价|评级|买方|卖方|季报|年报|10-K|SEC|对比.*(?:市值|估值|业绩|财务)|行情|宏观配置/i,
+      triggers: /研报|Tearsheet|深度分析|投委会|多空辩论|多空观点|多空交锋|投资建议|配置策略|估值分位|同业对比|同行对比|可比上市公司对比|主力资金|两融|技术面|目标价|买方|卖方|最新季报|最新年报|财报点评|业绩点评|实时行情|宏观配置/i,
+      caseTriggers: /\b10-[KQ]\b|\bSEC\s*(?:10-[KQ]|20-F|8-K|EDGAR|Filing|年报|公告)\b/,
       tools: ["quote", "financials", "market_intel", "macro", "web_search", "fetch_url"],
       legacyMethods: ["markets", "committee"],
       mandatoryTools: ["quote", "financials", "market_intel"],
@@ -201,7 +202,7 @@
       persona: "academic_referee",
       source: "AERS (50-brycewang-aer-skills + StatsPAI + did/fixest)",
       summary: "panel核查批次→三步compare/双向聚类→交错DID必做CS-DID/Sun-Abraham/Bacon→平行趋势联合F与安慰剂",
-      triggers: /\bDID\b|双重差分|交错|分批(?:实施|试点|处理)|平行趋势|事件研究|eventStudy|CS-?DID|csdid|Callaway|Sun-?Abraham|sunab|Goodman-?Bacon|bacon|安慰剂|placebo|因果识别|政策冲击|处理效应/i,
+      triggers: /\bDID\b|双重差分|三重差分|\bDDD\b|交错|分批(?:实施|试点|处理)|平行趋势|HonestDiD|事件研究|eventStudy|CS-?DID|csdid|Callaway|Sun-?Abraham|sunab|Goodman-?Bacon|bacon|安慰剂|placebo|因果识别|政策冲击|处理效应|反事实潜在结果|田野实验|自然实验|生态谬误|Ecological\s*Fallacy|相关不等于因果|不能直接推断[^\n，。；]{0,12}因果/i,
       tools: ["panel", "compare", "estimate", "robustness(eventStudy|csdid|sunab|bacon|placebo|heterogeneity|oster)", "reg_table"],
       legacyMethods: ["identification", "specifications"],
       mandatoryTools: ["panel", "compare", "robustness"],
@@ -232,19 +233,19 @@
       domain: "empirical_academic",
       persona: "academic_referee",
       source: "AERS (50-brycewang-aer-skills + Olea-Pflueger/Oster/Hainmueller)",
-      summary: "2SLS/OLS同样本对照、Olea-Pflueger有效F、Anderson-Rubin弱IV置信集、Oster OVB边界与PSM/熵平衡",
-      triggers: /工具变量|2SLS|\bIV\b|内生性|弱工具|Olea-?Pflueger|Anderson-?Rubin|\bDWH\b|Sargan|Oster|遗漏变量|\bOVB\b|Cinelli|\bPSM\b|倾向得分|匹配|熵平衡|ebalance|entropy/i,
+      summary: "2SLS/OLS同样本对照、Olea-Pflueger有效F、Anderson-Rubin弱IV置信集、动态Y_{t-1}内生性对偶边界、Oster OVB边界与PSM/熵平衡",
+      triggers: /工具变量|2SLS|\bIV\b|内生性|反向因果|联立(?:方程|供需)|Heckman|样本选择偏误|动态滞后因变量|弱工具|Olea-?Pflueger|Anderson-?Rubin|\bDWH\b|Sargan|Oster|遗漏变量|\bOVB\b|Cinelli|\bPSM\b|倾向得分|匹配|熵平衡|ebalance|entropy/i,
       tools: ["robustness(iv|oster|psm|ebalance)", "compare", "reg_table"],
       legacyMethods: ["identification", "specifications"],
       mandatoryTools: ["robustness"],
       checklist: [
-        "1. 排他性约束先行：用一句清晰制度逻辑陈述工具变量排他性约束与潜在违背路径。",
+        "1. 排他性约束与内生性边界先行：用清晰制度逻辑陈述工具变量排他性约束与潜在违背路径；严格区分动态滞后因变量 Y_{t-1} 的内生性对偶边界——纯时间序列模型含 Y_{t-1} 时，若扰动项 ε_t 为白噪声无自相关（无序列相关），OLS 虽有限样本有偏，但大样本下仍渐近一致（无需工具变量）；唯有当 ε_t 存在自相关（序列相关）时，Cov(Y_{t-1}, ε_t) ≠ 0 才导致 OLS 大样本不一致！而在短面板 FE 中，组内去均值主动制造了 Nickell 负向动态面板偏误。",
         "2. 完整2SLS诊断：调 robustness(kind:'iv') 报告同样本 OLS vs 2SLS、一阶段系数与 Olea-Pflueger Effective F（10%阈值 23.11）、简约式 Wald 比值、DWH 内生性检验与 Sargan J（过度识别）。",
         "3. 弱工具变量红线：若 F < 10 或 Effective F < 16.38 严禁宣称强工具变量；凡 Effective F < 23.11 必须将 Anderson-Rubin 95% 置信区间作为主推断！",
         "4. 匹配与OVB边界：PSM/熵平衡（robustness(kind:'psm'|'ebalance')）必先报告匹配前后 SMD（目标 <10%）与 Rubin B/R 再报 ATT；OVB 敏度必用 robustness(kind:'oster') 报告 δ、β*(1,1.3R̃) 与 Cinelli-Hazlett RV。"
       ],
       antiPatterns: [
-        "严禁在第一阶段 F < 10 或有效 F < 16.38 时宣称「不存在弱工具变量」",
+        "严禁在第一阶段 F < 10 或有效 F < 16.38 时宣称「不存在弱工具变量」，或混淆纯时序白噪声下 Y_{t-1} 的 OLS 大样本一致性与自相关下的内生不一致性",
         "严禁跳过协变量平衡检验直接汇报 PSM 回归结果"
       ],
       exitGate: "排他性阐述清晰、Effective F 与 Anderson-Rubin CI 齐备、PSM/EB 平衡达标或 Oster δ/RV 完整。",
@@ -262,15 +263,15 @@
       domain: "empirical_academic",
       persona: "academic_referee",
       source: "AERS + Fama-MacBeth/GRS/BMP/Bollerslev/Engle-Granger",
-      summary: "Fama-MacBeth+Shanken EIV、1D/2D组合排序与GRS精确F、市场模型CAR/BHAR/BMP/Corrado、GARCH(1,1)与协整ECM",
-      triggers: /资产定价|Fama-?MacBeth|FM回归|Shanken|投资组合排序|十分位|五分位|portfolioSort|\bGRS\b|市场模型|CAR|BHAR|\bBMP\b|Patell|Corrado|GARCH|协整|cointegration|Engle-?Granger|\bECM\b|三因子|五因子|CAPM|\bHAC\b|Newey-?West|单位根|\bADF\b|Granger|Alpha|信息比率/i,
+      summary: "Fama-MacBeth+Shanken EIV、1D/2D组合排序与GRS精确F、Merton(1987)q_i=1退化CAPM边界、市场模型CAR/BHAR/BMP/Corrado、GARCH(1,1)与协整ECM",
+      triggers: /资产定价|Fama-?MacBeth|FM回归|Shanken|投资组合排序|十分位|五分位|双变量.*排序|顺序排序|独立交叉排序|portfolioSort|\bGRS\b|市场模型|市场事件研究|事件回归|事件哑变量|情绪反转|Kaplanski|累计异常收益|\bCAR\b|\bBHAR\b|\bBMP\b|Patell|Corrado|协整|cointegration|Engle-?Granger|\bECM\b|三因子|五因子|CAPM|Merton\s*\(\s*1987\s*\)|欠分散|\bHAC\b|Newey-?West|单位根|\bADF\b|Granger|(?<!\\)\bAlpha\b|超额\s*Alpha|因子\s*Alpha|Jensen'?s?\s*Alpha|信息比率/i,
       tools: ["asset_pricing", "timeseries", "robustness(garch|cointegration)", "reg_table"],
       legacyMethods: ["specifications"],
       mandatoryTools: ["timeseries"],
       checklist: [
-        "1. 横截面定价三件套：组合排序（EW/VW十分位或五分位、HML多空差、因子Alpha、Spearman单调性）+ GRS 精确 F(N, T-N-K) 检验（验证 T>N+K+1）+ Fama-MacBeth（两步法必同时报告 FM、Newey-West HAC 与 Shanken EIV 修正 t 值）。",
+        "1. 横截面定价三件套与 Merton (1987) 退化边界：组合排序（EW/VW十分位或五分位、HML多空差、因子Alpha、Spearman单调性）+ GRS 精确 F(N, T-N-K) 检验（验证 T>N+K+1）+ Fama-MacBeth（两步法必同时报告 FM、Newey-West HAC 与 Shanken EIV 修正 t 值）；剖析特质波动率（IVOL）之谜时明确 Merton (1987) 不完全信息溢价 Δ_i = γ·x_i·(1 - q_i)·σ²_{ε,i}：当投资者完全知晓所有资产（令 q_i = 1）时 Δ_i ≡ 0，严格退化证明经典 CAPM 预测特质风险溢价为 0（仅系统性市场 β 风险被定价），唯有 0 < q_i < 1 受限关注/套利受限时特质波动率才要求正补偿。",
         "2. 金融事件研究：严格隔离估计窗（如 [-250,-30]）与事件窗（[-1,1]/[-5,5]），同时披露 CAAR、BHAR、Patell Z、抗事件诱发方差 BMP t（日期聚集加 Kolari-Pynnonen Adj-BMP）与 Corrado 秩检验。",
-        "3. 时间序列与波动率/协整：timeseries 同报 OLS/HC1/NW-HAC、DW、Ljung-Box Q、ARCH-LM、ADF、Granger；若 ARCH-LM p<0.05 补跑 GARCH(1,1) QML（验证 α+β<1 且标准化残差聚集已吸收）；I(1) 非平稳水平序列必用 Engle-Granger（MacKinnon 2010 临界值）+ ECM（验证 -1 < α_EC < 0）。"
+        "3. 时间序列与波动率/协整：timeseries 同报 OLS/HC1/NW-HAC、DW、Ljung-Box Q、ARCH-LM、ADF、Granger；Engle ARCH(q)-LM 检验优先汇报教科书标准渐近统计量 LM = T·R² ~ χ²(q)（lmStatTR2，T 为全样本量）并可并列附注有效样本统计量 (T-q)·R²；若 ARCH-LM p<0.05 补跑 GARCH(1,1) QML（验证 α+β<1 且标准化残差聚集已吸收）；I(1) 非平稳水平序列必用 Engle-Granger（MacKinnon 2010 临界值）+ ECM（验证 -1 < α_EC < 0）。"
       ],
       antiPatterns: [
         "严禁在两步 Fama-MacBeth 因子风险溢价回归中遗漏 Shanken EIV 修正或 HAC 滞后阶说明",
@@ -292,15 +293,15 @@
       domain: "empirical_academic",
       persona: "academic_referee",
       source: "AERS (67-econfin-workflow-toolkit/China-CF-study)",
-      summary: "CSMAR/A股清洗漏斗(剔金融/ST/1%-99%连续缩尾)、stock6键合并、行业×年份HDFE、双向聚类与江艇机制检验",
-      triggers: /CSMAR|国泰安|A股.*面板|上市公司.*面板|企业面板|经济研究|金融研究|管理世界|\bJFE\b|\bJCF\b|ST股|剔除金融|缩尾|stock6|行业.*年份固定效应|江艇|样本衰减/i,
-      tools: ["inspect", "join", "transform", "panel", "describe", "compare", "organize_files"],
+      summary: "CSMAR/A股清洗漏斗(剔金融/ST/1%-99%连续缩尾)、transform原生stock6归一化与跨粒度合并、行业×年份HDFE、双向聚类与江艇机制检验",
+      triggers: /CSMAR|国泰安|A股.*面板|上市公司.*面板|企业面板|经济研究|金融研究|管理世界|\bJFE\b|\bJCF\b|ST股|剔除金融|缩尾|stock6|6\s*位补零|前导零|多表(?:工程|合并)|笛卡尔积|跨粒度|重复披露去重|Typrep|Accper|描述统计地图|分级设色|choropleth|省域.*统计|空间描述统计|行业.*年份固定效应|江艇|样本衰减/i,
+      tools: ["inspect", "join", "transform", "panel", "describe", "compare", "reg_table", "organize_files"],
       legacyMethods: ["data", "specifications", "identification"],
       mandatoryTools: ["inspect", "transform", "describe", "compare"],
       checklist: [
-        "1. 键标准化与逐对合并：先 inspect 查类型/重复列/异常值；用 join 显式 leftOn/rightOn + normalize:['stock6','exact'] 逐对合并（企业-年 m:1 左连城市-年）。",
+        "1. 原生血缘归一化与逐对合并：先 inspect 查类型/重复列/异常值；凡做异构股票代码 6 位补零（stock6）归一化、重复披露去重或均值中心化/衍生变量构造，必须调用原生 transform 工具物化新表以沉淀可复现数据血缘（严禁仅在脚本内暗算不落表），再用 join 显式 leftOn/rightOn + normalize:['stock6','exact'] 分步跨粒度合并（企业-年 1:1 / m:1 左连城市-年，严禁 m:m 笛卡尔积膨胀）。",
         "2. A股标准清洗漏斗：transform 逐步剔除金融业（CSRC=J）、ST/*ST/PT、缺失关键变量，仅对连续变量做 1%/99% 缩尾（skipBinary:true），完整披露每步样本衰减表。",
-        "3. 基准规格递进：Table 1 用 describe(completeOnly:true, correlations:true, vif:true)；基准回归按 (1)Pooled → (2)+Controls → (3)Firm+Year FE → (4)Firm+Industry#Year HDFE，采用处理层级或 Petersen 双向聚类 cluster:['Code','Year']。",
+        "3. 面板体检与多规格三线表铁律：面板题必先调 panel 核验个体×时间结构与单元素组；Table 1 与滚动/子样本稳定性前先调 describe(completeOnly:true, correlations:true, vif:true)；凡对比 ≥2 个回归规格（如 (1)Pooled → (2)+Controls → (3)Firm+Year FE → (4)Firm+Industry#Year HDFE，或保留 vs 剔除单元素组），必须调用 compare 或 reg_table 汇总标准多列三线表，采用处理层级或 Petersen 双向聚类 cluster:['Code','Year']。",
         "4. 机制检验与期刊体例：机制分析优先采用江艇（2022）两步法（X→M实证 + 理论文献链接M→Y）规避内生中介偏误；明确区分中文顶刊 `(t值)` 与英文顶刊 `(SE)`，表注声明严禁混用！"
       ],
       antiPatterns: [
@@ -374,18 +375,19 @@
       domain: "empirical_academic",
       persona: "academic_referee",
       source: "AERS (Cattaneo RDD / Abadie SCM / Wooldridge GLM)",
-      summary: "Sharp/Fuzzy RDD(MSE最优带宽+0.5h~1.5h敏感性+McCrary密度检验)、合成控制SCM(单纯形权重+Pre/Post RMSPE+空间安慰剂)与Logit/Probit/PPML(AME+Pseudo R²+AUC)",
-      triggers: /\bRDD\b|断点回归|锐利断点|模糊断点|合成控制|Synthetic\s*Control|\bSCM\b|\bLogit\b|\bProbit\b|\bPPML\b|泊松|Poisson|伪最大似然|McCrary|操纵检验|带宽|bandwidth|边际效应|\bAME\b|\bMEM\b|二元选择/i,
+      summary: "Sharp/Fuzzy RDD(rdrobust局部二次偏差修正+严禁把Fuzzy当Sharp致ITT低估LATE+McCrary密度检验)、合成控制SCM与Logit/Probit/PPML(AME+Pseudo R²+AUC)",
+      triggers: /\bRDD\b|断点回归|锐利断点|模糊断点|Sharp\s*RDD|Fuzzy\s*RDD|\brdrobust\b|Calonico|Cattaneo|合成控制|Synthetic\s*Control|\bSCM\b|\bLogit\b|\bProbit\b|\bPPML\b|泊松|Poisson|伪最大似然|McCrary|操纵检验|最优带宽|断点.*带宽|带宽敏感性|边际效应|\bAME\b|\bMEM\b|二元选择/i,
       tools: ["robustness(rdd|synth)", "estimate(model:logit|probit|ppml)", "reg_table", "audit_document"],
       legacyMethods: ["identification", "specifications"],
       mandatoryTools: ["robustness", "estimate"],
       checklist: [
-        "1. 断点回归（Sharp/Fuzzy RDD）：必调 robustness({kind:'rdd', table, y, running, cutoff, treatment?})；同时汇报 MSE-最优带宽 h* 局部线性估计 τ、SE、p 值、有效样本量 nEffective、0.5h/0.75h/1.0h/1.25h/1.5h 带宽敏感性及 McCrary 密度操纵检验（manipulationP ≥ 0.05 方可宣称断点无操纵）；Fuzzy RDD 必须汇报第一阶段跳跃及有效 F。",
+        "1. 断点回归（Sharp/Fuzzy RDD）与 ITT 稀释红线：必调 robustness({kind:'rdd', table, y, running, cutoff, treatment?})；同时汇报 MSE-最优带宽 h_MSE 局部线性估计 τ、Calonico-Cattaneo-Titiunik (rdrobust) 局部二次偏差修正稳健置信区间（修正 h_MSE 一阶平滑偏差，严禁用全局高阶多项式拟合断点！）、有效样本量 nEffective、0.5h~1.5h 带宽敏感性及 McCrary 密度操纵检验（manipulationP ≥ 0.05 方可宣称断点无精确操纵）；Fuzzy RDD 绝不可把 Fuzzy 当 Sharp 直接对阈值虚拟变量回归——否则仅估出约简型意向处理效应（ITT），由 τ_ITT = ΔD · τ_LATE（0 < ΔD < 1）必然系统性低估（稀释）依从者局部平均处理效应 LATE，必须以断点指示变量 Z = I(X ≥ c) 作工具变量进行局部 2SLS（Wald 比率）并汇报第一阶段跳跃及有效 F！",
         "2. 合成控制（Synthetic Control, SCM）：必调 robustness({kind:'synth', table, y, entity, time, treatedUnit, treatmentTime, predictors?})；披露非负单纯形供体权重（和=1）、处理前 Pre-RMSPE、处理后 Post-RMSPE、MSPE 比值（post/pre）与 In-Space Placebo 空间安慰剂 p 值（placeboP）；Pre-RMSPE 拟合不良时不得轻信 ATT。",
         "3. 离散选择与计数模型（Logit / Probit / PPML）：二元因变量或含零非负计数/贸易因变量必调 estimate({model:'logit'|'probit'|'ppml', ...})；严禁把 Logit/Probit 原始系数 β 直接解读为概率变化，必须同时汇报平均边际效应（AME）或均值处边际效应（MEM）、聚类/稳健标准误、McFadden Pseudo-R²、对数似然与 ROC-AUC；PPML 系数按 100×(e^β−1)% 换算。",
         "4. 三线表对齐与审慎推断：RDD/SCM/GLM 结果通过 reg_table 或规范三线表呈现并附有效样本量、带宽/权重/Pseudo-R² 与表注，所有统计量与 FactLedger 精确一致。"
       ],
       antiPatterns: [
+        "严禁把不完全依从的 Fuzzy RDD 当作 Sharp RDD 直接回归（仅得 ITT 会系统性低估/稀释 LATE），或用全局高阶多项式替代局部核回归",
         "严禁将 Logit/Probit 原始回归系数 β 直接误读为「概率提高 β 个百分点」而遗漏 AME/MEM",
         "严禁在 McCrary 操纵检验显著（manipulationP < 0.05）时仍宣称 RDD 断点无操纵，或忽略 SCM 的 Pre-RMSPE 与空间安慰剂检验"
       ],
@@ -524,7 +526,7 @@
       persona: "ib_md",
       source: "Rosenbaum & Pearl IB Valuation / Tsiveriotis-Fernandes / Leveraged Finance",
       summary: "交易/先例可比Comps(EV规范化+回归隐含倍数+公式Excel)、可转债二叉树(债底/平价无套利+TSM稀释股数)、契约债务容量(Debt Sizing)与Black-Litterman/收益率曲线",
-      triggers: /可比公司|\bComps\b|EV\/EBITDA|交易倍数|先例倍数|Precedent|可转债|Convertible|债底|转股溢价|\bTSM\b|库存股法|稀释股数|债务容量|Debt\s*Sizing|契约限制|Covenant|约束契约|Black-?Litterman|有效前沿|Yield\s*Curve|收益率曲线|Z-?Spread|Nelson-?Siegel/i,
+      triggers: /可比公司|\bComps\b|EV\/EBITDA|交易倍数|先例倍数|Precedent|可转债|Convertible|债底|转股溢价|\bTSM\b|库存股法|稀释股数|债务容量|Debt\s*Sizing|契约限制|Covenant|约束契约|Black-?Litterman|Yield\s*Curve|零息收益率曲线|Z-?Spread|Nelson-?Siegel/i,
       tools: ["finance(comps|convertible|debtSizing)", "asset_pricing(portfolio_opt|black_litterman|yield_curve)", "write_file(format:xlsx)", "audit_document"],
       legacyMethods: ["modeling", "committee"],
       mandatoryTools: ["finance"],
@@ -616,7 +618,7 @@
       persona: "quant_risk",
       source: "QuantConnect/Lean + FinRobot",
       summary: "DV01单位与KRD、国债期货手数、保护性看跌底线、雪球卖方期权拆解、平价套利现金流证明与DGV/ERC优化",
-      triggers: /久期|凸性|DV01|\bKRD\b|国债期货|即期利率|远期利率|Bootstrapping|可转债|期权|隐含波动率|Black-?Scholes|Greeks|Delta|Gamma|Vega|领口|Collar|保护性看跌|Protective\s*Put|雪球|敲入|敲出|平价套利|Put-?Call|最小方差套保|展期收益|\bABS\b|\bMBS\b|\bWAL\b|\bSMM\b|外汇|\bCIP\b|套息|组合优化|风险平价|\bERC\b|Brinson|\bCVaR\b|在险价值|风险价值|保险|精算|养老金|\bPBO\b|商业地产|\bREIT\b/i,
+      triggers: /久期|凸性|DV01|\bKRD\b|国债期货|即期利率|远期利率|Bootstrapping|可转债|期权|隐含波动率|Black-?Scholes|Greeks|期权希腊字母|Gamma-?Vega|(?<!\\)\b(?:Delta|Gamma|Vega)\s*(?:中性|对冲|Hedge|挤压|风险|敞口)\b|领口|Collar|保护性看跌|Protective\s*Put|雪球|敲入|敲出|平价套利|Put-?Call|最小方差套保|展期收益|\bABS\b|\bMBS\b|\bWAL\b|\bSMM\b|外汇|\bCIP\b|套息|组合优化|风险平价|\bERC\b|Brinson|\bCVaR\b|在险价值|风险价值|保险|精算|养老金|\bPBO\b|商业地产|\bREIT\b/i,
       caseTriggers: /\bVaR\b/,
       tools: ["finance(bondPortfolio|yieldCurve|option|strategy|snowball|greeksHedge|hedge|portfolio|brinson|abs|fx|convertible|actuarial|realEstate)"],
       legacyMethods: ["modeling"],
@@ -758,19 +760,20 @@
       domain: "empirical_academic",
       persona: "academic_referee",
       source: "Financial Econometrics Chap 1–5 (Wooldridge / Gu-Kelly-Xiu 2020 / BHJ 2021 / Petersen 2009 / Zhou 2001)",
-      summary: "7大实证陷阱、缩尾(跳过0/1)与Welch t检验、Gu-Kelly-Xiu零基准R²_OOS与VI_j、U型拐点+中心化VIF、White/RESET、多元测量误差、禁忌回归拦截、Bartik/BHJ ssaggregate与面板Hausman→BP-LM/FE≡FD/xtsum选择树",
-      triggers: /R\^?2_?OOS|样本外\s*R[²2]|Gu-?Kelly-?Xiu|Variable\s*Importance|\bVI_?j\b|U型|倒U|转折点|拐点|X_?sym|Lind-?Mehlum|中心化\s*VIF|centered\s*VIF|Ramsey\s*RESET|White\s*(?:异方差|检验)|Kitchen-?Sink|Forbidden\s*Regression|禁忌回归|Bartik|Shift-?Share|份额移动|ssaggregate|\bBHJ\b|Hausman\s*(?:检验|vs|与|对比)|Mundlak|\bCRE\b|随机效应|\bRE\b\s*(?:模型|GLS)|Breusch-?Pagan\s*LM|\bBP-?LM\b|一阶差分.*固定效应|FE\s*[≡=]\s*FD|\bxtsum\b|组内方差|组间方差|Zhou\s*\(?\s*2001|面板选择树|Welch\s*t|Jarque-?Bera|测量误差.*衰减/i,
-      tools: ["estimate(model:re|fd|bartik)", "robustness(hausman|bplm|xtsum|white_reset|ushape|oos_r2)", "describe", "reg_table"],
+      summary: "7大实证陷阱、缩尾与异方差Welch/Pooled-t双侧偏误、零前视滚动LASSO/Ridge与R²_OOS、U型拐点+transform中心化VIF、好/坏控制OVB恒等式、禁忌回归拦截、Bartik与面板Hausman→BP-LM/FE≡FD/reghdfe单元素剔除",
+      triggers: /R\^?2_?OOS|R\^?2?_?\{?\\?text\{?OOS|样本外\s*(?:R[²2]|拟合优度|预测)|Gu-?Kelly-?Xiu|Variable\s*Importance|\bVI_?j\b|零前视|无前视|Zero-?FL|No-?Forward-?Looking|滚动窗口|扩展窗口|Rolling\s*Window|Expanding\s*Window|windowScheme|rollingPeriods|entity_rolling|\bLASSO\b|\bRidge\b|岭回归|惩罚回归|高维稀疏|稀疏指标|ml_indicator|U型|倒U|转折点|拐点|X_?sym|Lind-?Mehlum|均值中心化|Mean\s*Centering|中心化\s*VIF|centered\s*VIF|结构性高\s*VIF|删除一次项|Ramsey\s*RESET|White\s*(?:异方差|检验)|Kitchen-?Sink|坏控制|Bad\s*Control|好控制|前定控制|控制变量选取|遗漏变量偏误|Forbidden\s*Regression|禁忌回归|Bartik|Shift-?Share|份额移动|ssaggregate|\bBHJ\b|Hausman\s*(?:检验|vs|与|对比)|Mundlak|\bCRE\b|随机效应|\bRE\b\s*(?:模型|GLS)|Breusch-?Pagan\s*LM|\bBP-?LM\b|一阶差分.*固定效应|FE\s*(?:[≡=]|vs\.?)\s*FD|一阶差分模型|\breghdfe\b|单元素组|Singletons?|高维固定效应|双向固定效应.*共线|共线吸收|Wooldridge\s*Table|\bxtsum\b|组内方差|组间方差|Zhou\s*\(?\s*2001|面板选择树|Welch(?:-?Satterthwaite)?|合并方差|Pooled-?\s*t|双组均值|双样本.*t\s*检验|方差齐性|大数定律|中心极限定理|\bANOVA\b|Kruskal-?Wallis|\bFWER\b|Bonferroni|多重检验|Jarque-?Bera|测量误差.*衰减|盈余管理|操控性应计|修正\s*Jones|Kothari|Abnormal\s+\w+|前视偏差|Forward-?Looking/i,
+      tools: ["transform", "describe", "panel", "compare", "estimate(model:re|fd|bartik)", "robustness(hausman|bplm|xtsum|abnormal|ml_indicator|white_reset|ushape|oos_r2)", "reg_table"],
       legacyMethods: ["identification", "specifications"],
       mandatoryTools: ["robustness"],
       checklist: [
-        "1. Chap 1–2 基础与7大陷阱：严防数据挖掘、反向因果、遗漏变量、样本选择/幸存者偏误、相关≠因果、非线性阈值与异质性陷阱；缩尾（0.5%/1%/2%/5%）严格跳过 0/1 虚拟变量并披露右偏分布单边压缩偏误；小样本（n<30）双样本检验必用精确 Student-t（区分等方差池化 t 与异方差 Welch t——小样本组方差更大时池化 t 严重过度拒绝）及 Jarque-Bera 正态性检验。",
-        "2. Chap 3 OLS 进阶（R²_OOS / VI_j / U型 / 中心化VIF / White-RESET）：用 robustness(kind:'oos_r2') 区分 Gu-Kelly-Xiu 零均值基准 R²_OOS,0 = 1 − Σ(r−r̂)²/Σr² 与去均值基准 R²_OOS,r̄，以及固定 β̂ 变量重要性 VI_j（相关且异号预测因子下 VI_j 可为负！）；U型/倒U型必含一次项并用 robustness(kind:'ushape') 校验拐点 X_sym = −b̂/(2â) 位于样本内部、Lind-Mehlum U检验及中心化 x−x̄ 解决结构性高 VIF（严禁仅因高 VIF 删除一次项）；用 robustness(kind:'white_reset') 做 White 异方差与 Ramsey RESET 检验；遵循 Kitchen-Sink P1–P5 原则。",
-        "3. Chap 4 内生性与 Bartik 份额移动 IV：区分双变量衰减偏误与多元测量误差（x2 亦偏误且方向不定）；严禁 Forbidden Regression（禁忌回归）——绝不可将非线性 Probit/Logit 一阶段拟合值 p̂ 直接代入二阶段 OLS，须以 p̂ 作为标准线性 2SLS 工具变量（Wooldridge Procedure 18.1）；异方差/聚类过识别必报稳健 Hansen J 而非仅同方差 Sargan nR²；Bartik IV 必调 estimate(model:'bartik') 核验 BHJ (2021) ssaggregate 冲击层等价性（|β_loc − β_shock| < 1e-10）及冲击层稳健标准误。",
-        "4. Chap 5 面板选择树与 Petersen 聚类：按「Hausman(1978) / 聚类稳健 Mundlak CRE (robustness(kind:'hausman')) → 不拒绝再检 Breusch-Pagan LM (robustness(kind:'bplm'))」决定 FE / RE (estimate(model:'re')) / Pooled OLS；T=2 时严格满足 FE ≡ FD，T>2 结合 estimate(model:'fd') 与 Wooldridge AR(1) 权衡效率；用 robustness(kind:'xtsum') 核查组内方差占比并警惕 Zhou (2001) 低组内变异衰减；同步报告 Within/Between/Overall R²，持续公司效应下以 Petersen (2009) 双向聚类替代无修正 Fama-MacBeth。"
+        "1. Chap 1–2 基础推断与异方差 t 检验双侧偏误法则：严防数据挖掘、反向因果、遗漏变量、样本选择/幸存者偏误、相关≠因果；缩尾严格跳过 0/1 虚拟变量并披露非负右偏分布单边压缩偏误；异方差两样本 t 检验必须掌握 Pooled-t 的对称后果——当高方差组样本量更小（σ₁ > σ₂, n₁ < n₂）时合并标准误被严重低估、真实第 I 类错误率远超名义水平（反保守 / 过度拒绝 Over-rejection），反之当高方差组样本量更大（小方差落小样本组，σ₁ > σ₂, n₁ > n₂）时标准误被高估（过度保守 / 检验功效丧失 Power Loss），故默认采用 Welch-Satterthwaite t 检验；多样本(K≥3)调 describe(byGroup) 报告 ANOVA F / Kruskal-Wallis H 防多重检验 FWER 膨胀。",
+        "2. 零前视指标构建与原生工具血缘铁律：① 异常指标/盈余管理调 robustness(kind:'abnormal', scheme:'industry_year'|'entity_rolling')（滚动稳定性检验前先调 describe 核验分布），高维稀疏惩罚回归（LASSO / Ridge）调 robustness(kind:'ml_indicator', method:'lasso'|'ridge', windowScheme:'expanding'|'rolling')，仅用 ≤t-1 历史窗口训练标准化与调参，杜绝前视偏差(Zero-FL)；② 凡做股票代码 stock6 归一化、二次项均值中心化（x_c = x - x̄）或衍生变量构造，必须调用原生 transform 工具物化新表沉淀血缘！",
+        "3. Chap 3–4 OLS 进阶、OVB/坏控制与内生性：用 robustness(kind:'oos_r2') 区分 Gu-Kelly-Xiu 零均值基准 R²_OOS,0 与去均值基准及 VI_j；U型必含一次项并用 transform 中心化 + robustness(kind:'ushape') 验拐点与 VIF 骤降；控制变量严禁混入处理后中介/结果坏控制(Bad Controls)，对比 OVB 短回归/好控制/坏控制等 ≥2 个规格必调 compare 或 reg_table 汇总三线表；纯时序含 Y_{t-1} 在白噪声无自相关下 OLS 大样本仍一致，唯有存在自相关时才内生不一致（短面板 FE 则产生 Nickell 偏误）；严禁 Forbidden Regression；Bartik IV 调 estimate(model:'bartik') 核验 BHJ ssaggregate 冲击层等价。",
+        "4. Chap 5 面板选择树与 reghdfe 单元素剔除：面板题先调 panel 体检，按「Hausman / 聚类稳健 Mundlak CRE → BP-LM」选 FE / RE / Pooled OLS；高维固定效应遵循 Correia reghdfe 规范迭代剔除单元素组（dropSingletons:true）并做嵌套聚类自由度修正，多规格对比必调 compare 或 reg_table。"
       ],
       antiPatterns: [
-        "严禁执行 Forbidden Regression（将非线性一阶段拟合值直接代入二阶段 OLS）或仅凭多项式高 VIF 删除一次项",
+        "严禁遗漏 Pooled-t 在异方差不等样本下的双侧偏误（高方差小样本导致反保守/过度拒绝 vs 高方差大样本导致功效丧失）",
+        "严禁执行 Forbidden Regression、仅凭多项式高 VIF 删除一次项，或跳过 transform/compare/reg_table/panel 原生工具暗算回归与衍生变量",
         "严禁在 Hausman p < 0.05（recommendation='FE'）时仍无保留推荐随机效应 RE 模型，或将样本外拐点包装为有效 U 型关系"
       ],
       exitGate: "Hausman→BP-LM 选择树结论与实算 p 值严格一致，R²_OOS 区分零基准与均值基准，Bartik 冲击层等价误差 <1e-10 且严守零禁忌回归。",
@@ -794,7 +797,7 @@
       persona: "academic_referee",
       source: "Financial Econometrics Chap 9–11 (Wooldridge Ch.17 / Tobin 1958 / Rosenbaum-Rubin 1983 / Abadie 2010)",
       summary: "LPM三缺陷与Logit/Probit尺度尾差(π/√3)、Tobit角点解vs截尾3种边际效应与McDonald-Moffitt分解、truncreg IMR、mlogit RRR与AME反号陷阱、PSM AUC正性悖论、SCM安慰剂过滤、MLE三检验(W≥LR≥LM)与PCA KMO/Bartlett综合指数",
-      triggers: /\bTobit\b|角点解|截断回归|截尾回归|\btruncreg\b|逆米尔斯|Inverse\s*Mills|\bIMR\b|McDonald-?Moffitt|多项\s*Logit|\bmlogit\b|Multinomial\s*Logit|相对风险比|\bRRR\b|\bLPM\b|线性概率模型|estat\s*classification|正性悖论|positivity\s*paradox|共同支撑|common\s*support|马氏距离匹配|Mahalanobis|\bPCA\b|主成分分析|\bKMO\b|Bartlett(?:'s)?\s*(?:球形|Sphericity)|Kaiser|特征值大于\s*1|综合指数|Wald.*LR.*LM|三(?:大|种)?(?:MLE|似然)?检验|mle_triple|重新参数化|reparameterization/i,
+      triggers: /\bTobit\b|角点解|截断回归|截尾回归|\btruncreg\b|逆米尔斯|Inverse\s*Mills|\bIMR\b|McDonald-?Moffitt|多项\s*Logit|\bmlogit\b|Multinomial\s*Logit|相对风险比|\bRRR\b|\bLPM\b|线性概率模型|estat\s*classification|\bPSM\b|倾向得分匹配|选择偏误分解|Rosenbaum|正性(?:崩塌)?悖论|positivity\s*paradox|共同支撑|common\s*support|\bSMD\b|马氏距离匹配|Mahalanobis|\bPCA\b|主成分分析|\bKMO\b|Bartlett(?:'s)?\s*(?:球形|Sphericity)|Kaiser|特征值大于\s*1|综合指数|Fisher\s*信息|Wald.*LR.*LM|三(?:大|种)?(?:MLE|似然)?检验|mle_triple|重新参数化|reparameterization/i,
       tools: ["estimate(model:tobit|truncreg|mlogit|logit|probit)", "robustness(psm|synth|pca|mle_triple)", "reg_table", "audit_document"],
       legacyMethods: ["identification", "specifications"],
       mandatoryTools: ["estimate"],
@@ -806,7 +809,8 @@
       ],
       antiPatterns: [
         "严禁将 Tobit 潜变量原始系数 β 直接等同于无条件边际效应 ∂E[y|x]/∂x 或正值条件边际效应 ∂E[y|y>0,x]/∂x",
-        "严禁在 KMO < 0.50 或 Bartlett p >= 0.05 时宣称非常适合主成分分析，或把 PSM 的 AUC≈0.99 误赞为极佳共同支撑"
+        "严禁在 KMO < 0.50 或 Bartlett p >= 0.05 时宣称非常适合主成分分析，或把 PSM 的 AUC≈0.99 误赞为极佳共同支撑",
+        "严守课程大纲边界：聚焦简约式因果推断（OLS/FE/RE/IV/DID/PSM/SCM）与课纲离散/受限因变量模型，不主动引入或强套超纲动态结构估计模型（Structural Estimation）"
       ],
       exitGate: "Tobit 三种边际效应与 McDonald-Moffitt 精确加总，mlogit 标注反号风险，PCA KMO/Bartlett 诚实披露且综合权重和=100%。",
       recipes: {
@@ -825,18 +829,19 @@
       domain: "empirical_academic",
       persona: "academic_referee",
       source: "Financial Econometrics Chap 11–14 (Box-Jenkins / Sims 1980 / Engle 1982,2002 / Nelson 1991 / GJR 1993 / Foucault 2011)",
-      summary: "时间序列OLS长方差膨胀(1+ρ_mρ_u)/(1-ρ_mρ_u)、AR复特征根周期2π/|arg(z)|、MA可逆性对偶、先对数后去趋势/差分与过度差分ρ1=-0.5、Box-Jenkins 80/20 OOS、VAR Cholesky排序敏感性、EGARCH(γ<0) vs GJR(γ>0)反号杠杆与DCC-GARCH/Vol三指标",
-      triggers: /\bARMA\b|\bARIMA\b|Box-?Jenkins|ACF|PACF|Durbin-?Levinson|过度差分|over-?differenc|可逆性|invertib|特征根.*周期|复根.*周期|Yule-?Walker|伪回归|spurious\s*regression|长方差膨胀|季节虚拟变量|EGARCH|GJR-?GARCH|T-?ARCH|TGARCH|IGARCH|GARCH-?M|MGARCH|DCC-?GARCH|News\s*Impact\s*Curve|新闻冲击曲线|信息冲击曲线|杠杆效应.*(?:符号|GJR|EGARCH)|Kupiec|GARCH-?VaR|Vol1|Vol2|Vol3|Amihud|非流动性|IVOL|特质波动率|Euronext|超额波动率/i,
-      tools: ["timeseries(acf_pacf|arima|garch_family|dcc_garch|vol_triplet)", "estimate(model:arima)", "robustness(var|garch)", "audit_document"],
+      summary: "时间序列OLS长程方差膨胀、AR复根周期2π/|arg(z)|、MA可逆性、过度差分ρ1=-0.5、Johansen/VECM协整、ARCH-LM(T·R²双口径)、EGARCH(γ<0) vs GJR(γ>0)反号杠杆、Student-t QML/Kupiec VaR与Merton(1987) IVOL边界",
+      triggers: /\bARMA\b|\bARIMA\b|Box-?Jenkins|ACF|PACF|Durbin-?Levinson|过度差分|over-?differenc|可逆性|invertib|特征根.*周期|复根.*周期|Yule-?Walker|伪回归|spurious\s*regression|长程?方差膨胀|季节(?:虚拟|哑)变量|时间序列回归|时间序列\s*OLS|Johansen|\bVECM\b|向量误差修正|迹统计量|协整秩|\bGARCH\b|ARCH-?LM|\bARCH\s*\(|Bollerslev-?Wooldridge|\bQML\b|Student-?\$?t\$?.*GARCH|厚尾.*波动率|多步(?:方差|波动率)预测|EGARCH|GJR-?GARCH|T-?ARCH|TGARCH|IGARCH|GARCH-?M|MGARCH|DCC-?GARCH|News\s*Impact\s*Curve|新闻冲击曲线|信息冲击曲线|杠杆效应.*(?:符号|GJR|EGARCH)|Kupiec|Christoffersen|穿透率|GARCH-?VaR|Vol1|Vol2|Vol3|Amihud|非流动性|IVOL|特质波动率|Euronext|超额波动率/i,
+      tools: ["timeseries(acf_pacf|arima|garch_family|dcc_garch|vol_triplet|johansen)", "estimate(model:arima)", "robustness(var|garch|johansen)", "audit_document"],
       legacyMethods: ["specifications"],
       mandatoryTools: ["timeseries"],
       checklist: [
-        "1. Chap 12 时间序列 OLS 与 AR/MA 基础：OLS 自相关方差膨胀因子为 (1+ρ_m·ρ_u)/(1−ρ_m·ρ_u)（若 ρ_m=0 则误差自相关不膨胀 t 值！），以 Newey-West HAC 或 GLS 修正；季节虚拟变量须省略 1 个基准季；单变量诊断直接调 timeseries(kind:'acf_pacf')（无需 x）；timeseries(kind:'arima') / estimate(model:'arima') 检验 AR 特征根模 <1、共轭复根周期 2π/|arg(z)|（如 GNP AR(3) 10.83 季周期）与 MA 可逆性对偶（θ 与 1/θ 同 ACF，必取 |θ|<1）。",
-        "2. Chap 13 ARMA、两步趋势诊断、过度差分与 VAR：ARMA(p,q) 的 Yule-Walker 仅在 k>q 成立（k≤q 破裂）；严格按两步趋势顺序「Step 1 看组均值与组 SD 相关性决定是否先取 log → Step 2 区分确定性趋势（去趋势）与随机游走（差分）」；过度差分导致 ρ_1≈−0.5、方差翻倍与不可逆 MA 单位根；按 Box-Jenkins 结合 AIC/BIC 与 80/20 样本外 RMSE 选阶；VAR 须查伴随矩阵平稳性、HQIC、累计 IRF、Cholesky 排序敏感性（orderingSensitivity）与 Granger 预测先后（≠结构因果）。",
-        "3. Chap 14 波动率三指标与非对称 GARCH 家族：用 timeseries(kind:'vol_triplet') 区分 Vol1（原始日收益 SD）、Vol2（超额市场收益 SD）、Vol3（CAPM 残差真实 IVOL）与 Amihud 非流动性（Foucault et al. 2011 Euronext RM 改革）；用 timeseries(kind:'garch_family', variant:'gjr'|'tarch'|'egarch'|'garch_m'|'igarch') 严守反号铁律——GJR-GARCH/T-ARCH 杠杆效应 ⇔ γ > 0（平稳条件 α + 0.5γ + β < 1），而 EGARCH 杠杆效应 ⇔ γ < 0（两者符号严格相反！）——并汇报 News Impact Curve 与解析多步波动率预测。",
-        "4. Chap 11/14 多元 DCC-GARCH 与 VaR 回测：多资产动态相关性与组合尾风险必调 timeseries(kind:'dcc_garch')，校验 DCC 平稳条件 a+b<1、危机相关性跃升、动态 GARCH-VaR vs 静态 VaR 突破率与 Kupiec POF 检验；严禁混淆 ADF 原假设方向（H0 为存在单位根，须 p ≤ 0.05 才判定平稳）。"
+        "1. Chap 12 时间序列 OLS 与 AR/MA 基础：OLS 自相关方差膨胀因子为 (1+ρ_m·ρ_u)/(1−ρ_m·ρ_u)（若 ρ_m=0 则误差自相关不膨胀 t 值！），以 Newey-West HAC 或 GLS 修正；季节虚拟/哑变量须省略 1 个基准季防完全共线；单变量诊断直接调 timeseries(kind:'acf_pacf')（无需 x）；timeseries(kind:'arima') / estimate(model:'arima') 检验 AR 特征根模 <1、共轭复根周期 2π/|arg(z)|（如 GNP AR(3) 10.83 季周期）与 MA 可逆性对偶（θ 与 1/θ 同 ACF，必取 |θ|<1）。",
+        "2. Chap 13 ARMA、两步趋势诊断、过度差分与 VAR/Johansen 协整：ARMA(p,q) 的 Yule-Walker 仅在 k>q 成立（k≤q 破裂）；严格按两步趋势顺序「Step 1 看组均值与组 SD 相关性决定是否先取 log → Step 2 区分确定性趋势（去趋势）与随机游走（差分）」；过度差分导致 ρ_1≈−0.5、方差翻倍与不可逆 MA 单位根；多变量 I(1) 系统调 timeseries(kind:'johansen') / robustness(kind:'johansen') 按迹统计量（Trace）与最大特征根序贯检验协整秩 r 并拟合 VECM。",
+        "3. Chap 14 ARCH-LM 双口径、波动率三指标、IVOL 边界与非对称 GARCH 家族：① Engle ARCH(q)-LM 检验必须优先汇报教科书/课件标准渐近统计量 LM = T·R² ~ χ²(q)（对应 lmStatTR2，T 为全样本量），同时可并列注明辅助回归有效样本统计量 (T−q)·R²（lmStat）；② 用 timeseries(kind:'vol_triplet') 区分 Vol1、Vol2、Vol3（真实 IVOL）与 Amihud 非流动性，剖析特质波动率之谜时写明 Merton (1987) 溢价 Δ_i = γ·x_i·(1−q_i)·σ²_{ε,i} 在完全信息令 q_i = 1 时严格退化证明经典 CAPM 预测特质风险溢价为 0；③ 用 timeseries(kind:'garch_family', variant:'gjr'|'tarch'|'egarch'|'garch_m'|'igarch') 严守反号铁律——GJR/T-ARCH 杠杆效应 ⇔ γ > 0（平稳条件 α + 0.5γ + β < 1），而 EGARCH 杠杆效应 ⇔ γ < 0（符号严格相反！）——多步方差预测衰减幂次为 h−1 而非 h。",
+        "4. Chap 11/14 Student-t 厚尾 QML、多元 DCC-GARCH 与 VaR 回测：厚尾 GARCH 须用标准化 Student-t（缩放因子 √((ν−2)/ν) 使 Var(z_t)=1）与 Bollerslev-Wooldridge QML 夹心标准误；多资产调 timeseries(kind:'dcc_garch') 校验 a+b<1、动态 GARCH-VaR 穿透率、Kupiec POF 无条件覆盖与 Christoffersen 独立性检验；严禁混淆 ADF 原假设方向（H0 为存在单位根，须 p ≤ 0.05 才判定平稳）。"
       ],
       antiPatterns: [
+        "严禁在 Engle ARCH-LM 检验中仅单报 (T-q)·R² 而遗漏教科书标准渐近口径 T·R²，或把 GARCH 多步预测衰减幂次 h-1 误写为 h",
         "严禁混淆 EGARCH (γ < 0 代表杠杆效应) 与 GJR-GARCH/T-ARCH (γ > 0 代表杠杆效应) 的正负号约定，或在 α + 0.5γ + β >= 1 时宣称 GJR 协方差平稳",
         "严禁将 ADF p > 0.05 误判为序列平稳、颠倒「先对数后差分」两步趋势顺序，或忽略过度差分 ρ_1≈−0.5 警示"
       ],
@@ -1125,6 +1130,9 @@
     const maxSkills = Math.max(1, Math.min(4, Number(opts.maxSkills) || (opts.hasMultiSectionText ? 3 : 2)));
     const scored = [];
 
+    const hasStrongEconContext = /\bOLS\b|\b2SLS\b|\bDID\b|双重差分|面板|固定效应|\breghdfe\b|标准误|原假设|备择假设|内生性|遗漏变量|工具变量|协整|单位根|\bGARCH\b|ARCH-?LM|\bARIMA\b|\bARMA\b|断点回归|\bRDD\b|倾向得分|\bPSM\b|合成控制|\bSCM\b|分位数回归|极大似然|样本外|前视偏差|零前视|缩尾|Fama-?MacBeth|\bGRS\b|Kupiec|Christoffersen|Chap\s*\d+|实证题|理论推导题/i.test(text);
+    const hasExplicitNonEconAnchor = /\bDCF\b|\bWACC\b|\bLBO\b|杠杆收购|三表|3-?statement|循环利息|Revolver|并购增厚|保本协同|\bPPA\b|商誉分摊|Football\s*Field|足球场|\bSOTP\b|集团折价|\bEVA\b|经济增加值|借贷基数|\bABL\b|可转债|Convertible|债底|转股溢价|债务容量|Debt\s*Sizing|\bTSM\b|库存股法|Black-?Litterman|Beneish|M-?Score|斯隆应计|杜邦|Altman|违约距离|Tearsheet|投委会|多空辩论|目标价|主力资金|估值分位|久期|凸性|DV01|\bKRD\b|国债期货|Bootstrapping|雪球|敲入|敲出|Black-?Scholes|Greeks|期权希腊字母|领口|Collar|保护性看跌|Protective\s*Put|平价套利|Put-?Call|最小方差套保|\bABS\b|\bMBS\b|\bCIP\b|套息|精算|养老金|\bPBO\b|商业地产|\bREIT\b|适当性|理财规划|反洗钱|\bAML\b|\bCTR\b|\bSTR\b|research_fanout|巨潮|CNINFO|EDGAR|一致预期|yield_curves|中债|美债|Hamada|\bAPV\b|Miles-?Ezzell|实物期权|\bMIRR\b|\bEAA\b/i.test(text);
+
     for (const s of SKILLS_LIST) {
       const rx = new RegExp(s.triggers.source, s.triggers.flags.includes("g") ? s.triggers.flags : s.triggers.flags + "g");
       const hits = [...text.matchAll(rx)];
@@ -1137,7 +1145,29 @@
       let score = uniqueTerms.size * 3 + Math.min(hits.length, 6);
       // Slight tabular boost for econometric data skills when structured tables are attached
       if (opts.hasTabularData && s.domain === "empirical_academic") score += 2;
+      // Context de-weighting: prevent non-econometric IB/Fixed-Income/Forensic cards from hijacking pure econometric queries
+      if (
+        hasStrongEconContext &&
+        !hasExplicitNonEconAnchor &&
+        !opts.hasMultiSectionText &&
+        s.domain !== "empirical_academic" &&
+        s.id !== "codex-script-custom-modeling" &&
+        s.id !== "quant-montecarlo-excel"
+      ) {
+        score = Math.max(0.5, score * 0.15);
+      }
       scored.push({ skill: s, score, hits: uniqueTerms.size });
+    }
+
+    // If pure econometric context already matched >=1 empirical_academic skill and no explicit non-econ business anchor exists,
+    // drop residual low-score non-econ noise cards so Top-2 slots stay dedicated to core econ-* cards
+    if (hasStrongEconContext && !hasExplicitNonEconAnchor && !opts.hasMultiSectionText && scored.some(x => x.skill.domain === "empirical_academic")) {
+      for (let i = scored.length - 1; i >= 0; i--) {
+        const sid = scored[i].skill.id;
+        if (scored[i].skill.domain !== "empirical_academic" && sid !== "codex-script-custom-modeling" && sid !== "quant-montecarlo-excel") {
+          scored.splice(i, 1);
+        }
+      }
     }
 
     // If tabular data is attached and empirical terms appear without specific sub-skill, boost econ-china-cf

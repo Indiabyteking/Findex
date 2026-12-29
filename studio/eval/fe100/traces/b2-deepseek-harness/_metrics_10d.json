@@ -1,0 +1,11 @@
+{
+  "calm_sample_corr": 0.18397107107145766,
+  "crisis_sample_corr": 0.8314394441194078,
+  "dcc_a": 0.056550900712909045,
+  "dcc_b": 0.9334490992870905,
+  "dcc95_breach_pct": 6.4,
+  "dcc95_kupiec_p": 0.1677749185713291,
+  "static99_breach_pct": 3.0,
+  "n_breach": 32,
+  "n": 500
+}

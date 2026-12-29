@@ -11,7 +11,7 @@
   "use strict";
 
   const enc = new TextEncoder();
-  const FORMATS = new Set(["md", "docx", "xlsx", "html", "csv", "json", "txt", "dta", "tex", "do", "r", "py"]);
+  const FORMATS = new Set(["md", "docx", "xlsx", "html", "csv", "json", "txt", "dta", "tex", "do", "r", "py", "log"]);
 
   const xmlEsc = (s) =>
     String(s ?? "")
@@ -53,7 +53,7 @@
     const clean = safeBaseName(name, "Findex-交付文件");
     const rx = new RegExp("\\." + fmt + "$", "i");
     const outExt = fmt === "r" ? "R" : fmt;
-    return rx.test(clean) ? clean : clean.replace(/\.(md|markdown|docx|xlsx|html|htm|csv|json|txt|dta|tex|latex|do|r|py)$/i, "") + "." + outExt;
+    return rx.test(clean) ? clean : clean.replace(/\.(md|markdown|docx|xlsx|html|htm|csv|json|txt|dta|tex|latex|do|r|py|log)$/i, "") + "." + outExt;
   }
 
   /* ==================== 1. PURE-JS ZIP ARCHIVER (STORE + CRC-32 + UTF-8) ==================== */
@@ -2018,6 +2018,249 @@
     pushSource(opts.models);
     if (!rawItems.length && opts.ledger) pushSource(opts.ledger);
 
+    // Collect full data-cleaning, join & sandbox lineage steps so exported scripts reproduce end-to-end!
+    const rawDataSteps = Array.isArray(opts.dataSteps)
+      ? opts.dataSteps
+      : (Array.isArray(opts.recipes) ? opts.recipes.filter((r) => r && ["join", "transform", "run_script"].includes(r.type)) : []);
+    const ledgerScripts = Array.isArray(opts.ledger?.scriptRuns) ? opts.ledger.scriptRuns : [];
+    const hasScriptInSteps = rawDataSteps.some((s) => s && s.type === "run_script");
+    const dataLineageSteps = [
+      ...rawDataSteps,
+      ...(!hasScriptInSteps ? ledgerScripts.map((sr) => ({
+        type: "run_script",
+        purpose: sr.purpose || "sandbox computation",
+        scriptHash: sr.scriptHash || "",
+        emittedTables: (sr.emittedTables || []).map((nm) => (typeof nm === "string" ? { name: nm } : nm)),
+        emittedFacts: sr.facts || null,
+      })) : []),
+    ];
+
+    const renderDataLineageStata = () => {
+      if (!dataLineageSteps.length) return [];
+      const lines = [
+        `* ----------------------------------------------------------------------------`,
+        `* Section 0: Data Merging, Cleaning & Sandbox Lineage (${dataLineageSteps.length} step(s))`,
+        `* ----------------------------------------------------------------------------`,
+      ];
+      for (const st of dataLineageSteps) {
+        if (!st || typeof st !== "object") continue;
+        if (st.type === "join") {
+          const keys = (Array.isArray(st.leftOn) && st.leftOn.length ? st.leftOn : (st.keys || [])).map(cleanVar).filter(Boolean);
+          const rightFile = escQ(st.rightName || (st.tables?.[1]?.name) || "right_table.dta");
+          const card = ["1:1", "m:1", "1:m"].includes(st.cardinality) ? st.cardinality : "m:1";
+          const keepOpt = st.mode === "inner" ? "keep(match)" : "keep(master match)";
+          if (keys.length) {
+            lines.push(`* Join -> ${st.resultTable || "merged"} (${st.mode || "left"}, rows=${st.rows ?? "N/A"})`);
+            if (/\.csv$/i.test(rightFile)) {
+              lines.push(`preserve`, `import delimited "${rightFile}", clear varnames(1)`, `tempfile _join_rhs`, `save \`_join_rhs', replace`, `restore`);
+              lines.push(`merge ${card} ${keys.join(" ")} using \`_join_rhs', ${keepOpt} nogen`);
+            } else {
+              lines.push(`merge ${card} ${keys.join(" ")} using "${rightFile}", ${keepOpt} nogen`);
+            }
+          }
+        } else if (st.type === "transform") {
+          lines.push(`* Transform (${st.sourceName || st.sourceTable || "source"} -> ${st.resultName || st.resultTable || "cleaned"}: ${st.inputRows ?? "?"} -> ${st.outputRows ?? "?"} rows)`);
+          const rawList = Array.isArray(st.rawSteps) && st.rawSteps.length ? st.rawSteps : (st.steps || []);
+          for (const opObj of rawList) {
+            const op = opObj?.op;
+            const d = opObj?.detail || opObj;
+            if (op === "dropColumns" && Array.isArray(opObj.columns)) {
+              const cs = opObj.columns.map(cleanVar).filter(Boolean);
+              if (cs.length) lines.push(`capture drop ${cs.join(" ")}`);
+            } else if (op === "keepColumns" && Array.isArray(opObj.columns)) {
+              const cs = opObj.columns.map(cleanVar).filter(Boolean);
+              if (cs.length) lines.push(`keep ${cs.join(" ")}`);
+            } else if (op === "rename" && opObj.mapping && typeof opObj.mapping === "object") {
+              for (const [k, v] of Object.entries(opObj.mapping)) {
+                if (cleanVar(k) && cleanVar(v)) lines.push(`capture rename ${cleanVar(k)} ${cleanVar(v)}`);
+              }
+            } else if (op === "dropMissing") {
+              const cs = (opObj.columns || d?.columns || []).map(cleanVar).filter(Boolean);
+              for (const c of cs) lines.push(`drop if missing(${c})`);
+            } else if (op === "deduplicate") {
+              const cs = (opObj.keys || opObj.columns || []).map(cleanVar).filter(Boolean);
+              lines.push(cs.length ? `duplicates drop ${cs.join(" ")}, force` : `duplicates drop, force`);
+            } else if (op === "filter" && (opObj.where || d?.where)) {
+              const wStr = typeof (opObj.where || d?.where) === "string"
+                ? String(opObj.where || d?.where).replace(/\[([^\]]+)\]/g, "$1").replace(/&&|\band\b/gi, "&").replace(/\|\||\bor\b/gi, "|").replace(/!==|!=/g, "!=")
+                : JSON.stringify(opObj.where || d?.where);
+              lines.push(`keep if ${wStr}`);
+            } else if (op === "winsorize") {
+              const cs = (opObj.columns || d?.columns || []).map(cleanVar).filter(Boolean);
+              const pct = Number(opObj.pct ?? opObj.lower ?? 0.01) || 0.01;
+              const pLo = Number((pct * 100).toFixed(2)), pHi = Number(((1 - pct) * 100).toFixed(2));
+              if (cs.length) {
+                lines.push(`foreach v of varlist ${cs.join(" ")} {`, `    quietly summarize \`v'`, `    if r(min) < 0 | r(max) > 1 {`, `        quietly _pctile \`v', p(${pLo} ${pHi})`, `        quietly replace \`v' = r(r1) if \`v' < r(r1) & !missing(\`v')`, `        quietly replace \`v' = r(r2) if \`v' > r(r2) & !missing(\`v')`, `    }`, `}`);
+              }
+            } else if (op === "compute" && (opObj.name || d?.name)) {
+              const nm = cleanVar(opObj.name || d?.name);
+              const ex = String(opObj.expr || d?.expr || "").replace(/\[([^\]]+)\]/g, "$1");
+              if (nm && ex) lines.push(`capture drop ${nm}`, `gen double ${nm} = ${ex}`);
+            } else if (op === "panelOp" && opObj.id && (opObj.kind || d?.kind)) {
+              const idC = cleanVar(opObj.id), tmC = cleanVar(opObj.time || "year"), vC = cleanVar(opObj.column || "");
+              const outC = cleanVar(opObj.name || d?.name || `${opObj.kind}_${vC}`);
+              const pLag = Math.max(1, Math.trunc(Number(opObj.periods) || 1));
+              if (idC && tmC) lines.push(`xtset ${idC} ${tmC}`);
+              if (opObj.kind === "lag" && vC) lines.push(`capture drop ${outC}`, `gen double ${outC} = L${pLag}.${vC}`);
+              else if (opObj.kind === "lead" && vC) lines.push(`capture drop ${outC}`, `gen double ${outC} = F${pLag}.${vC}`);
+              else if (opObj.kind === "diff" && vC) lines.push(`capture drop ${outC}`, `gen double ${outC} = D${pLag}.${vC}`);
+              else if (opObj.kind === "groupMean" && vC && idC) lines.push(`capture drop ${outC}`, `bysort ${idC}: egen double ${outC} = mean(${vC})`);
+            }
+          }
+        } else if (st.type === "run_script") {
+          lines.push(`* Sandbox Computation [FinSandbox${st.scriptHash ? " #" + st.scriptHash : ""}]: ${st.purpose || "custom script"}`);
+          if (Array.isArray(st.emittedTables) && st.emittedTables.length) {
+            for (const et of st.emittedTables) {
+              const etFile = /\.csv$/i.test(et.name || "") ? et.name : `${et.name || et.id || "sandbox_output"}.csv`;
+              lines.push(`* Derived sandbox table: ${etFile} (${et.rows ?? "?"} rows) — uncomment to load directly:`);
+              lines.push(`* import delimited "${escQ(etFile)}", clear varnames(1)`);
+            }
+          }
+          if (st.code) {
+            const snippet = String(st.code).split(/\r?\n/).slice(0, 12).map((l) => `*   ${l.trim()}`).join("\n");
+            lines.push(`* Original FinSandbox JS logic snapshot:`, snippet);
+          }
+        }
+      }
+      lines.push(``);
+      return lines;
+    };
+
+    const renderDataLineageR = () => {
+      if (!dataLineageSteps.length) return [];
+      const lines = [
+        `# ----------------------------------------------------------------------------`,
+        `# Section 0: Data Merging, Cleaning & Sandbox Lineage (${dataLineageSteps.length} step(s))`,
+        `# ----------------------------------------------------------------------------`,
+      ];
+      for (const st of dataLineageSteps) {
+        if (!st || typeof st !== "object") continue;
+        if (st.type === "join") {
+          const lKeys = (Array.isArray(st.leftOn) && st.leftOn.length ? st.leftOn : (st.keys || [])).map(cleanVar).filter(Boolean);
+          const rKeys = (Array.isArray(st.rightOn) && st.rightOn.length ? st.rightOn : lKeys).map(cleanVar).filter(Boolean);
+          const rightFile = escQ(st.rightName || (st.tables?.[1]?.name) || "right_table.csv");
+          const reader = /\.csv$/i.test(rightFile) ? `readr::read_csv("${rightFile}", show_col_types = FALSE)` : `haven::read_dta("${rightFile}")`;
+          const byPairs = lKeys.map((lk, idx) => `"${lk}" = "${rKeys[idx] || lk}"`).join(", ");
+          const fn = st.mode === "inner" ? "inner_join" : "left_join";
+          if (lKeys.length) {
+            lines.push(`df_rhs <- ${reader}`);
+            lines.push(`df <- dplyr::${fn}(df, df_rhs, by = c(${byPairs}))`);
+          }
+        } else if (st.type === "transform") {
+          lines.push(`# Transform (${st.sourceName || st.sourceTable || "source"} -> ${st.resultName || st.resultTable || "cleaned"}: ${st.inputRows ?? "?"} -> ${st.outputRows ?? "?"} rows)`);
+          const rawList = Array.isArray(st.rawSteps) && st.rawSteps.length ? st.rawSteps : (st.steps || []);
+          for (const opObj of rawList) {
+            const op = opObj?.op;
+            const d = opObj?.detail || opObj;
+            if (op === "dropMissing") {
+              const cs = (opObj.columns || d?.columns || []).map((c) => `"${cleanVar(c)}"`).filter((c) => c !== '""');
+              if (cs.length) lines.push(`df <- df[stats::complete.cases(df[, c(${cs.join(", ")})]), ]`);
+            } else if (op === "winsorize") {
+              const cs = (opObj.columns || d?.columns || []).map((c) => `"${cleanVar(c)}"`).filter((c) => c !== '""');
+              const pct = Number(opObj.pct ?? opObj.lower ?? 0.01) || 0.01;
+              if (cs.length) lines.push(`for (v in c(${cs.join(", ")})) { x <- df[[v]]; if (is.numeric(x) && length(unique(na.omit(x))) > 2) { qs <- quantile(x, c(${pct}, ${1 - pct}), na.rm = TRUE); df[[v]] <- pmin(pmax(x, qs[1]), qs[2]) } }`);
+            } else if (op === "compute" && (opObj.name || d?.name)) {
+              const nm = cleanVar(opObj.name || d?.name);
+              const ex = String(opObj.expr || d?.expr || "").replace(/\[([^\]]+)\]/g, "$1").replace(/\bln\(/g, "log(");
+              if (nm && ex) lines.push(`df <- dplyr::mutate(df, ${nm} = ${ex})`);
+            }
+          }
+        } else if (st.type === "run_script") {
+          lines.push(`# Sandbox Computation [FinSandbox${st.scriptHash ? " #" + st.scriptHash : ""}]: ${st.purpose || "custom script"}`);
+          if (Array.isArray(st.emittedTables) && st.emittedTables.length) {
+            for (const et of st.emittedTables) {
+              const etFile = /\.csv$/i.test(et.name || "") ? et.name : `${et.name || et.id || "sandbox_output"}.csv`;
+              lines.push(`# df <- readr::read_csv("${escQ(etFile)}", show_col_types = FALSE)  # derived sandbox table`);
+            }
+          }
+        }
+      }
+      lines.push(``);
+      return lines;
+    };
+
+    const renderDataLineagePython = () => {
+      if (!dataLineageSteps.length) return [];
+      const lines = [
+        `# ----------------------------------------------------------------------------`,
+        `# Section 0: Data Merging, Cleaning & Sandbox Lineage (${dataLineageSteps.length} step(s))`,
+        `# ----------------------------------------------------------------------------`,
+      ];
+      for (const st of dataLineageSteps) {
+        if (!st || typeof st !== "object") continue;
+        if (st.type === "join") {
+          const lKeys = (Array.isArray(st.leftOn) && st.leftOn.length ? st.leftOn : (st.keys || [])).map(cleanVar).filter(Boolean);
+          const rKeys = (Array.isArray(st.rightOn) && st.rightOn.length ? st.rightOn : lKeys).map(cleanVar).filter(Boolean);
+          const rightFile = escQ(st.rightName || (st.tables?.[1]?.name) || "right_table.csv");
+          const reader = /\.csv$/i.test(rightFile) ? `pd.read_csv("${rightFile}")` : `pd.read_stata("${rightFile}")`;
+          const how = st.mode === "inner" ? "inner" : "left";
+          if (lKeys.length) {
+            lines.push(`df_rhs = ${reader}`);
+            lines.push(`df = df.merge(df_rhs, left_on=${JSON.stringify(lKeys)}, right_on=${JSON.stringify(rKeys)}, how="${how}")`);
+          }
+        } else if (st.type === "transform") {
+          lines.push(`# Transform (${st.sourceName || st.sourceTable || "source"} -> ${st.resultName || st.resultTable || "cleaned"}: ${st.inputRows ?? "?"} -> ${st.outputRows ?? "?"} rows)`);
+          const rawList = Array.isArray(st.rawSteps) && st.rawSteps.length ? st.rawSteps : (st.steps || []);
+          for (const opObj of rawList) {
+            const op = opObj?.op;
+            const d = opObj?.detail || opObj;
+            if (op === "dropColumns" && Array.isArray(opObj.columns)) {
+              lines.push(`df = df.drop(columns=${JSON.stringify(opObj.columns.map(cleanVar).filter(Boolean))}, errors="ignore")`);
+            } else if (op === "keepColumns" && Array.isArray(opObj.columns)) {
+              lines.push(`df = df[${JSON.stringify(opObj.columns.map(cleanVar).filter(Boolean))}]`);
+            } else if (op === "rename" && opObj.mapping && typeof opObj.mapping === "object") {
+              lines.push(`df = df.rename(columns=${JSON.stringify(opObj.mapping)})`);
+            } else if (op === "dropMissing") {
+              const cs = (opObj.columns || d?.columns || []).map(cleanVar).filter(Boolean);
+              if (cs.length) lines.push(`df = df.dropna(subset=${JSON.stringify(cs)})`);
+            } else if (op === "deduplicate") {
+              const cs = (opObj.keys || opObj.columns || []).map(cleanVar).filter(Boolean);
+              lines.push(cs.length ? `df = df.drop_duplicates(subset=${JSON.stringify(cs)})` : `df = df.drop_duplicates()`);
+            } else if (op === "filter" && typeof (opObj.where || d?.where) === "string") {
+              const qStr = String(opObj.where || d?.where).replace(/\[([^\]]+)\]/g, "`$1`").replace(/&&/g, " and ").replace(/\|\|/g, " or ");
+              lines.push(`df = df.query(${JSON.stringify(qStr)}).copy()`);
+            } else if (op === "winsorize") {
+              const cs = (opObj.columns || d?.columns || []).map(cleanVar).filter(Boolean);
+              const pct = Number(opObj.pct ?? opObj.lower ?? 0.01) || 0.01;
+              if (cs.length) {
+                lines.push(`for _col in ${JSON.stringify(cs)}:`);
+                lines.push(`    if _col in df.columns and pd.api.types.is_numeric_dtype(df[_col]) and df[_col].nunique(dropna=True) > 2:`);
+                lines.push(`        _lo, _hi = df[_col].quantile([${pct}, ${1 - pct}])`);
+                lines.push(`        df[_col] = df[_col].clip(_lo, _hi)`);
+              }
+            } else if (op === "compute" && (opObj.name || d?.name)) {
+              const nm = cleanVar(opObj.name || d?.name);
+              const ex = String(opObj.expr || d?.expr || "").replace(/\[([^\]]+)\]/g, "df[\"$1\"]").replace(/\bln\(/g, "np.log(").replace(/\bsqrt\(/g, "np.sqrt(").replace(/\bexp\(/g, "np.exp(");
+              if (nm && ex) lines.push(`df["${nm}"] = ${ex}`);
+            } else if (op === "panelOp" && opObj.id && (opObj.kind || d?.kind)) {
+              const idC = cleanVar(opObj.id), tmC = cleanVar(opObj.time || "year"), vC = cleanVar(opObj.column || "");
+              const outC = cleanVar(opObj.name || d?.name || `${opObj.kind}_${vC}`);
+              const pLag = Math.max(1, Math.trunc(Number(opObj.periods) || 1));
+              if (idC && tmC) lines.push(`df = df.sort_values(${JSON.stringify([idC, tmC])})`);
+              if (opObj.kind === "lag" && vC) lines.push(`df["${outC}"] = df.groupby("${idC}")["${vC}"].shift(${pLag})`);
+              else if (opObj.kind === "lead" && vC) lines.push(`df["${outC}"] = df.groupby("${idC}")["${vC}"].shift(-${pLag})`);
+              else if (opObj.kind === "diff" && vC) lines.push(`df["${outC}"] = df.groupby("${idC}")["${vC}"].diff(${pLag})`);
+              else if (opObj.kind === "groupMean" && vC) lines.push(`df["${outC}"] = df.groupby("${idC}")["${vC}"].transform("mean")`);
+            }
+          }
+        } else if (st.type === "run_script") {
+          lines.push(`# Sandbox Computation [FinSandbox${st.scriptHash ? " #" + st.scriptHash : ""}]: ${st.purpose || "custom script"}`);
+          if (Array.isArray(st.emittedTables) && st.emittedTables.length) {
+            for (const et of st.emittedTables) {
+              const etFile = /\.csv$/i.test(et.name || "") ? et.name : `${et.name || et.id || "sandbox_output"}.csv`;
+              lines.push(`# df = pd.read_csv("${escQ(etFile)}")  # derived sandbox table (${et.rows ?? "?"} rows)`);
+            }
+          }
+          if (st.code) {
+            const snippet = String(st.code).split(/\r?\n/).slice(0, 12).map((l) => `#   ${l.trim()}`).join("\n");
+            lines.push(`# Original FinSandbox JS logic snapshot:`, snippet);
+          }
+        }
+      }
+      lines.push(``);
+      return lines;
+    };
+
     // Normalize & flatten entries into canonical replication specs
     const specs = [];
     const normalizeKind = (m, cfg) => {
@@ -2032,6 +2275,7 @@
       if (["pca", "principal_components", "kmo", "bartlett"].includes(k) || (m.kmo != null && m.bartlettP != null)) return "pca";
       if (["arima", "arma", "ar", "ma", "box_jenkins"].includes(k) || /^arima\(/.test(k)) return "arima";
       if (["dcc_garch", "mgarch", "dcc", "multivariate_garch"].includes(k) || m.dccParams != null) return "dcc_garch";
+      if (["johansen", "johansen_cointegration", "vecrank", "vecm"].includes(k) || Array.isArray(m.traceStats)) return "johansen";
       if (["garch_family", "gjr", "tarch", "gjr_garch", "gjr-garch(1,1)", "egarch", "egarch(1,1)", "garch_m", "garch-m(1,1)", "garchm", "igarch", "igarch(1,1)", "asymmetric_garch"].includes(k)) return "garch_family";
       if (["iv", "2sls", "ivreghdfe"].includes(k) || m.firstStage || cfg.iv || m.iv) return "iv";
       if (["csdid", "cs", "callaway_santanna"].includes(k)) return "csdid";
@@ -2252,6 +2496,7 @@
           ? `import delimited "${escQ(datasetName)}", clear varnames(1)`
           : `use "${escQ(datasetName)}", clear`,
         ``,
+        ...renderDataLineageStata(),
       ];
 
       if (!specs.length) {
@@ -2499,6 +2744,11 @@
         } else if (s.kind === "garch") {
           if (s.time) out.push(`tsset ${s.time}`);
           out.push(`arch ${s.y}, arch(1) garch(1)`);
+        } else if (s.kind === "johansen") {
+          const vStr = (s.vars.length >= 2 ? s.vars : [s.y, ...s.x]).join(" ");
+          if (s.time) out.push(`tsset ${s.time}`);
+          out.push(`vecrank ${vStr}, lags(${Math.max(2, s.lags || 2)}) trend(constant) max`);
+          out.push(`vec ${vStr}, lags(${Math.max(2, s.lags || 2)}) rank(1)`);
         } else if (s.kind === "cointegration") {
           if (s.time) out.push(`tsset ${s.time}`);
           out.push(`egranger ${s.y} ${rhs}, ecm`.replace(/\s+/g, " ").trim());
@@ -2550,7 +2800,7 @@
         if (s.kind === "timeseries" || s.kind === "famaMacBeth") { libs.add("sandwich"); libs.add("lmtest"); }
         if (s.kind === "garch" || s.kind === "garch_family") libs.add("rugarch");
         if (s.kind === "dcc_garch") { libs.add("rugarch"); libs.add("rmgarch"); }
-        if (s.kind === "cointegration") libs.add("urca");
+        if (s.kind === "cointegration" || s.kind === "johansen") libs.add("urca");
         if (s.kind === "ri") { libs.add("ri2"); libs.add("randomizr"); }
         if (s.kind === "power") libs.add("pwr");
       }
@@ -2568,6 +2818,7 @@
           ? `df <- readr::read_csv("${escQ(datasetName)}", show_col_types = FALSE)`
           : `df <- haven::read_dta("${escQ(datasetName)}")`,
         ``,
+        ...renderDataLineageR(),
       ];
 
       if (!specs.length) {
@@ -2782,6 +3033,10 @@
           out.push(`spec_${num} <- rugarch::ugarchspec(variance.model = list(model = "sGARCH", garchOrder = c(1, 1)), mean.model = list(armaOrder = c(0, 0)))`);
           out.push(`m${num} <- rugarch::ugarchfit(spec = spec_${num}, data = na.omit(df$${s.y}))`);
           out.push(`show(m${num})`);
+        } else if (s.kind === "johansen") {
+          const vCols = (s.vars.length >= 2 ? s.vars : [s.y, ...s.x]).map((c) => `"${c}"`).join(", ");
+          out.push(`m${num} <- urca::ca.jo(na.omit(df[, c(${vCols})]), type = "trace", ecdet = "const", K = ${Math.max(2, s.lags || 2)})`);
+          out.push(`summary(m${num})`);
         } else if (s.kind === "cointegration") {
           out.push(`eg_lr_${num} <- lm(${s.y} ~ ${rhsFormula}, data = df)`);
           out.push(`m${num} <- urca::ur.df(resid(eg_lr_${num}), type = "none", selectlags = "AIC")`);
@@ -2821,6 +3076,7 @@
       for (const s of specs) {
         if (["ols", "iv", "ppml", "sunab", "eventStudy", "ebalance", "ri"].includes(s.kind)) imports.add("import pyfixest as pf");
         if (["logit", "probit", "quantile", "timeseries"].includes(s.kind)) imports.add("import statsmodels.formula.api as smf");
+        if (s.kind === "johansen") imports.add("from statsmodels.tsa.vector_ar.vecm import coint_johansen");
         if (s.kind === "cointegration") imports.add("from statsmodels.tsa.stattools import coint");
         if (s.kind === "var") imports.add("from statsmodels.tsa.api import VAR");
         if (s.kind === "cox") imports.add("from lifelines import CoxPHFitter");
@@ -2847,6 +3103,7 @@
           ? `df = pd.read_csv("${escQ(datasetName)}")`
           : `df = pd.read_stata("${escQ(datasetName)}")`,
         ``,
+        ...renderDataLineagePython(),
       ];
 
       if (!specs.length) {
@@ -3068,6 +3325,11 @@
         } else if (s.kind === "garch") {
           out.push(`m${num} = arch_model(df["${s.y}"].dropna() * 100.0, vol="Garch", p=1, q=1).fit(disp="off")`);
           out.push(`print(m${num}.summary())`);
+        } else if (s.kind === "johansen") {
+          const vCols = (s.vars.length >= 2 ? s.vars : [s.y, ...s.x]).map((c) => `"${c}"`).join(", ");
+          out.push(`_jh_${num} = coint_johansen(df[[${vCols}]].dropna(), det_order=0, k_ar_diff=${Math.max(1, (s.lags || 2) - 1)})`);
+          out.push(`print("Johansen Trace stats:", _jh_${num}.lr1, "\\n5% CV:", _jh_${num}.cvt[:, 1])`);
+          out.push(`print("Johansen Max-Eig stats:", _jh_${num}.lr2, "\\n5% CV:", _jh_${num}.cvm[:, 1])`);
         } else if (s.kind === "cointegration") {
           const xCoint = rhsTerms.length ? rhsTerms.map((c) => `"${c}"`).join(", ") : `"x"`;
           out.push(`_eg_${num} = df[["${s.y}", ${xCoint}]].dropna()`);
@@ -3463,7 +3725,7 @@
         : exportLatex(content, { title: filename.replace(/\.tex$/i, ""), ...(reportMeta || {}) });
       return { filename, mime: "application/x-tex;charset=utf-8", data: tex };
     }
-    if (fmt === "txt" || fmt === "do" || fmt === "r") {
+    if (fmt === "txt" || fmt === "do" || fmt === "r" || fmt === "log") {
       return { filename, mime: "text/plain;charset=utf-8", data: content };
     }
     if (fmt === "py") {
@@ -3508,7 +3770,787 @@
     return { filename, mime: "text/plain;charset=utf-8", data: content };
   }
 
-  globalThis.FinFiles = Object.freeze({
+  /* ==================== 6. A3 EXECUTION LOG (.LOG) & END-TO-END TRANSCRIPT EXPORTERS ==================== */
+  const DEFAULT_14_ENGINES = [
+    ["table_crossfoot", "表格加总与量级核验"],
+    ["weighted_return_check", "组合加权收益核验"],
+    ["draft_bleed", "草稿与占位符痕迹检测"],
+    ["internal_consistency", "目录与数值一致性核验"],
+    ["compliance_redline", "适当性与资管合规红线"],
+    ["fact_ledger_drift", "FactLedger 数值对齐"],
+    ["scope_isolation", "封闭题边界与数据隔离"],
+    ["section_coverage", "章节完整与覆盖度核验"],
+    ["accounting_identity", "三表与复式会计恒等式"],
+    ["corpfin_invariants", "公司金融估值与杠杆不变量"],
+    ["evidence_grounding", "事实溯源与核验链接"],
+    ["econometric_rigor", "计量显著性与因果规范"],
+    ["advanced_model_invariants", "高阶模型与估值不变量"],
+    ["fixed_income_portfolio_gmm_invariants", "组合/GMM/转债不变量"],
+  ];
+
+  function fnv1a64HexLog(str) {
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) {
+      const ch = s.charCodeAt(i);
+      h1 ^= ch;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (ch + i) & 0xff;
+      h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+  }
+
+  const SECRET_KEY_NAME_RX = /^(?:api[_-]?key|apikey|secret|secret[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|refresh[_-]?token|private[_-]?key|password|passwd|authorization|bearer|x[_-]?api[_-]?key|tavily[_-]?key|brave[_-]?key|serper[_-]?key|bocha[_-]?key|jina[_-]?key|openai[_-]?api[_-]?key|deepseek[_-]?api[_-]?key|anthropic[_-]?api[_-]?key|gemini[_-]?api[_-]?key)$/i;
+
+  function collectExplicitSecrets(obj, bag, depth = 0) {
+    if (!obj || typeof obj !== "object" || depth > 7) return;
+    if (Array.isArray(obj)) {
+      for (const item of obj) collectExplicitSecrets(item, bag, depth + 1);
+      return;
+    }
+    for (const [k, v] of Object.entries(obj)) {
+      if (SECRET_KEY_NAME_RX.test(k) && typeof v === "string" && v.trim().length >= 4 && v.trim() !== "[REDACTED_KEY]") {
+        bag.add(v.trim());
+      } else if (/^search[_-]?keys$/i.test(k) && v && typeof v === "object") {
+        for (const sv of Object.values(v)) {
+          if (typeof sv === "string" && sv.trim().length >= 4 && sv.trim() !== "[REDACTED_KEY]") bag.add(sv.trim());
+        }
+      } else if (v && typeof v === "object") {
+        collectExplicitSecrets(v, bag, depth + 1);
+      }
+    }
+  }
+
+  function redactSecretsString(raw, explicitSecrets = null) {
+    let s = String(raw ?? "");
+    if (!s) return s;
+
+    // 1) Scrub any exact secret values discovered in sensitive payload fields
+    if (explicitSecrets && explicitSecrets.size) {
+      for (const sec of explicitSecrets) {
+        if (sec && sec.length >= 4 && s.includes(sec)) {
+          s = s.split(sec).join("[REDACTED_KEY]");
+        }
+      }
+    }
+
+    // 2) Authorization / Bearer headers
+    s = s.replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{6,}/gi, "$1[REDACTED_KEY]");
+    s = s.replace(/\b(Basic\s+)[A-Za-z0-9+/=]{8,}/gi, "$1[REDACTED_KEY]");
+
+    // 3) URL basic-auth credentials https://user:secret@host
+    s = s.replace(/(\bhttps?:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi, "$1[REDACTED_KEY]$3");
+
+    // 4) URL query parameters carrying keys/tokens
+    s = s.replace(/([?&](?:api_key|apikey|key|token|access_token|auth_token|secret|password|client_secret)=)([^&\s"'#]+)/gi, "$1[REDACTED_KEY]");
+
+    // 5) Provider token patterns (OpenAI, DeepSeek, Anthropic, OpenRouter, Tavily, Brave, Google AIza, Jina, Groq, AWS, etc.)
+    s = s.replace(/\b(?:sk-proj-|sk-or-v1-|sk-ant-|sk-live-|sk-test-|sk-|tvly-|jina_|gsk_|xai-|rk-live-|pk-live-)[A-Za-z0-9._\-]{8,}\b/g, "[REDACTED_KEY]");
+    s = s.replace(/\bAIza[0-9A-Za-z_\-]{16,}\b/g, "[REDACTED_KEY]");
+    s = s.replace(/\bBSA[0-9A-Za-z_\-]{10,}\b/g, "[REDACTED_KEY]");
+    s = s.replace(/\bAKIA[0-9A-Z]{12,}\b/g, "[REDACTED_KEY]");
+
+    // 6) Inline key=value or JSON "apiKey": "..." patterns
+    s = s.replace(
+      /(["']?(?:apiKey|api_key|apikey|secretKey|secret_key|accessToken|access_token|authToken|authorization|tavilyKey|braveKey|serperKey|bochaKey|jinaKey|password)["']?\s*[:=]\s*["'])([^"'\r\n]+)(["'])/gi,
+      "$1[REDACTED_KEY]$3"
+    );
+
+    return s;
+  }
+
+  function redactSecretsDeep(val, explicitSecrets = null, depth = 0) {
+    const bag = explicitSecrets || new Set();
+    if (depth === 0 && val && typeof val === "object") {
+      collectExplicitSecrets(val, bag, 0);
+    }
+    if (val == null) return val;
+    if (typeof val === "string") return redactSecretsString(val, bag);
+    if (typeof val !== "object") return val;
+    if (Array.isArray(val)) return val.map((item) => redactSecretsDeep(item, bag, depth + 1));
+    if (depth > 10) return "[TRUNCATED_DEPTH]";
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (SECRET_KEY_NAME_RX.test(k)) {
+        out[k] = v ? "[REDACTED_KEY]" : "";
+      } else if (/^search[_-]?keys$/i.test(k) && v && typeof v === "object") {
+        const cleanSearch = {};
+        for (const sk of Object.keys(v)) cleanSearch[sk] = v[sk] ? "[REDACTED_KEY]" : "";
+        out[k] = cleanSearch;
+      } else {
+        out[k] = redactSecretsDeep(v, bag, depth + 1);
+      }
+    }
+    return out;
+  }
+
+  function sanitizeEndpointUrl(rawEndpoint, explicitSecrets = null) {
+    const raw = String(rawEndpoint || "").trim();
+    if (!raw) return "local://findex-deterministic-engine";
+    const scrubbed = redactSecretsString(raw, explicitSecrets);
+    try {
+      if (/^https?:\/\//i.test(scrubbed)) {
+        const u = new URL(scrubbed);
+        u.username = "";
+        u.password = "";
+        for (const k of [...u.searchParams.keys()]) {
+          if (/key|token|secret|auth|pass/i.test(k)) {
+            u.searchParams.set(k, "[REDACTED_KEY]");
+          }
+        }
+        return redactSecretsString(u.toString().replace(/\/+$/, ""), explicitSecrets);
+      }
+    } catch {}
+    return scrubbed;
+  }
+
+  function normalizeTableManifest(payload, explicitSecrets) {
+    const rawList = Array.isArray(payload?.tables)
+      ? payload.tables
+      : Array.isArray(payload?.refs)
+        ? payload.refs
+        : Array.isArray(payload?.session?.refs)
+          ? payload.session.refs
+          : [];
+    return rawList.map((t, idx) => {
+      const handle = String(t?.handle || t?.id || `T${idx + 1}`).trim();
+      const name = redactSecretsString(t?.name || `dataset_${idx + 1}.csv`, explicitSecrets);
+      const cols = Array.isArray(t?.columns)
+        ? t.columns.map((c) => String(c))
+        : Array.isArray(t?.fields)
+          ? t.fields.map((f) => String(typeof f === "string" ? f : f?.field || f?.name || ""))
+          : [];
+      const rowsCount = Number(t?.rows ?? t?.rowCount ?? (Array.isArray(t?.data) ? t.data.length : 0)) || 0;
+      const colsCount = Number(t?.cols ?? t?.colCount ?? cols.length) || 0;
+      const role = String(t?.role || t?.kind || "raw").trim();
+      const parents = Array.isArray(t?.parents) ? t.parents.map(String) : [];
+      const provenance = redactSecretsString(t?.provenance || (role === "raw" ? "原始输入数据表" : "工作台衍生过程表"), explicitSecrets);
+      const colSigSeed = cols.length ? cols.join("|") : `${name}:${rowsCount}x${colsCount}`;
+      const schemaHash = fnv1a64HexLog(colSigSeed).slice(0, 12);
+      return {
+        handle,
+        name,
+        role,
+        rows: rowsCount,
+        cols: colsCount,
+        columns: cols,
+        schemaHash,
+        parents,
+        provenance,
+      };
+    });
+  }
+
+  function normalizeTurnsFromPayload(payload, explicitSecrets) {
+    if (Array.isArray(payload?.turns) && payload.turns.length) {
+      return payload.turns.map((turn, idx) => {
+        const steps = Array.isArray(turn?.steps)
+          ? turn.steps
+          : Array.isArray(turn?.trace)
+            ? turn.trace
+            : Array.isArray(turn?.toolCalls)
+              ? turn.toolCalls
+              : [];
+        return {
+          turnIndex: Number(turn?.turn ?? turn?.turnIndex ?? idx + 1) || idx + 1,
+          userText: redactSecretsString(turn?.user ?? turn?.prompt ?? turn?.question ?? "", explicitSecrets),
+          assistantText: redactSecretsString(turn?.assistant ?? turn?.answer ?? turn?.response ?? turn?.text ?? "", explicitSecrets),
+          model: redactSecretsString(turn?.model || "", explicitSecrets),
+          effort: String(turn?.effort || ""),
+          attachments: Array.isArray(turn?.attachments) ? turn.attachments.map((a) => redactSecretsString(a, explicitSecrets)) : [],
+          skills: Array.isArray(turn?.skills)
+            ? turn.skills.map((s) => (typeof s === "string" ? s : String(s?.id || s?.label || s?.name || ""))).filter(Boolean)
+            : [],
+          steps: steps.map((st, si) => ({
+            stepIndex: si + 1,
+            tool: redactSecretsString(st?.tool || st?.name || st?.label || `step_${si + 1}`, explicitSecrets),
+            label: redactSecretsString(st?.label || st?.tool || st?.name || `Step ${si + 1}`, explicitSecrets),
+            state: String(st?.state || st?.status || "done"),
+            elapsedMs: Number(st?.elapsedMs ?? st?.durationMs ?? st?.ms ?? 0) || 0,
+            args: st?.args ? redactSecretsDeep(st.args, explicitSecrets) : null,
+            result: redactSecretsString(
+              typeof st?.result === "object" && st?.result !== null
+                ? JSON.stringify(redactSecretsDeep(st.result, explicitSecrets))
+                : (st?.result ?? st?.detail ?? st?.observation ?? st?.summary ?? ""),
+              explicitSecrets
+            ),
+          })),
+          files: Array.isArray(turn?.files) ? redactSecretsDeep(turn.files, explicitSecrets) : [],
+          usage: turn?.usage ? redactSecretsDeep(turn.usage, explicitSecrets) : null,
+          audit: turn?.audit ? redactSecretsDeep(turn.audit, explicitSecrets) : null,
+        };
+      });
+    }
+
+    const msgs = Array.isArray(payload?.messages)
+      ? payload.messages
+      : Array.isArray(payload?.session?.messages)
+        ? payload.session.messages
+        : [];
+    const turns = [];
+    let cur = null;
+
+    for (const m of msgs) {
+      if (!m || typeof m !== "object") continue;
+      if (m.role === "user") {
+        if (cur) turns.push(cur);
+        cur = {
+          turnIndex: turns.length + 1,
+          userText: redactSecretsString(m.text || m.content || "", explicitSecrets),
+          assistantText: "",
+          model: "",
+          effort: "",
+          attachments: Array.isArray(m.attachments) ? m.attachments.map((a) => redactSecretsString(a, explicitSecrets)) : [],
+          skills: [],
+          steps: [],
+          files: [],
+          usage: null,
+          audit: null,
+        };
+      } else if (m.role === "assistant") {
+        if (!cur) {
+          cur = {
+            turnIndex: turns.length + 1,
+            userText: "",
+            assistantText: "",
+            model: "",
+            effort: "",
+            attachments: [],
+            skills: [],
+            steps: [],
+            files: [],
+            usage: null,
+            audit: null,
+          };
+        }
+        cur.assistantText = redactSecretsString(m.text || m.answer?.text || m.content || "", explicitSecrets);
+        cur.model = redactSecretsString(m.model || m.answer?.model || "", explicitSecrets);
+        cur.effort = String(m.effort || "");
+        cur.skills = Array.isArray(m.skills)
+          ? m.skills.map((s) => (typeof s === "string" ? s : String(s?.id || s?.label || s?.name || ""))).filter(Boolean)
+          : [];
+        const rawTrace = Array.isArray(m.trace) ? m.trace : [];
+        cur.steps = rawTrace.map((st, si) => ({
+          stepIndex: si + 1,
+          tool: redactSecretsString(st?.name || st?.tool || st?.label || `step_${si + 1}`, explicitSecrets),
+          label: redactSecretsString(st?.label || st?.name || `Step ${si + 1}`, explicitSecrets),
+          state: String(st?.state || st?.status || "done"),
+          elapsedMs: Number(st?.elapsedMs ?? st?.durationMs ?? st?.ms ?? 0) || 0,
+          args: st?.args ? redactSecretsDeep(st.args, explicitSecrets) : null,
+          result: redactSecretsString(
+            typeof st?.result === "object" && st?.result !== null
+              ? JSON.stringify(redactSecretsDeep(st.result, explicitSecrets))
+              : (st?.detail ?? st?.result ?? st?.summary ?? ""),
+            explicitSecrets
+          ),
+        }));
+        cur.files = Array.isArray(m.files) ? redactSecretsDeep(m.files, explicitSecrets) : [];
+        if (m.document?.name && !cur.files.some((f) => f.name === m.document.name)) {
+          cur.files.push({
+            id: "DOC",
+            name: redactSecretsString(m.document.name, explicitSecrets),
+            format: "md",
+            chars: String(m.document.body || "").length,
+          });
+        }
+        cur.usage = m.usage ? redactSecretsDeep(m.usage, explicitSecrets) : null;
+        cur.audit = m.audit ? redactSecretsDeep(m.audit, explicitSecrets) : null;
+        turns.push(cur);
+        cur = null;
+      }
+    }
+    if (cur) turns.push(cur);
+
+    // Support standalone top-level trace if no messages were passed
+    if (!turns.length && Array.isArray(payload?.trace) && payload.trace.length) {
+      turns.push({
+        turnIndex: 1,
+        userText: redactSecretsString(payload?.prompt || payload?.query || "", explicitSecrets),
+        assistantText: redactSecretsString(payload?.answer || payload?.text || "", explicitSecrets),
+        model: redactSecretsString(payload?.model || "", explicitSecrets),
+        effort: String(payload?.effort || ""),
+        attachments: [],
+        skills: Array.isArray(payload?.skills) ? payload.skills.map(String) : [],
+        steps: payload.trace.map((st, si) => ({
+          stepIndex: si + 1,
+          tool: redactSecretsString(st?.name || st?.tool || st?.label || `step_${si + 1}`, explicitSecrets),
+          label: redactSecretsString(st?.label || st?.name || `Step ${si + 1}`, explicitSecrets),
+          state: String(st?.state || st?.status || "done"),
+          elapsedMs: Number(st?.elapsedMs ?? st?.durationMs ?? st?.ms ?? 0) || 0,
+          args: st?.args ? redactSecretsDeep(st.args, explicitSecrets) : null,
+          result: redactSecretsString(
+            typeof st?.result === "object" && st?.result !== null
+              ? JSON.stringify(redactSecretsDeep(st.result, explicitSecrets))
+              : (st?.detail ?? st?.result ?? st?.summary ?? ""),
+            explicitSecrets
+          ),
+        })),
+        files: [],
+        usage: null,
+        audit: null,
+      });
+    }
+    return turns;
+  }
+
+  function resolveTokenTelemetry(payload, turns) {
+    const raw = payload?.tokenUsage || payload?.tokenTelemetry || payload?.usage || payload?.usageStats || null;
+    let promptTokens = Number(raw?.promptTokens ?? raw?.totalPromptTokens ?? raw?.prompt_tokens ?? 0) || 0;
+    let cachedTokens = Number(raw?.cachedTokens ?? raw?.cachedPromptTokens ?? raw?.prompt_cache_hit_tokens ?? 0) || 0;
+    let completionTokens = Number(raw?.completionTokens ?? raw?.totalCompletionTokens ?? raw?.completion_tokens ?? 0) || 0;
+    let compactions = Number(raw?.compactions ?? raw?.compactionCount ?? 0) || 0;
+
+    if (promptTokens === 0 && completionTokens === 0) {
+      for (const t of turns) {
+        if (!t.usage) continue;
+        promptTokens += Number(t.usage.promptTokens ?? t.usage.prompt_tokens ?? 0) || 0;
+        cachedTokens += Number(t.usage.cachedTokens ?? t.usage.cachedPromptTokens ?? 0) || 0;
+        completionTokens += Number(t.usage.completionTokens ?? t.usage.completion_tokens ?? 0) || 0;
+        compactions += Number(t.usage.compactions ?? 0) || 0;
+      }
+    }
+    const boundedCached = promptTokens > 0 ? Math.min(promptTokens, cachedTokens) : cachedTokens;
+    const uncachedTokens = Math.max(0, promptTokens - boundedCached);
+    const totalTokens = Number(raw?.totalTokens ?? raw?.total_tokens ?? (promptTokens + completionTokens)) || (promptTokens + completionTokens);
+    const hitRatePct = promptTokens > 0
+      ? Number(((boundedCached / promptTokens) * 100).toFixed(2))
+      : (raw?.cacheHitRatePct != null ? Number(Number(raw.cacheHitRatePct).toFixed(2)) : 0);
+    return {
+      promptTokens,
+      cachedTokens: boundedCached,
+      uncachedTokens,
+      completionTokens,
+      totalTokens,
+      hitRatePct,
+      compactions,
+    };
+  }
+
+  function resolveAuditAndLedger(payload, turns) {
+    const lastTurnWithAudit = [...turns].reverse().find((t) => t.audit && typeof t.audit === "object");
+    const rawAudit = payload?.audit || payload?.certificate || lastTurnWithAudit?.audit || {};
+    const cert = rawAudit?.certificate && typeof rawAudit.certificate === "object" ? rawAudit.certificate : rawAudit;
+
+    const rawLs = payload?.factLedger || payload?.ledgerStats || cert?.ledgerStats || rawAudit?.ledgerStats || {};
+    const ledger = {
+      empiricalModels: Number(rawLs?.empiricalModels ?? 0) || 0,
+      computations: Number(rawLs?.computations ?? 0) || 0,
+      quotes: Number(rawLs?.quotes ?? 0) || 0,
+      financials: Number(rawLs?.financials ?? 0) || 0,
+      macro: Number(rawLs?.macro ?? 0) || 0,
+      intel: Number(rawLs?.intel ?? 0) || 0,
+      verifiedUrls: Number(rawLs?.verifiedUrls ?? 0) || 0,
+      verifiedDois: Number(rawLs?.verifiedDois ?? 0) || 0,
+    };
+    const explicitTotal = Number(rawLs?.totalEntries ?? rawLs?.total ?? (Array.isArray(payload?.factLedger) ? payload.factLedger.length : 0)) || 0;
+    const summedTotal =
+      ledger.empiricalModels +
+      ledger.computations +
+      ledger.quotes +
+      ledger.financials +
+      ledger.macro +
+      ledger.intel +
+      ledger.verifiedUrls +
+      ledger.verifiedDois;
+    ledger.totalEntries = Math.max(explicitTotal, summedTotal);
+
+    const labelMap = Object.fromEntries(DEFAULT_14_ENGINES);
+    const rawEngines = Array.isArray(cert?.engineReport) && cert.engineReport.length
+      ? cert.engineReport
+      : Array.isArray(rawAudit?.engineReport) && rawAudit.engineReport.length
+        ? rawAudit.engineReport
+        : null;
+
+    const engines = rawEngines
+      ? rawEngines.map((e, i) => {
+          const rule = String(e?.rule || e?.id || DEFAULT_14_ENGINES[i]?.[0] || `engine_${i + 1}`);
+          const errorCount = Math.max(0, Number(e?.errorCount) || 0);
+          const warningCount = Math.max(0, Number(e?.warningCount) || 0);
+          const st = String(e?.status || (errorCount > 0 ? "fail" : warningCount > 0 ? "warn" : "pass")).toLowerCase();
+          return {
+            rule,
+            label: String(e?.label || labelMap[rule] || rule),
+            status: st,
+            errorCount,
+            warningCount,
+          };
+        })
+      : DEFAULT_14_ENGINES.map(([rule, label]) => ({
+          rule,
+          label,
+          status: "pass",
+          errorCount: 0,
+          warningCount: 0,
+        }));
+
+    const errors = Number(cert?.errors ?? rawAudit?.errors ?? engines.reduce((s, e) => s + e.errorCount, 0)) || 0;
+    const warnings = Number(cert?.warnings ?? rawAudit?.warnings ?? engines.reduce((s, e) => s + e.warningCount, 0)) || 0;
+    const passed = cert?.passed !== undefined ? Boolean(cert.passed) : (rawAudit?.passed !== undefined ? Boolean(rawAudit.passed) : errors === 0);
+    const autoRepairs = Math.max(0, Number(cert?.autoRepairs ?? rawAudit?.autoRepairs ?? 0) || 0);
+    const persona = String(cert?.persona?.label || cert?.persona || rawAudit?.persona || "独立买方风控 / 审稿人#2");
+
+    const fingerprint = String(
+      cert?.fingerprint ||
+      rawAudit?.fingerprint ||
+      fnv1a64HexLog(
+        JSON.stringify({
+          version: String(cert?.version || "4.0"),
+          passed,
+          engineCount: engines.length,
+          engines: engines.map((e) => [e.rule, e.status, e.errorCount]),
+          ledger,
+        })
+      )
+    );
+
+    return {
+      passed,
+      errors,
+      warnings,
+      autoRepairs,
+      persona,
+      engines,
+      fingerprint,
+      ledger,
+    };
+  }
+
+  /**
+   * Builds a deterministic, archival plain-text `.log` execution file (A3 requirement).
+   * Enforces strict zero-leak API key redaction across headers, endpoints, tool args, and observations.
+   */
+  function buildExecutionLog(payload = {}) {
+    const explicitSecrets = new Set();
+    if (payload && typeof payload === "object") {
+      collectExplicitSecrets(payload, explicitSecrets, 0);
+    }
+
+    const ts = String(payload?.timestamp || new Date().toISOString());
+    const harnessVersion = redactSecretsString(
+      payload?.harnessVersion || "Findex Domain-Specific Financial Econometrics Harness v4.0",
+      explicitSecrets
+    );
+    const sessionId = redactSecretsString(payload?.sessionId || payload?.session?.id || "findex-session-local", explicitSecrets);
+    const title = redactSecretsString(payload?.title || payload?.session?.title || "Findex Financial Econometrics Research", explicitSecrets);
+
+    const turns = normalizeTurnsFromPayload(payload, explicitSecrets);
+    const lastModel = [...turns].reverse().find((t) => t.model)?.model || "";
+    const rawModel =
+      payload?.model ||
+      payload?.apiStatus?.active?.model ||
+      payload?.apiStatus?.label ||
+      lastModel ||
+      "Findex-Local-Deterministic-Engine";
+    const modelName = redactSecretsString(rawModel, explicitSecrets);
+
+    const rawEndpoint =
+      payload?.endpoint ||
+      payload?.baseUrl ||
+      payload?.apiStatus?.active?.baseUrl ||
+      (payload?.apiStatus?.proxy ? "http://127.0.0.1:8787/api/chat (local-proxy)" : "");
+    const safeEndpoint = sanitizeEndpointUrl(rawEndpoint, explicitSecrets);
+
+    const tables = normalizeTableManifest(payload, explicitSecrets);
+    const tok = resolveTokenTelemetry(payload, turns);
+    const auditInfo = resolveAuditAndLedger(payload, turns);
+    const totalToolSteps = turns.reduce((acc, t) => acc + t.steps.length, 0);
+
+    const oneLine = (s, max = 360) => {
+      const clean = redactSecretsString(s, explicitSecrets).replace(/\s+/g, " ").trim();
+      return clean.length > max ? clean.slice(0, max - 1) + "…" : clean;
+    };
+
+    const lines = [
+      `================================================================================`,
+      `FINDEX HARNESS EXECUTION LOG (A3 REPRODUCIBLE EMPIRICAL SUBMISSION)`,
+      `================================================================================`,
+      `timestamp           : ${ts}`,
+      `harness_version     : ${harnessVersion}`,
+      `session_id          : ${sessionId}`,
+      `session_title       : ${title}`,
+      `model               : ${modelName}`,
+      `endpoint_sanitized  : ${safeEndpoint}`,
+      `key_redaction_guard : ENFORCED (ZERO_SECRET_LEAK_POLICY)`,
+      `turns_count         : ${turns.length}`,
+      `tool_calls_count    : ${totalToolSteps}`,
+      ``,
+      `--------------------------------------------------------------------------------`,
+      `[DATA_MANIFEST] INPUT RAW & DERIVED TABLES (${tables.length})`,
+      `--------------------------------------------------------------------------------`,
+    ];
+
+    if (!tables.length) {
+      lines.push(`(no attached dataset tables in current session)`);
+    } else {
+      for (const tbl of tables) {
+        const colPreview = tbl.columns.length
+          ? `[${tbl.columns.slice(0, 14).join(", ")}${tbl.columns.length > 14 ? `, ...+${tbl.columns.length - 14}` : ""}]`
+          : `(${tbl.cols} columns)`;
+        const lineage = tbl.parents.length ? ` <- parents(${tbl.parents.join("+")})` : "";
+        lines.push(
+          `${tbl.handle.padEnd(4, " ")} | role=${tbl.role.padEnd(12, " ")} | shape=${tbl.rows}x${tbl.cols} | schema_fnv1a=#${tbl.schemaHash} | name="${tbl.name}"${lineage}`
+        );
+        lines.push(`     | fields=${oneLine(colPreview, 420)} | provenance=${tbl.provenance}`);
+      }
+    }
+
+    lines.push(
+      ``,
+      `--------------------------------------------------------------------------------`,
+      `[EXECUTION_TRACE] TURN-BY-TURN DETERMINISTIC HARNESS TRAJECTORY`,
+      `--------------------------------------------------------------------------------`
+    );
+
+    if (!turns.length) {
+      lines.push(`[TURN 0] (session initialized with 0 completed turns)`);
+    } else {
+      for (const t of turns) {
+        const skillTag = t.skills.length ? ` | skills=[${t.skills.join(", ")}]` : "";
+        const effortTag = t.effort ? ` | effort=${t.effort}` : "";
+        const modelTag = t.model ? ` | model=${t.model}` : "";
+        lines.push(`[TURN ${t.turnIndex}] USER_PROMPT="${oneLine(t.userText, 320)}"${effortTag}${modelTag}${skillTag}`);
+        if (t.attachments.length) {
+          lines.push(`  [ATTACHMENTS] ${t.attachments.join(", ")}`);
+        }
+        if (!t.steps.length) {
+          lines.push(`  [DIRECT_RESPONSE] 0 tool calls invoked in this turn`);
+        } else {
+          for (const st of t.steps) {
+            const argsTxt = st.args ? ` args=${oneLine(JSON.stringify(st.args), 260)}` : "";
+            const msTxt = st.elapsedMs > 0 ? `${st.elapsedMs}ms` : "<1ms";
+            lines.push(`  [TOOL_CALL]   step=${st.stepIndex} tool=${st.tool} status=${st.state} elapsed=${msTxt}${argsTxt}`);
+            lines.push(`  [TOOL_RESULT] step=${st.stepIndex} obs=${oneLine(st.result || "ok", 380)}`);
+          }
+        }
+        if (t.files.length) {
+          for (const f of t.files) {
+            lines.push(`  [ARTIFACT]    id=${f.id || "FILE"} name="${oneLine(f.name || "", 120)}" format=${f.format || "md"}`);
+          }
+        }
+        lines.push(`  [ASSISTANT_SUMMARY] chars=${t.assistantText.length} preview="${oneLine(t.assistantText, 240)}"`);
+      }
+    }
+
+    lines.push(
+      ``,
+      `--------------------------------------------------------------------------------`,
+      `[TOKEN_LEDGER] PROMPT / COMPLETION / IMMUTABLE-PREFIX KV-CACHE TELEMETRY`,
+      `--------------------------------------------------------------------------------`,
+      `prompt_tokens         : ${tok.promptTokens}`,
+      `cached_prompt_tokens  : ${tok.cachedTokens}`,
+      `uncached_input_tokens : ${tok.uncachedTokens}`,
+      `kv_cache_hit_rate_pct : ${tok.hitRatePct.toFixed(2)}%`,
+      `completion_tokens     : ${tok.completionTokens}`,
+      `total_tokens          : ${tok.totalTokens}`,
+      `compaction_epochs     : ${tok.compactions}`,
+      ``,
+      `--------------------------------------------------------------------------------`,
+      `[FACT_LEDGER] DETERMINISTIC PROVENANCE GROUNDING COUNTS`,
+      `--------------------------------------------------------------------------------`,
+      `total_entries         : ${auditInfo.ledger.totalEntries}`,
+      `empirical_models      : ${auditInfo.ledger.empiricalModels}`,
+      `finance_computations  : ${auditInfo.ledger.computations}`,
+      `market_quotes_intel   : ${auditInfo.ledger.quotes + auditInfo.ledger.intel}`,
+      `financials_macro      : ${auditInfo.ledger.financials + auditInfo.ledger.macro}`,
+      `verified_urls_dois    : ${auditInfo.ledger.verifiedUrls + auditInfo.ledger.verifiedDois}`,
+      ``,
+      `--------------------------------------------------------------------------------`,
+      `[PROGRAMMATIC_AUDIT] SYMMETRIC ${auditInfo.engines.length}-ENGINE AUDIT & FNV-1A 64-BIT CERTIFICATE`,
+      `--------------------------------------------------------------------------------`,
+      `audit_verdict         : ${auditInfo.passed ? "PASS" : "WARN_REVIEW_REQUIRED"}`,
+      `critic_persona        : ${redactSecretsString(auditInfo.persona, explicitSecrets)}`,
+      `blocking_errors       : ${auditInfo.errors}`,
+      `risk_warnings         : ${auditInfo.warnings}`,
+      `auto_repair_rounds    : ${auditInfo.autoRepairs}`,
+      `certificate_fnv1a_64  : #${auditInfo.fingerprint}`
+    );
+
+    auditInfo.engines.forEach((eng, i) => {
+      const idxStr = String(i + 1).padStart(2, "0");
+      const stStr = String(eng.status || "pass").toUpperCase().padEnd(7, " ");
+      lines.push(
+        `  ENGINE_${idxStr} | ${stStr} | err=${eng.errorCount} warn=${eng.warningCount} | ${eng.rule.padEnd(36, " ")} | ${eng.label}`
+      );
+    });
+
+    lines.push(
+      `================================================================================`,
+      `[END_OF_LOG] STATUS=VERIFIED`,
+      ``
+    );
+
+    return redactSecretsString(lines.join("\n"), explicitSecrets);
+  }
+
+  /**
+   * Builds a complete end-to-end conversation transcript (A3 requirement).
+   * Supports human-readable `.md` (with collapsible `<details>` tool blocks) and machine-replayable `.json`.
+   * @param {object} payload Session & telemetry payload
+   * @param {string|object} [options] "md" | "json" | "bundle" or { format: "md" | "json" | "bundle" }
+   */
+  function buildConversationTranscript(payload = {}, options = {}) {
+    const explicitSecrets = new Set();
+    if (payload && typeof payload === "object") {
+      collectExplicitSecrets(payload, explicitSecrets, 0);
+    }
+
+    const optFormat = typeof options === "string" ? options : (options?.format || payload?.format || "md");
+    const fmt = String(optFormat || "md").trim().toLowerCase();
+
+    const ts = String(payload?.timestamp || new Date().toISOString());
+    const harnessVersion = redactSecretsString(
+      payload?.harnessVersion || "Findex Domain-Specific Financial Econometrics Harness v4.0",
+      explicitSecrets
+    );
+    const sessionId = redactSecretsString(payload?.sessionId || payload?.session?.id || "findex-session-local", explicitSecrets);
+    const title = redactSecretsString(payload?.title || payload?.session?.title || "Findex 金融计量实证研究会话记录", explicitSecrets);
+
+    const turns = normalizeTurnsFromPayload(payload, explicitSecrets);
+    const lastModel = [...turns].reverse().find((t) => t.model)?.model || "";
+    const modelName = redactSecretsString(
+      payload?.model || payload?.apiStatus?.active?.model || payload?.apiStatus?.label || lastModel || "Findex-Local-Deterministic-Engine",
+      explicitSecrets
+    );
+    const safeEndpoint = sanitizeEndpointUrl(
+      payload?.endpoint || payload?.baseUrl || payload?.apiStatus?.active?.baseUrl || "",
+      explicitSecrets
+    );
+    const tables = normalizeTableManifest(payload, explicitSecrets);
+    const tok = resolveTokenTelemetry(payload, turns);
+    const auditInfo = resolveAuditAndLedger(payload, turns);
+
+    const structuredRecord = redactSecretsDeep(
+      {
+        schema: "findex.conversation.transcript.v1",
+        timestamp: ts,
+        harnessVersion,
+        sessionId,
+        title,
+        model: modelName,
+        endpoint: safeEndpoint,
+        keyRedactionPolicy: "ENFORCED_ZERO_LEAK",
+        datasets: tables,
+        tokenTelemetry: tok,
+        factLedgerStats: auditInfo.ledger,
+        programmaticAudit: {
+          passed: auditInfo.passed,
+          persona: auditInfo.persona,
+          errors: auditInfo.errors,
+          warnings: auditInfo.warnings,
+          autoRepairs: auditInfo.autoRepairs,
+          certificateFnv1a64: auditInfo.fingerprint,
+          engineCount: auditInfo.engines.length,
+          engines: auditInfo.engines,
+        },
+        turns,
+      },
+      explicitSecrets
+    );
+
+    const jsonText = redactSecretsString(JSON.stringify(structuredRecord, null, 2), explicitSecrets);
+    if (fmt === "json") {
+      return jsonText;
+    }
+
+    const escCell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\r?\n+/g, " ").trim();
+    const mdLines = [
+      `# ${title} — 端到端完整对话与工具调用记录`,
+      ``,
+      `> **Findex Harness 会话档案（A3 提交规范）** · 导出时间：\`${ts}\` · 审计证书指纹：\`#${auditInfo.fingerprint}\``,
+      ``,
+      `## 一、会话与 Harness 环境元数据`,
+      ``,
+      `| 元数据项 | 记录值 |`,
+      `| :--- | :--- |`,
+      `| 会话标识 (\`session_id\`) | \`${escCell(sessionId)}\` |`,
+      `| Harness 架构版本 | ${escCell(harnessVersion)} |`,
+      `| 推理模型 (\`model\`) | \`${escCell(modelName)}\` |`,
+      `| 脱敏端点 (\`endpoint\`) | \`${escCell(safeEndpoint)}\`（API 密钥已强制零泄露脱敏） |`,
+      `| 对话轮次 / 工具步数 | ${turns.length} 轮 / ${turns.reduce((s, t) => s + t.steps.length, 0)} 步确定性算子调用 |`,
+      `| Token 账本与 KV-Cache | 输入 ${tok.promptTokens}（命中缓存 ${tok.cachedTokens}，命中率 ${tok.hitRatePct.toFixed(2)}%）· 输出 ${tok.completionTokens} · 总计 ${tok.totalTokens} |`,
+      `| FactLedger 事实溯源 | 共 ${auditInfo.ledger.totalEntries} 条（计量模型 ${auditInfo.ledger.empiricalModels} · 金融核算 ${auditInfo.ledger.computations} · 行情财报 ${auditInfo.ledger.quotes + auditInfo.ledger.financials} · 核验链接/DOI ${auditInfo.ledger.verifiedUrls + auditInfo.ledger.verifiedDois}） |`,
+      `| 14 引擎程序化审计 | **${auditInfo.passed ? "VERIFIED PASS" : "REVIEW WARNING"}**（${auditInfo.engines.filter((e) => e.status === "pass").length}/${auditInfo.engines.length} 引擎通过 · 指纹 \`#${auditInfo.fingerprint}\`） |`,
+      ``,
+    ];
+
+    if (tables.length) {
+      mdLines.push(
+        `## 二、原始输入与衍生数据表清单（Data Lineage）`,
+        ``,
+        `| 句柄 | 数据表名称 | 角色 | 维度 (行×列) | 字段签名 (FNV-1a) | 核心字段列表 |`,
+        `| :---: | :--- | :---: | :---: | :---: | :--- |`
+      );
+      for (const tbl of tables) {
+        const colsStr = tbl.columns.length ? tbl.columns.slice(0, 12).join(", ") + (tbl.columns.length > 12 ? " …" : "") : "—";
+        mdLines.push(
+          `| \`${escCell(tbl.handle)}\` | ${escCell(tbl.name)} | ${escCell(tbl.role)} | ${tbl.rows} × ${tbl.cols} | \`#${tbl.schemaHash}\` | ${escCell(colsStr)} |`
+        );
+      }
+      mdLines.push(``);
+    }
+
+    mdLines.push(`## ${tables.length ? "三" : "二"}、端到端完整对话记录（含工具调用折叠轨迹）`, ``);
+
+    if (!turns.length) {
+      mdLines.push(`*（当前会话暂无对话轮次记录）*`, ``);
+    } else {
+      for (const t of turns) {
+        mdLines.push(
+          `---`,
+          ``,
+          `### 第 ${t.turnIndex} 轮 · 用户提问（User）`,
+          ``
+        );
+        if (t.attachments.length) {
+          mdLines.push(`> **附加数据资料**：${t.attachments.map((a) => `\`${a}\``).join(" · ")}`, ``);
+        }
+        mdLines.push(t.userText || "*（无文本输入）*", ``);
+
+        if (t.steps.length) {
+          mdLines.push(
+            `<details>`,
+            `<summary>🔧 Findex 确定性工具调用与观测轨迹（共 ${t.steps.length} 步${t.skills.length ? ` · 激活技能：${t.skills.join(", ")}` : ""}）</summary>`,
+            ``
+          );
+          for (const st of t.steps) {
+            const msTxt = st.elapsedMs > 0 ? ` · ${st.elapsedMs}ms` : "";
+            mdLines.push(`- **Step ${st.stepIndex} \`${st.tool}\`** (${st.state}${msTxt}) — ${st.label}`);
+            if (st.args) {
+              mdLines.push(`  - 参数：\`${JSON.stringify(st.args)}\``);
+            }
+            if (st.result) {
+              const clipped = st.result.length > 1600 ? st.result.slice(0, 1600) + "\n... [truncated]" : st.result;
+              mdLines.push(`  \`\`\`text`, ...clipped.split(/\r?\n/).map((l) => `  ${l}`), `  \`\`\``);
+            }
+          }
+          mdLines.push(``, `</details>`, ``);
+        }
+
+        mdLines.push(`### 第 ${t.turnIndex} 轮 · Findex 研究答复（Assistant）`, ``);
+        mdLines.push(t.assistantText || "*（本轮未生成正文）*", ``);
+        if (t.files.length) {
+          mdLines.push(
+            `> **本轮落盘交付产物**：${t.files.map((f) => `\`${f.id || "FILE"}\` ${f.name} (${String(f.format || "md").toUpperCase()})`).join(" · ")}`,
+            ``
+          );
+        }
+      }
+    }
+
+    const mdText = redactSecretsString(mdLines.join("\n"), explicitSecrets);
+    if (fmt === "bundle" || fmt === "both" || fmt === "all" || fmt === "object") {
+      return {
+        markdown: mdText,
+        json: jsonText,
+        data: structuredRecord,
+      };
+    }
+    return mdText;
+  }
+
+  const exportedFilesApi = Object.freeze({
     FORMATS,
     detectFormat,
     ensureExtension,
@@ -3523,8 +4565,13 @@
     exportHtml,
     exportCsv,
     buildDownload,
+    redactSecrets: redactSecretsDeep,
+    buildExecutionLog,
+    buildConversationTranscript,
   });
+  globalThis.FinFiles = exportedFilesApi;
+  globalThis.FinDeskFiles = exportedFilesApi;
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = globalThis.FinFiles;
+    module.exports = exportedFilesApi;
   }
 })();

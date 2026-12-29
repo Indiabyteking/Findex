@@ -1,0 +1,22 @@
+{
+  "groups_estimated": 6,
+  "groups_skipped": 2,
+  "estimated_rows": 112,
+  "mod_jones_abs_mean": 0.025178636141412802,
+  "kothari_abs_mean": 0.01653740268200671,
+  "highperf_mod_abs_mean": 0.027532319655621407,
+  "highperf_kot_abs_mean": 0.00854337679801739,
+  "skipped_detail": [
+    [
+      "M",
+      2023.0,
+      6
+    ],
+    [
+      "M",
+      2024.0,
+      6
+    ]
+  ],
+  "attempted_groups": 8
+}

@@ -1,0 +1,8 @@
+{
+  "contam_scm_att": -14.644794818,
+  "clean_scm_att": -18.338871056,
+  "clean_pre_rmspe": 0.19102421771559674,
+  "clean_mspe_ratio": 9460.000145573786,
+  "filtered_placebo_p": 0.07692307692307693,
+  "n_filtered_placebo": 12
+}

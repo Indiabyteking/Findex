@@ -1,8 +1,8 @@
 # Findex v5.1 Financial Econometrics PhD-Rigor Exam Bank (30 Questions, Strictly In-Syllabus)
 
-> **Source Courseware**: 中南财经政法大学 金融工程系 · 许泳昊教授 (Prof. Xu Yonghao) 《Financial Econometrics / 金融计量学》 (`c:\WORK\Findex\课件`, Chapters 1–14 + `Chap14-时间序列模型3-动态课件.zip` 32 interactive HTML modules)  
+> **Source Courseware**: 中南财经政法大学 金融工程系 · 许泳昊教授 (Prof. Xu Yonghao) 《Financial Econometrics / 金融计量学》 (`./课件`, Chapters 1–14 + `Chap14-时间序列模型3-动态课件.zip` 32 interactive HTML modules)  
 > **Design Standard**:
-> 1. **100% Strictly In-Syllabus**: Every concept, estimator, formula, diagnostic test, and cited paper traces explicitly to exact chapter & slide/page numbers in `c:\WORK\Findex\课件` (ZERO out-of-syllabus topics).
+> 1. **100% Strictly In-Syllabus**: Every concept, estimator, formula, diagnostic test, and cited paper traces explicitly to exact chapter & slide/page numbers in `./课件` (ZERO out-of-syllabus topics).
 > 2. **Graduate / PhD Qualifying Exam & Top-Journal (*JF* / *JFE* / *RFS* / 《经济研究》 / 《金融研究》) Referee Rigor**: Zero superficial textbook recall. Every question embeds non-trivial identification traps, algebraic counterexamples, finite-sample vs asymptotic divergences, or empirical datasets where naive estimation fails.
 > 3. **Exact 15 / 15 Structural Balance**: **15 Theory / Identification / Analytical Derivation** questions (`Q01, Q02, Q04, Q07, Q09, Q11, Q13, Q15, Q18, Q19, Q21, Q24, Q25, Q27, Q29`) + **15 Hands-On Empirical / Estimation** questions with **22 deterministic seeded CSV datasets** (`Q03, Q05, Q06, Q08, Q10, Q12, Q14, Q16, Q17, Q20, Q22, Q23, Q26, Q28, Q30`).
 > 4. **100% Machine-Verified Ground Truths**: Every analytical formula and every finite-sample CSV statistic is independently verified via Python (`numpy 2.3.5` / `scipy 1.18.1` / `statsmodels 0.15.0`) and reproducible in `studio/eval/run-fe-exam-30.mjs --offline-smoke`.

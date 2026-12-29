@@ -1269,7 +1269,49 @@
     return kept;
   }
 
-  function fitLinearCore(Y, Xcols, names, { feGroups = [], seType = "hc1", clusterGroups = null, clusterGroups2 = null, protectedCount = 1, maxLags = null, returnVcov = false, weights = null, dropSingletons = false } = {}) {
+  function isFeNestedInCluster(feGrp, clGrp) {
+    if (!feGrp || !clGrp || feGrp.length !== clGrp.length) return false;
+    const map = new Map();
+    for (let i = 0; i < feGrp.length; i++) {
+      const fk = feGrp[i], ck = clGrp[i];
+      const prev = map.get(fk);
+      if (prev === undefined) map.set(fk, ck);
+      else if (prev !== ck) return false;
+    }
+    return true;
+  }
+
+  function computeClusterNestedAbsorbedDF(feSub, clGroupsList) {
+    if (!feSub.length || !clGroupsList.length) {
+      return feSub.reduce((sum, grp, idx) => sum + (idx === 0 ? new Set(grp).size : Math.max(0, new Set(grp).size - 1)), 0);
+    }
+    let nonNestedIdx = 0;
+    let total = 0;
+    for (let g = 0; g < feSub.length; g++) {
+      const grp = feSub[g];
+      const nested = clGroupsList.some((cg) => cg && isFeNestedInCluster(grp, cg));
+      if (nested) continue;
+      const uniq = new Set(grp).size;
+      total += nonNestedIdx === 0 ? uniq : Math.max(0, uniq - 1);
+      nonNestedIdx++;
+    }
+    return total;
+  }
+
+  function countSingletonObs(feSub) {
+    if (!feSub.length) return 0;
+    const n = feSub[0].length;
+    const singleSet = new Set();
+    for (let g = 0; g < feSub.length; g++) {
+      const grp = feSub[g];
+      const cnt = new Map();
+      for (let i = 0; i < n; i++) cnt.set(grp[i], (cnt.get(grp[i]) || 0) + 1);
+      for (let i = 0; i < n; i++) if ((cnt.get(grp[i]) || 0) <= 1) singleSet.add(i);
+    }
+    return singleSet.size;
+  }
+
+  function fitLinearCore(Y, Xcols, names, { feGroups = [], seType = "hc1", clusterGroups = null, clusterGroups2 = null, protectedCount = 1, maxLags = null, returnVcov = false, weights = null, dropSingletons = false, nestedClusterDof = true } = {}) {
     const origN = Y.length;
     let activeIdx = Array.from({ length: origN }, (_, i) => i);
     let zeroWeightDropped = 0;
@@ -1537,9 +1579,12 @@
         if (m1.count >= 2 && m2.count >= 2) {
           const interGroups = Array.from({ length: n }, (_, i) => String(c1Sub[i]) + "\x1f" + String(c2Sub[i]));
           const m12 = buildClusterMeat(interGroups);
-          const c1Adj = (m1.count / (m1.count - 1)) * ((n - 1) / dfEff);
-          const c2Adj = (m2.count / (m2.count - 1)) * ((n - 1) / dfEff);
-          const c12Adj = m12.count === n ? n / dfEff : (m12.count / Math.max(1, m12.count - 1)) * ((n - 1) / dfEff);
+          const dfCl1 = nestedClusterDof && useFE ? Math.max(2, n - kEff - computeClusterNestedAbsorbedDF(feSub, [c1Sub, c2Sub])) : dfEff;
+          const dfCl2 = dfCl1;
+          const dfCl12 = nestedClusterDof && useFE ? Math.max(2, n - kEff - computeClusterNestedAbsorbedDF(feSub, [interGroups])) : dfEff;
+          const c1Adj = (m1.count / (m1.count - 1)) * ((n - 1) / dfCl1);
+          const c2Adj = (m2.count / (m2.count - 1)) * ((n - 1) / dfCl2);
+          const c12Adj = m12.count === n ? n / dfEff : (m12.count / Math.max(1, m12.count - 1)) * ((n - 1) / dfCl12);
           const V1 = computeSandwichMatrix(m1.meat, c1Adj);
           const V2 = computeSandwichMatrix(m2.meat, c2Adj);
           const V12 = computeSandwichMatrix(m12.meat, c12Adj);
@@ -1577,7 +1622,8 @@
       const m1 = buildClusterMeat(c1Sub);
       nClusters = m1.count;
       if (nClusters >= 2) {
-        const scaleAdj = (nClusters / (nClusters - 1)) * ((n - 1) / dfEff);
+        const dfCluster = nestedClusterDof && useFE ? Math.max(2, n - kEff - computeClusterNestedAbsorbedDF(feSub, [c1Sub])) : dfEff;
+        const scaleAdj = (nClusters / (nClusters - 1)) * ((n - 1) / dfCluster);
         effDf = nClusters - 1;
         fillSandwich(m1.meat, scaleAdj);
       } else {
@@ -1725,6 +1771,7 @@
       ...(psdAdjusted ? { psdAdjusted } : {}),
       ...(seFallbackWarning ? { seFallbackWarning } : {}),
       ...(singletonsDropped ? { singletonsDropped } : {}),
+      ...(useFE && !dropSingletons ? (() => { const sc = countSingletonObs(feSub); return sc > 0 ? { singletonWarningCount: sc, singletonNote: `检测到 ${sc} 条单观测固定效应样本（singleton groups），传入 dropSingletons: true 可严格对齐 Stata reghdfe 样本剔除规则。` } : {}; })() : {}),
       ...(zeroWeightDropped ? { zeroWeightDropped } : {}),
       ...(weights ? { weighted: true } : {}),
       useFE,
@@ -2755,7 +2802,22 @@
       const aux = fitLinearCore(yArch, xArch, xArch.map((_, i) => "lag" + (i + 1)), { seType: "classical", protectedCount: 0 });
       const lmStat = tEff * aux.r2;
       const lmP = chiSquareTail(lmStat, pArch);
-      archLm = { lags: pArch, nEff: tEff, r2: aux.r2, stat: lmStat, p: lmP, volatilityClustering: lmP < 0.05 };
+      const lmStatTR2 = n * aux.r2;
+      const pValueTR2 = chiSquareTail(lmStatTR2, pArch);
+      archLm = {
+        lags: pArch,
+        nTotal: n,
+        nEffective: tEff,
+        nEff: tEff,
+        r2: aux.r2,
+        lmStatTR2,
+        pValueTR2,
+        lmStat,
+        stat: lmStat,
+        p: lmP,
+        volatilityClustering: lmP < 0.05,
+        volatilityClusteringTR2: pValueTR2 < 0.05,
+      };
     } catch {}
 
     // 4. Asset-pricing factor alpha & Information Ratio
@@ -3300,6 +3362,63 @@
     }
     const cohorts = Object.fromEntries([...cohortCounts.entries()].sort((a, b) => a[0] - b[0]));
 
+    // Rambachan & Roth (2023 REStud) HonestDiD Relative-Magnitudes Sensitivity Bounds (Delta^RM(Mbar))
+    let honestDidBounds = null;
+    const postChecked = periods.filter(p => p.relTime >= 0 && !p.reference && !p.omitted && Number.isFinite(p.coef) && Number.isFinite(p.se));
+    if (preChecked.length >= 1 && postChecked.length >= 1) {
+      const preSorted = [...preChecked, { relTime: refK, coef: 0 }].sort((a, b) => a.relTime - b.relTime);
+      let maxPreDelta = 0;
+      for (let i = 1; i < preSorted.length; i++) {
+        const stepGap = Math.max(1, preSorted[i].relTime - preSorted[i - 1].relTime);
+        maxPreDelta = Math.max(maxPreDelta, Math.abs(preSorted[i].coef - preSorted[i - 1].coef) / stepGap);
+      }
+      const targetPost = postChecked.find(p => p.relTime === 0) || postChecked[0];
+      const horizonSteps = Math.max(1, targetPost.relTime - refK);
+      const unitDrift = maxPreDelta * horizonSteps;
+      const z95Crit = 1.959963984540054;
+      const marginStat = z95Crit * targetPost.se;
+      const mGrid = [0, 0.5, 1.0, 1.5, 2.0].map((mBar) => {
+        const bias = mBar * unitDrift;
+        const lo = targetPost.coef - bias - marginStat;
+        const hi = targetPost.coef + bias + marginStat;
+        return {
+          mBar,
+          maxAllowedBias: Number(bias.toFixed(5)),
+          ci95: [Number(lo.toFixed(5)), Number(hi.toFixed(5))],
+          excludesZero: (lo > 0 && hi > 0) || (lo < 0 && hi < 0),
+        };
+      });
+      const absEff = Math.abs(targetPost.coef);
+      const breakdownM = absEff <= marginStat
+        ? 0
+        : (unitDrift > 1e-12 ? Number(((absEff - marginStat) / unitDrift).toFixed(3)) : null);
+      honestDidBounds = {
+        method: "Rambachan & Roth (2023) Relative Magnitudes Delta^RM(M_bar)",
+        targetPeriod: targetPost.label,
+        targetRelTime: targetPost.relTime,
+        maxPreSlopeDelta: Number(maxPreDelta.toFixed(5)),
+        breakdownM,
+        bounds: mGrid,
+      };
+    }
+
+    const preViolated = sig5 > 0 || (jointPreTest && !jointPreTest.jointPassAt5Pct);
+    const identificationAdvisory = {
+      status: preViolated ? "warning" : (cohortCounts.size > 1 ? "caution" : "ok"),
+      preTrendPass: !preViolated,
+      isStaggered: cohortCounts.size > 1,
+      recommendations: [
+        ...(preViolated ? [
+          "事前平行趋势检验出现显著偏离（单期 p<0.05 或联合 Wald F 拒绝），不宜直接采信传统 DID 因果结论。",
+          "建议分支 ①：报告 honestDidBounds 敏感性边界与击穿阈值 breakdownM（Rambachan & Roth, 2023）；",
+          "建议分支 ②：先执行倾向得分匹配或熵平衡（PSM-DID / Entropy Balancing）重构可比对照组，或在回归中纳入个体特定线性时间趋势 / 基准特征×年份固定效应。",
+        ] : ["事前各期与联合平行趋势检验未见显著违背，满足动态事件研究基本前提。"]),
+        ...(cohortCounts.size > 1 ? [
+          `当前面板包含 ${cohortCounts.size} 个交错政策批次，务必同步调用 robustness(kind:'bacon') 与 robustness(kind:'csdid' | 'sunab') 排查异质性处理效应负权重偏误。`,
+        ] : []),
+      ],
+    };
+
     return {
       n: core.n,
       entities: treatedSet.size + neverSet.size,
@@ -3328,6 +3447,8 @@
             ? "处理前各期系数在 5% 水平上均不显著，未见明显违背平行趋势的直接证据（仍需结合联合检验与经济学背景判断）。"
             : `有 ${sig5}/${preChecked.length} 个处理前期系数在 5% 水平上显著，存在事前趋势差异风险，需谨慎解释因果效应。`,
       },
+      ...(honestDidBounds ? { honestDidBounds } : {}),
+      identificationAdvisory,
       ...(cohortCounts.size > 1 ? { staggeredCaveat: `检测到 ${cohortCounts.size} 个不同政策进入批次（交错 DID）。传统 TWFE 事件研究可能受异质性处理效应权重污染，建议辅以 Sun-Abraham / Callaway-Sant'Anna 等异质性稳健估计器交叉核验。` } : {}),
     };
   }
@@ -6215,14 +6336,17 @@
     }
     const lbStat = T * (T + 2) * qSum;
     const lbP = chiSquareTail(lbStat, mLb);
-    let archP = 1, archStat = 0;
+    let archP = 1, archStat = 0, archStatTR2 = 0, archPTR2 = 1, archR2 = 0;
     try {
       const pA = 4, tEff = T - pA;
       const yA = zSq.slice(pA);
       const xA = Array.from({ length: pA }, (_, lag) => Array.from({ length: tEff }, (_, i) => zSq[pA + i - (lag + 1)]));
       const aux = fitLinearCore(yA, xA, ["l1", "l2", "l3", "l4"], { seType: "classical", protectedCount: 0 });
+      archR2 = aux.r2;
       archStat = tEff * aux.r2;
       archP = chiSquareTail(archStat, pA);
+      archStatTR2 = T * aux.r2;
+      archPTR2 = chiSquareTail(archStatTR2, pA);
     } catch {}
 
     const logLik = -(opt.fval + T * Math.log(scaleS));
@@ -6267,7 +6391,17 @@
       bic: Number(bic.toFixed(4)),
       stdResidDiagnostics: {
         ljungBoxSq: { lags: mLb, stat: Number(lbStat.toFixed(4)), p: Number(lbP.toFixed(5)) },
-        archLm: { lags: 4, stat: Number(archStat.toFixed(4)), p: Number(archP.toFixed(5)) },
+        archLm: {
+          lags: 4,
+          nTotal: T,
+          nEffective: Math.max(0, T - 4),
+          r2: Number(archR2.toFixed(6)),
+          lmStatTR2: Number(archStatTR2.toFixed(4)),
+          pValueTR2: Number(archPTR2.toFixed(5)),
+          lmStat: Number(archStat.toFixed(4)),
+          stat: Number(archStat.toFixed(4)),
+          p: Number(archP.toFixed(5)),
+        },
         clusteringAbsorbed: lbP >= 0.05 && archP >= 0.05,
       },
       forecastVolAnnPct,
@@ -6506,6 +6640,196 @@
     };
   }
 
+  // Multivariate Johansen (1988, 1991 Econometrica) ML Cointegration Rank Test (Trace & Max-Eigenvalue) + VECM Cointegrating Vector
+  function johansenCointegration(dataset, {
+    vars = [],
+    y = "",
+    x = [],
+    timeCol = "",
+    lags = 2,
+    detTrend = "constant",
+  } = {}) {
+    const rawVars = Array.isArray(vars) && vars.length >= 2
+      ? vars
+      : [y, ...(Array.isArray(x) ? x : x ? [x] : [])];
+    const vCols = [...new Set(rawVars.map((s) => String(s || "").trim()).filter(Boolean))];
+    const K = vCols.length;
+    if (K < 2 || K > 6) fail("Johansen 多变量协整检验需要 2 至 6 个内生时间序列字段（vars）。");
+    if (vCols.some((c) => !dataset?.columns?.includes(c))) fail("Johansen 协整检验引用的字段不存在。");
+
+    let rows = dataset.rows;
+    const tCol = timeCol && dataset.columns.includes(timeCol) ? timeCol : "";
+    if (tCol) rows = rows.slice().sort((a, b) => compareTimeKey(a[tCol], b[tCol]));
+    const { mat } = extractCompleteRows({ ...dataset, rows }, vCols, [], 0);
+    const T = mat.length;
+    const pVec = Math.max(1, Math.min(6, Math.trunc(Number(lags) || 2)));
+    const tEff = T - pVec;
+    if (tEff < K * pVec + 12) fail(`Johansen 协整检验有效样本不足（当前 T_eff=${tEff}，建议至少 ${K * pVec + 12} 期）。`);
+
+    const detMode = String(detTrend || "constant").toLowerCase();
+    const withTrend = detMode === "trend" || detMode === "ct";
+    const withConst = detMode !== "none";
+
+    // Build dY_t (t = pVec .. T-1), Y_{t-1}, and short-run regressors Z_t = [1, (t), dY_{t-1}, ..., dY_{t-(pVec-1)}]
+    const dYall = Array.from({ length: T - 1 }, (_, t) =>
+      Array.from({ length: K }, (_, k) => mat[t + 1][k] - mat[t][k])
+    );
+    const Y0 = Array.from({ length: tEff }, (_, i) => dYall[pVec - 1 + i]); // tEff x K
+    const Y1 = Array.from({ length: tEff }, (_, i) => mat[pVec - 1 + i].slice()); // Y_{t-1}, tEff x K
+
+    const zCols = [];
+    if (withConst) zCols.push(Array(tEff).fill(1));
+    if (withTrend) zCols.push(Array.from({ length: tEff }, (_, i) => i + 1));
+    for (let l = 1; l < pVec; l++) {
+      for (let k = 0; k < K; k++) {
+        zCols.push(Array.from({ length: tEff }, (_, i) => dYall[pVec - 1 + i - l][k]));
+      }
+    }
+
+    // FWL concentrate out short-run dynamics Z_t from Y0 and Y1 -> R0, R1 (tEff x K)
+    const residualizeMat = (M) => {
+      if (!zCols.length) return M.map((r) => r.slice());
+      const qZ = zCols.length;
+      const ZtZ = Array.from({ length: qZ }, () => Array(qZ).fill(0));
+      for (let i = 0; i < tEff; i++) {
+        for (let a = 0; a < qZ; a++) {
+          const za = zCols[a][i];
+          for (let b = a; b < qZ; b++) ZtZ[a][b] += za * zCols[b][i];
+        }
+      }
+      for (let a = 0; a < qZ; a++) for (let b = 0; b < a; b++) ZtZ[a][b] = ZtZ[b][a];
+      const invZtZ = invert(ZtZ);
+      const R = Array.from({ length: tEff }, () => Array(K).fill(0));
+      for (let k = 0; k < K; k++) {
+        const Zty = Array(qZ).fill(0);
+        for (let i = 0; i < tEff; i++) {
+          const yik = M[i][k];
+          for (let a = 0; a < qZ; a++) Zty[a] += zCols[a][i] * yik;
+        }
+        const gamma = invZtZ.map((row) => dot(row, Zty));
+        for (let i = 0; i < tEff; i++) {
+          let fit = 0;
+          for (let a = 0; a < qZ; a++) fit += zCols[a][i] * gamma[a];
+          R[i][k] = M[i][k] - fit;
+        }
+      }
+      return R;
+    };
+
+    const R0 = residualizeMat(Y0);
+    const R1 = residualizeMat(Y1);
+    const crossCov = (A, B) => {
+      const S = Array.from({ length: K }, () => Array(K).fill(0));
+      for (let i = 0; i < tEff; i++) {
+        for (let a = 0; a < K; a++) {
+          const av = A[i][a];
+          for (let b = 0; b < K; b++) S[a][b] += av * B[i][b];
+        }
+      }
+      for (let a = 0; a < K; a++) for (let b = 0; b < K; b++) S[a][b] /= tEff;
+      return S;
+    };
+
+    const S00 = crossCov(R0, R0);
+    const S11 = crossCov(R1, R1);
+    const S01 = crossCov(R0, R1);
+    const S10 = crossCov(R1, R0);
+
+    // Solve generalized eigenproblem |lambda * S11 - S10 * S00^{-1} * S01| = 0 via symmetric Cholesky transform
+    const invS00 = invert(S00);
+    const Mmid = matMul(matMul(S10, invS00), S01);
+    const L11 = choleskyLower(S11);
+    const invL11 = invert(L11);
+    const invL11T = Array.from({ length: K }, (_, i) => Array.from({ length: K }, (_, j) => invL11[j][i]));
+    const AsymRaw = matMul(matMul(invL11, Mmid), invL11T);
+    const Asym = Array.from({ length: K }, (_, i) =>
+      Array.from({ length: K }, (_, j) => 0.5 * (AsymRaw[i][j] + AsymRaw[j][i]))
+    );
+    const eig = jacobiEigenSymmetric(Asym, 1e-13, 200);
+    const order = Array.from({ length: K }, (_, i) => i).sort((a, b) => eig.values[b] - eig.values[a]);
+    const lambdas = order.map((idx) => Math.max(0, Math.min(0.999999, eig.values[idx])));
+
+    // Recover raw cointegrating eigenvectors V = (L11')^{-1} * U
+    const rawVecs = order.map((colIdx) => {
+      const u = Array.from({ length: K }, (_, r) => eig.vectors[r][colIdx]);
+      const v = invL11T.map((row) => dot(row, u));
+      const scale0 = Math.abs(v[0]) > 1e-12 ? v[0] : 1;
+      return v.map((val) => val / scale0);
+    });
+
+    // Osterwald-Lenum (1992) / MacKinnon-Haug-Michelis (1999) Case 3 (unrestricted constant) & Case 4 (trend) 5% / 1% critical values indexed by m = K - r (1..6)
+    const TRACE_CV5_C = { 1: 3.84, 2: 15.49, 3: 29.80, 4: 47.86, 5: 69.82, 6: 95.75 };
+    const TRACE_CV1_C = { 1: 6.63, 2: 19.94, 3: 35.46, 4: 54.68, 5: 77.82, 6: 104.96 };
+    const MAX_CV5_C   = { 1: 3.84, 2: 14.26, 3: 21.13, 4: 27.58, 5: 33.88, 6: 40.08 };
+    const MAX_CV1_C   = { 1: 6.63, 2: 18.52, 3: 25.86, 4: 32.72, 5: 39.37, 6: 45.87 };
+    const TRACE_CV5_T = { 1: 3.84, 2: 18.40, 3: 35.01, 4: 55.25, 5: 79.34, 6: 107.35 };
+    const TRACE_CV1_T = { 1: 6.63, 2: 23.15, 3: 41.08, 4: 62.52, 5: 87.77, 6: 116.98 };
+    const MAX_CV5_T   = { 1: 3.84, 2: 17.15, 3: 24.25, 4: 30.82, 5: 37.16, 6: 43.42 };
+    const MAX_CV1_T   = { 1: 6.63, 2: 21.75, 3: 29.26, 4: 36.19, 5: 42.86, 6: 49.41 };
+
+    const traceStats = [];
+    const maxEigenStats = [];
+    let rankTrace5Pct = 0;
+    let sequentialBroken = false;
+    for (let r = 0; r < K; r++) {
+      const mDim = K - r;
+      let trSum = 0;
+      for (let j = r; j < K; j++) trSum += -tEff * Math.log(Math.max(1e-12, 1 - lambdas[j]));
+      const mxVal = -tEff * Math.log(Math.max(1e-12, 1 - lambdas[r]));
+      const trCv5 = withTrend ? TRACE_CV5_T[mDim] : TRACE_CV5_C[mDim];
+      const trCv1 = withTrend ? TRACE_CV1_T[mDim] : TRACE_CV1_C[mDim];
+      const mxCv5 = withTrend ? MAX_CV5_T[mDim] : MAX_CV5_C[mDim];
+      const mxCv1 = withTrend ? MAX_CV1_T[mDim] : MAX_CV1_C[mDim];
+      const rejTr5 = trSum > trCv5;
+      if (!sequentialBroken && rejTr5) rankTrace5Pct = r + 1;
+      else sequentialBroken = true;
+      traceStats.push({
+        nullRankAtMost: r,
+        eigenvalue: Number(lambdas[r].toFixed(6)),
+        traceStat: Number(trSum.toFixed(4)),
+        crit5Pct: trCv5,
+        crit1Pct: trCv1,
+        rejectAt5Pct: rejTr5,
+        rejectAt1Pct: trSum > trCv1,
+      });
+      maxEigenStats.push({
+        nullRank: r,
+        altRank: r + 1,
+        eigenvalue: Number(lambdas[r].toFixed(6)),
+        maxEigenStat: Number(mxVal.toFixed(4)),
+        crit5Pct: mxCv5,
+        crit1Pct: mxCv1,
+        rejectAt5Pct: mxVal > mxCv5,
+        rejectAt1Pct: mxVal > mxCv1,
+      });
+    }
+
+    // Loading / adjustment speed vector alpha_1 = S01 * beta_1 / (beta_1' * S11 * beta_1)
+    const beta1 = rawVecs[0];
+    const s11b = S11.map((row) => dot(row, beta1));
+    const denomB = Math.max(1e-15, dot(beta1, s11b));
+    const alpha1 = S01.map((row) => Number((dot(row, beta1) / denomB).toFixed(6)));
+    const cointegratingVector = Object.fromEntries(vCols.map((c, idx) => [c, Number(beta1[idx].toFixed(6))]));
+    const adjustmentLoading = Object.fromEntries(vCols.map((c, idx) => [c, alpha1[idx]]));
+
+    return {
+      method: "Johansen (1988, 1991) ML Multivariate Cointegration Test",
+      vars: vCols,
+      n: T,
+      nEffective: tEff,
+      lags: pVec,
+      detTrend: withTrend ? "trend" : (withConst ? "constant" : "none"),
+      eigenvalues: lambdas.map((v) => Number(v.toFixed(6))),
+      cointegrationRank: rankTrace5Pct,
+      cointegratedAt5Pct: rankTrace5Pct >= 1 && rankTrace5Pct < K,
+      fullRankStationary: rankTrace5Pct === K,
+      traceStats,
+      maxEigenStats,
+      cointegratingVector,
+      adjustmentLoading,
+    };
+  }
+
   // 3.11 Regression Discontinuity Design (Sharp & Fuzzy RDD, IK/CCT Plug-in Bandwidth, Multi-BW Sensitivity, McCrary Density Test)
   function rddEstimate(dataset, {
     y,
@@ -6640,8 +6964,8 @@
     const autoBandwidth = selectOptimalBandwidth();
     const hMain = bandwidth != null && Number(bandwidth) > 0 ? Number(bandwidth) : autoBandwidth;
 
-    // Local polynomial WLS estimator at given bandwidth h
-    const runAtBandwidth = (h) => {
+    // Local polynomial WLS estimator at given bandwidth h and polynomial order pUse (supports p=1 conventional & q=p+1 rdrobust bias-corrected robust!)
+    const runAtBandwidth = (h, pUse = pOrder) => {
       const subIdx = [];
       const wVec = [];
       let nL = 0, nR = 0;
@@ -6655,7 +6979,7 @@
         if (Rall[i] < 0) nL++;
         else nR++;
       }
-      if (nL < pOrder + 2 || nR < pOrder + 2) return null;
+      if (nL < pUse + 2 || nR < pUse + 2) return null;
 
       const ySub = subIdx.map((i) => Yall[i]);
       const zSub = subIdx.map((i) => (Rall[i] >= 0 ? 1 : 0));
@@ -6663,7 +6987,7 @@
       const gSub = Gcall ? subIdx.map((i) => Gcall[i]) : null;
       const xCols = [zSub];
       const xNames = ["treat_jump"];
-      for (let k = 1; k <= pOrder; k++) {
+      for (let k = 1; k <= pUse; k++) {
         xCols.push(subIdx.map((_, j) => (zSub[j] === 0 ? Math.pow(rSub[j], k) : 0)));
         xNames.push(`r_left_${k}`);
         xCols.push(subIdx.map((_, j) => (zSub[j] === 1 ? Math.pow(rSub[j], k) : 0)));
@@ -6835,6 +7159,36 @@
     };
     const manipulationTest = runManipulationTest();
 
+    // Cattaneo, Calonico & Titiunik (2014 Econometrica / 2020 rdrobust) Bias-Corrected Robust Inference:
+    // At rho = h/b = 1, the order-p estimator minus order-(p+1) asymptotic curvature bias and its
+    // bias-estimation-adjusted robust SE equal the order-(p+1) local polynomial jump & robust SE at h!
+    const rbcFit = runAtBandwidth(hMain, pOrder + 1) || runAtBandwidth(Math.min(maxSideH * 0.98, hMain * 1.35), pOrder + 1);
+    const rdrobust = rbcFit ? {
+      method: `CCT (2014) / Cattaneo-Idrobo-Titiunik (2020) rdrobust Bias-Corrected Robust (p=${pOrder}, q=${pOrder + 1})`,
+      biasCorrectedTau: rbcFit.tau,
+      estimatedBias: mainRes.tau - rbcFit.tau,
+      robustSe: rbcFit.se,
+      robustT: rbcFit.t,
+      robustP: rbcFit.p,
+      robustStars: rbcFit.stars,
+      robustCi95: rbcFit.ci95,
+    } : null;
+
+    const manipFail = !manipulationTest.passesNoManipulation;
+    const weakFuzzy = isFuzzy && (mainRes.firstStageF || 0) < 10;
+    const identificationAdvisory = {
+      status: manipFail || weakFuzzy ? "warning" : "ok",
+      passesNoManipulation: !manipFail,
+      ...(isFuzzy ? { firstStageStrong: !weakFuzzy } : {}),
+      recommendations: [
+        ...(manipFail ? [
+          `McCrary (2008) 断点密度连续性检验 p=${manipulationTest.pValue.toFixed(4)} < 0.05，提示断点附近存在精准操纵（bunching）风险，建议补做 Donut-Hole RDD（剔除断点极窄邻域样本）与协变量在断点处的平滑性安慰剂检验。`,
+        ] : ["McCrary 断点密度检验通过（p >= 0.05），未见驱动变量在阈值处人为聚拢的操纵迹象。"]),
+        ...(weakFuzzy ? ["Fuzzy RDD 第一阶段跳跃 F < 10，存在局部弱工具变量偏误，请参考 Anderson-Rubin 弱识别稳健推断。"] : []),
+        ...(rdrobust ? [`顶刊规范建议同时汇报常规局部线性点估计（tau=${mainRes.tau.toFixed(4)}）与 rdrobust 偏差修正稳健置信区间 [${rdrobust.robustCi95[0].toFixed(4)}, ${rdrobust.robustCi95[1].toFixed(4)}]（robust p=${rdrobust.robustP.toFixed(4)}）。`] : []),
+      ],
+    };
+
     return {
       design: isFuzzy ? "fuzzy" : "sharp",
       y: yCol,
@@ -6859,6 +7213,15 @@
       p: mainRes.p,
       stars: mainRes.stars,
       ci95: mainRes.ci95,
+      ...(rdrobust ? {
+        biasCorrectedTau: rdrobust.biasCorrectedTau,
+        robustSe: rdrobust.robustSe,
+        robustT: rdrobust.robustT,
+        robustP: rdrobust.robustP,
+        robustStars: rdrobust.robustStars,
+        robustCi95: rdrobust.robustCi95,
+        rdrobust,
+      } : {}),
       ...(isFuzzy
         ? {
             firstStageJump: mainRes.firstStageJump,
@@ -6872,6 +7235,7 @@
       bandwidthSensitivity,
       manipulationTest,
       manipulationP: manipulationTest.pValue,
+      identificationAdvisory,
     };
   }
 
@@ -11266,8 +11630,11 @@
     if (dsOrRows && Array.isArray(dsOrRows.rows)) {
       const cols = Array.isArray(dsOrRows.columns) && dsOrRows.columns.length
         ? dsOrRows.columns
-        : (dsOrRows.rows[0] ? Object.keys(dsOrRows.rows[0]) : []);
-      return { columns: cols, rows: dsOrRows.rows };
+        : (dsOrRows.rows[0] && !Array.isArray(dsOrRows.rows[0]) ? Object.keys(dsOrRows.rows[0]) : []);
+      const rows = dsOrRows.rows.length && Array.isArray(dsOrRows.rows[0]) && cols.length
+        ? dsOrRows.rows.map((arr) => Object.fromEntries(cols.map((c, idx) => [c, arr[idx]])))
+        : dsOrRows.rows;
+      return { columns: cols, rows };
     }
     if (Array.isArray(dsOrRows)) {
       const colSet = new Set();
@@ -14417,11 +14784,13 @@
     };
   }
 
-  // Chap 14: Unified Asymmetric & Risk-Return GARCH Family (GARCH / GJR-GARCH / T-ARCH / EGARCH / GARCH-M / IGARCH) + News Impact Curve + VaR Backtest
+  // Chap 14: Unified Asymmetric & Risk-Return GARCH Family (GARCH / GJR-GARCH / T-ARCH / EGARCH / GARCH-M / IGARCH)
+  // Supports Normal & Fat-Tailed Student-t Innovations + Bollerslev-Wooldridge (1992) QML Sandwich Robust SEs + NIC + VaR Backtest
   function garchFamily(seriesOrDs, {
     y = "",
     timeCol = "",
     variant = "gjr",
+    dist = "normal",
     riskTerm = "sd",
     periodsPerYear = 252,
     forecastHorizon = 10,
@@ -14429,6 +14798,20 @@
     const series = extractNumericSeries(seriesOrDs, { y, timeCol });
     const T = series.length;
     if (T < 40) fail(`garchFamily 需要至少 40 期观测（当前 T=${T}）。`);
+
+    const distRaw = String(dist || "normal").toLowerCase().trim();
+    const useStudentT = ["t", "student", "student_t", "student-t", "std"].includes(distRaw);
+
+    const invertStudentUpperQuantile = (alpha, nu) => {
+      // Solve P(T_nu > q) = alpha => two-sided studentTail(q, nu) = 2 * alpha
+      let lo = 0, hi = 40;
+      for (let it = 0; it < 64; it++) {
+        const mid = 0.5 * (lo + hi);
+        if (0.5 * studentTail(mid, nu) > alpha) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    };
 
     const vRaw = String(variant || "gjr").toLowerCase().replace(/[-\s]/g, "_");
     const mode = vRaw === "tarch" || vRaw === "gjr_garch" || vRaw === "gjr" ? "gjr"
@@ -14453,7 +14836,22 @@
       const xA = Array.from({ length: qLag }, (_, l) => r2.slice(qLag - 1 - l, m - 1 - l));
       const f = fitLinearCore(yA, xA, Array.from({ length: qLag }, (_, l) => `L${l + 1}`), { seType: "classical", protectedCount: 0 });
       const stat = yA.length * f.r2;
-      return { stat, df: qLag, p: chiSquareTail(stat, qLag), rejectNoArch5Pct: chiSquareTail(stat, qLag) < 0.05 };
+      const pEff = chiSquareTail(stat, qLag);
+      const lmStatTR2 = m * f.r2;
+      const pValueTR2 = chiSquareTail(lmStatTR2, qLag);
+      return {
+        lags: qLag,
+        df: qLag,
+        nTotal: m,
+        nEffective: yA.length,
+        r2: f.r2,
+        lmStatTR2,
+        pValueTR2,
+        lmStat: stat,
+        stat,
+        p: pEff,
+        rejectNoArch5Pct: pEff < 0.05,
+      };
     };
     const preArchLm = archLmTest(epsRaw, 4);
 
@@ -14679,19 +15077,200 @@
       volForecast.push({ horizon: h, variance: fh, sigma: Math.sqrt(Math.max(0, fh)), annualizedVolPct: Number((Math.sqrt(Math.max(0, fh) * periodsPerYear) * 100).toFixed(3)) });
     }
 
+    // Optional Fat-Tailed Standardized Student-t (unit-variance) DoF nu estimation & Bollerslev-Wooldridge (1992) QML Sandwich SEs
+    let studentDf = null;
+    let studentLogLik = null;
+    if (useStudentT) {
+      // Maximize unit-variance Student-t profile log-likelihood over nu in (2.15, 120] given conditional variance path
+      const evalStudentNll = (uNu) => {
+        const nu = 2.15 + Math.exp(Math.max(-6, Math.min(4.8, uNu)));
+        const cTerm = -logGamma(0.5 * (nu + 1)) + logGamma(0.5 * nu) + 0.5 * Math.log(Math.PI * (nu - 2));
+        let sum = 0;
+        for (let t = 0; t < T; t++) {
+          const hOrig = Math.max(1e-18, hScaled[t] * varRaw);
+          const z2 = stdRes[t] * stdRes[t];
+          sum += cTerm + 0.5 * Math.log(hOrig) + 0.5 * (nu + 1) * Math.log(1 + z2 / (nu - 2));
+        }
+        return { nll: sum, nu };
+      };
+      let bestNu = { f: 1e18, x: [Math.log(6)] };
+      for (const s0 of [Math.log(3.5), Math.log(6.0), Math.log(12.0)]) {
+        const rNu = nelderMeadMin((u) => evalStudentNll(u[0]).nll, [s0], 160, 1e-9);
+        if (rNu.f < bestNu.f) bestNu = rNu;
+      }
+      const optNu = evalStudentNll(bestNu.x[0]);
+      studentDf = Number(optNu.nu.toFixed(4));
+      studentLogLik = -optNu.nll;
+      paramsOut.studentDf = studentDf;
+      paramsOut.gaussianLogLik = paramsOut.logLik;
+      paramsOut.logLik = studentLogLik;
+    }
+
+    // Bollerslev-Wooldridge (1992) QML Sandwich Robust Covariance V_QML = H^{-1} * J * H^{-1}
+    const computeQmlStandardErrors = () => {
+      const kP = bestPar.length;
+      const perObsNll = (theta) => {
+        const out = new Float64Array(T);
+        if (mode === "gjr") {
+          const [om, al, gam, be] = theta;
+          if (!(om > 1e-12 && al >= -1e-6 && be >= 0 && al + 0.5 * gam + be < 0.9999)) return null;
+          let h = varRaw;
+          for (let t = 0; t < T; t++) {
+            if (t > 0) {
+              const ep = epsRaw[t - 1];
+              h = om + (al + (ep < 0 ? gam : 0)) * ep * ep + be * h;
+            }
+            if (!(h > 1e-15) || !Number.isFinite(h)) return null;
+            out[t] = 0.5 * (c2pi + Math.log(h) + (epsRaw[t] * epsRaw[t]) / h);
+          }
+          return out;
+        }
+        if (mode === "egarch") {
+          const [om, al, gam, be] = theta;
+          if (Math.abs(be) >= 0.9999) return null;
+          let lnh = Math.log(varRaw);
+          for (let t = 0; t < T; t++) {
+            if (t > 0) {
+              const zPrev = epsRaw[t - 1] / Math.sqrt(Math.exp(lnh));
+              lnh = om + al * (Math.abs(zPrev) - sqrt2OverPi) + gam * zPrev + be * lnh;
+            }
+            if (!Number.isFinite(lnh) || lnh < -30 || lnh > 30) return null;
+            const h = Math.exp(lnh);
+            out[t] = 0.5 * (c2pi + lnh + (epsRaw[t] * epsRaw[t]) / h);
+          }
+          return out;
+        }
+        if (mode === "garch_m") {
+          const useVar = String(riskTerm || "sd").toLowerCase().startsWith("var");
+          const [mu0, del, om, al, be] = theta;
+          if (!(om > 1e-12 && al >= 0 && be >= 0 && al + be < 0.9999)) return null;
+          let h = varRaw, prevE = 0;
+          for (let t = 0; t < T; t++) {
+            if (t > 0) h = om + al * prevE * prevE + be * h;
+            if (!(h > 1e-15) || !Number.isFinite(h)) return null;
+            const rk = useVar ? h : Math.sqrt(h);
+            const e = series[t] - mu0 - del * rk;
+            prevE = e;
+            out[t] = 0.5 * (c2pi + Math.log(h) + (e * e) / h);
+          }
+          return out;
+        }
+        if (mode === "igarch") {
+          const [om, al] = theta;
+          if (!(om > 1e-12 && al > 0 && al < 1)) return null;
+          let h = varRaw;
+          for (let t = 0; t < T; t++) {
+            if (t > 0) h = om + al * epsRaw[t - 1] * epsRaw[t - 1] + (1 - al) * h;
+            if (!(h > 1e-15) || !Number.isFinite(h)) return null;
+            out[t] = 0.5 * (c2pi + Math.log(h) + (epsRaw[t] * epsRaw[t]) / h);
+          }
+          return out;
+        }
+        const [om, al, be] = theta;
+        if (!(om > 1e-12 && al >= 0 && be >= 0 && al + be < 0.9999)) return null;
+        let h = varRaw;
+        for (let t = 0; t < T; t++) {
+          if (t > 0) h = om + al * epsRaw[t - 1] * epsRaw[t - 1] + be * h;
+          if (!(h > 1e-15) || !Number.isFinite(h)) return null;
+          out[t] = 0.5 * (c2pi + Math.log(h) + (epsRaw[t] * epsRaw[t]) / h);
+        }
+        return out;
+      };
+
+      const kEffP = mode === "igarch" ? 2 : kP;
+      const baseTheta = bestPar.slice(0, kEffP);
+      const l0 = perObsNll(baseTheta);
+      if (!l0) return null;
+      const steps = baseTheta.map((v, j) => Math.max(j === 0 && mode !== "egarch" ? varRaw * 1e-4 : 1e-5, Math.abs(v) * 1e-4));
+      const scores = Array.from({ length: T }, () => new Float64Array(kEffP));
+      const Hmat = Array.from({ length: kEffP }, () => Array(kEffP).fill(0));
+      const sumVec = (arr) => { let s = 0; for (let t = 0; t < T; t++) s += arr[t]; return s; };
+      const f0 = sumVec(l0);
+
+      const plusVecs = [], minusVecs = [];
+      for (let j = 0; j < kEffP; j++) {
+        const tp = baseTheta.slice(), tm = baseTheta.slice();
+        tp[j] += steps[j]; tm[j] -= steps[j];
+        const lp = perObsNll(tp), lm = perObsNll(tm);
+        if (!lp || !lm) return null;
+        plusVecs.push(lp); minusVecs.push(lm);
+        for (let t = 0; t < T; t++) scores[t][j] = (lp[t] - lm[t]) / (2 * steps[j]);
+        Hmat[j][j] = (sumVec(lp) - 2 * f0 + sumVec(lm)) / (steps[j] * steps[j]);
+      }
+      for (let i = 0; i < kEffP; i++) {
+        for (let j = i + 1; j < kEffP; j++) {
+          const tpp = baseTheta.slice(), tpm = baseTheta.slice(), tmp = baseTheta.slice(), tmm = baseTheta.slice();
+          tpp[i] += steps[i]; tpp[j] += steps[j];
+          tpm[i] += steps[i]; tpm[j] -= steps[j];
+          tmp[i] -= steps[i]; tmp[j] += steps[j];
+          tmm[i] -= steps[i]; tmm[j] -= steps[j];
+          const lpp = perObsNll(tpp), lpm = perObsNll(tpm), lmp = perObsNll(tmp), lmm = perObsNll(tmm);
+          if (!lpp || !lpm || !lmp || !lmm) return null;
+          const hij = (sumVec(lpp) - sumVec(lpm) - sumVec(lmp) + sumVec(lmm)) / (4 * steps[i] * steps[j]);
+          Hmat[i][j] = hij; Hmat[j][i] = hij;
+        }
+      }
+      const Jmat = Array.from({ length: kEffP }, () => Array(kEffP).fill(0));
+      for (let t = 0; t < T; t++) {
+        const gt = scores[t];
+        for (let i = 0; i < kEffP; i++) {
+          for (let j = i; j < kEffP; j++) Jmat[i][j] += gt[i] * gt[j];
+        }
+      }
+      for (let i = 0; i < kEffP; i++) for (let j = 0; j < i; j++) Jmat[i][j] = Jmat[j][i];
+      try {
+        const Hpsd = makePsdSymmetric(Hmat).matrix;
+        for (let i = 0; i < kEffP; i++) Hpsd[i][i] = Math.max(Hpsd[i][i], 1e-8);
+        const Hinv = invert(Hpsd);
+        const Vqml = matMul(matMul(Hinv, Jmat), Hinv);
+        const qmlSe = bestPar.map((_, idx) => {
+          const useIdx = mode === "igarch" && idx === 2 ? 1 : idx;
+          return Math.sqrt(Math.max(0, Vqml[useIdx][useIdx]));
+        });
+        const imSe = bestPar.map((_, idx) => {
+          const useIdx = mode === "igarch" && idx === 2 ? 1 : idx;
+          return Math.sqrt(Math.max(0, Hinv[useIdx][useIdx]));
+        });
+        return { qmlSe, imSe };
+      } catch {
+        return null;
+      }
+    };
+    const seBundle = computeQmlStandardErrors();
+
     // Post-estimation standardized residual ARCH-LM + GARCH-VaR vs Static-VaR Kupiec POF backtest
     const postArchLm = archLmTest(Array.from(stdRes), 4);
     const condSigma = Array.from(hScaled, (h) => Math.sqrt(Math.max(1e-18, h * varRaw)));
-    const z95 = 1.6448536269514722, z99 = 2.3263478740408408;
+    const z95Norm = 1.6448536269514722, z99Norm = 2.3263478740408408;
+    const tScale = useStudentT && studentDf > 2.05 ? Math.sqrt((studentDf - 2) / studentDf) : 1;
+    const z95 = useStudentT && studentDf > 2.05 ? invertStudentUpperQuantile(0.05, studentDf) * tScale : z95Norm;
+    const z99 = useStudentT && studentDf > 2.05 ? invertStudentUpperQuantile(0.01, studentDf) * tScale : z99Norm;
     const gVar95 = condSigma.map((s) => Math.max(0, -(muRaw - z95 * s)));
     const gVar99 = condSigma.map((s) => Math.max(0, -(muRaw - z99 * s)));
+    const gVar99Normal = condSigma.map((s) => Math.max(0, -(muRaw - z99Norm * s)));
     const sVar95 = Array(T).fill(Math.max(0, -(muRaw - z95 * scaleS)));
     const sVar99 = Array(T).fill(Math.max(0, -(muRaw - z99 * scaleS)));
 
     const btGarch95 = kupiecBacktest(series, gVar95, 0.05);
+    const termsDetailed = paramNames.map((nm, i) => {
+      const b = bestPar[i];
+      const qSe = seBundle?.qmlSe?.[i] ?? null;
+      const mSe = seBundle?.imSe?.[i] ?? null;
+      const zVal = qSe && qSe > 0 ? b / qSe : null;
+      const pVal = zVal != null ? normalTail(zVal) : null;
+      return {
+        name: nm,
+        coef: b,
+        ...(qSe != null ? { se: qSe, qmlSe: qSe, imSe: mSe, z: zVal, p: pVal, stars: starsOf(pVal) } : {}),
+      };
+    });
+
     return {
-      model: mode === "gjr" ? "GJR-GARCH(1,1)" : mode === "egarch" ? "EGARCH(1,1)" : mode === "garch_m" ? "GARCH-M(1,1)" : mode === "igarch" ? "IGARCH(1,1)" : "GARCH(1,1)",
+      model: (mode === "gjr" ? "GJR-GARCH(1,1)" : mode === "egarch" ? "EGARCH(1,1)" : mode === "garch_m" ? "GARCH-M(1,1)" : mode === "igarch" ? "IGARCH(1,1)" : "GARCH(1,1)") + (useStudentT ? "-t" : ""),
       variant: mode,
+      distribution: useStudentT ? "student_t" : "normal",
+      ...(studentDf != null ? { studentDf } : {}),
+      seMethod: seBundle ? "Bollerslev-Wooldridge (1992) QML Sandwich" : "none",
       n: T,
       mu: muRaw,
       params: paramsOut,
@@ -14709,6 +15288,8 @@
       nicRatioNeg2Pos2,
       nicRatio: nicRatioNeg2Pos2,
       var1d95Pct: Number((gVar95[T - 1] * 100).toFixed(4)),
+      var1d99Pct: Number((gVar99[T - 1] * 100).toFixed(4)),
+      normalVar1d99Pct: Number((gVar99Normal[T - 1] * 100).toFixed(4)),
       kupiecP: btGarch95.kupiecP,
       preArchLm,
       postArchLm,
@@ -14720,7 +15301,7 @@
         static99: kupiecBacktest(series, sVar99, 0.01),
         kupiecP: btGarch95.kupiecP,
       },
-      terms: paramNames.map((nm, i) => ({ name: nm, coef: bestPar[i] })),
+      terms: termsDetailed,
     };
   }
 
@@ -14819,6 +15400,587 @@
     };
   }
 
+  // =========================================================================
+  // Teacher Syllabus 1-2-3 A2 & Earnings Management:
+  // Zero-Forward-Looking Abnormal Metric & Discretionary Accruals Estimator
+  // Supports:
+  //   - presets: "modified_jones" (Dechow et al. 1995) | "kothari_jones" (Kothari et al. 2005) | "custom"
+  //   - schemes: "industry_year" (cross-sectional by CSRC industry x year, minGroupObs=10) |
+  //              "entity_rolling" (firm-level backward-looking rolling window [t-W, t-1], zero FL) |
+  //              "pooled" (full-sample reference with explicit Forward-Looking bias warning)
+  // =========================================================================
+  function normalizeCsrcIndustry(rawCode, csrcRule = true) {
+    const s = String(rawCode ?? "").trim().toUpperCase();
+    if (!s) return "";
+    if (!csrcRule) return s;
+    // Standard Chinese A-share accounting rule: Manufacturing ('C') uses 2-digit sub-code (e.g. C39), non-manufacturing uses 1-letter gate ('A','B','F'...)
+    if (/^C\d{2}/i.test(s)) return s.slice(0, 3);
+    if (/^[A-Z]\d*/i.test(s)) return s.slice(0, 1);
+    return s;
+  }
+
+  function solveOlsRaw(Xmat, yVec, withIntercept = true) {
+    const n = yVec.length;
+    const pRaw = Xmat[0]?.length || 0;
+    const k = withIntercept ? pRaw + 1 : pRaw;
+    if (n < k + 1 || k < 1) return null;
+    const G = Array.from({ length: k }, () => Array(k).fill(0));
+    const rhs = Array(k).fill(0);
+    for (let i = 0; i < n; i++) {
+      const row = withIntercept ? [1, ...Xmat[i]] : Xmat[i];
+      const yi = yVec[i];
+      for (let a = 0; a < k; a++) {
+        rhs[a] += row[a] * yi;
+        for (let b = a; b < k; b++) G[a][b] += row[a] * row[b];
+      }
+    }
+    for (let a = 0; a < k; a++) {
+      G[a][a] += 1e-10; // tiny Tikhonov ridge guard against near-collinear small cells
+      for (let b = 0; b < a; b++) G[a][b] = G[b][a];
+    }
+    try {
+      const invG = invert(G);
+      return invG.map((r) => dot(r, rhs));
+    } catch {
+      return null;
+    }
+  }
+
+  function estimateAbnormalMetric(dsOrRows, {
+    preset = "custom",
+    scheme = "industry_year",
+    y = "",
+    x = [],
+    entityCol = "",
+    timeCol = "",
+    industryCol = "",
+    csrcIndustryRule = true,
+    minGroupObs = 10,
+    window = 12,
+    minWindowObs = 6,
+    strictPastWindow = true,
+    // Raw accounting columns for Modified Jones / Kothari Jones automatic construction
+    niCol = "",
+    ocfCol = "",
+    assetsCol = "",
+    revCol = "",
+    recCol = "",
+    ppeCol = "",
+    roaCol = "",
+    outCol = "",
+    includeAugmentedRows = true,
+  } = {}) {
+    const ds = asDataset(dsOrRows);
+    const N = ds.rows.length;
+    if (N < 8) fail("estimateAbnormalMetric 样本观测过少（N=" + N + "）。");
+
+    const pNorm = String(preset || "custom").toLowerCase().trim();
+    const isModJones = ["modified_jones", "mod_jones", "jones", "da", "earnings_management", "盈余管理"].includes(pNorm);
+    const isKothari = ["kothari", "kothari_jones", "performance_matched_jones"].includes(pNorm);
+    const isJonesFamily = isModJones || isKothari;
+
+    const sRaw = String(scheme || (industryCol || isJonesFamily ? "industry_year" : "entity_rolling")).toLowerCase().trim();
+    const mode = ["entity_rolling", "rolling", "stock_rolling", "firm_rolling"].includes(sRaw)
+      ? "entity_rolling"
+      : ["pooled", "full_sample", "full"].includes(sRaw)
+        ? "pooled"
+        : "industry_year";
+
+    const findCol = (cand, rx) => {
+      if (cand && ds.columns.includes(cand)) return cand;
+      return ds.columns.find((c) => rx.test(c)) || "";
+    };
+    const idC = findCol(entityCol, /^(?:stkcd|firm_?id|code|id|entity|证券代码|股票代码)$/i);
+    const tmC = findCol(timeCol, /^(?:year|yr|accper|time|period|quarter|month|date|年份|会计期间)$/i);
+    const indC = findCol(industryCol, /^(?:indcd|nnindcd|industry|ind|行业代码|行业)$/i);
+
+    const outName = String(outCol || (isJonesFamily ? "da" : `abn_${y || "metric"}`)).trim();
+    const absOutName = `abs_${outName}`;
+    const normalOutName = `normal_${isJonesFamily ? "accruals" : (y || "metric")}`;
+
+    // Prepare row-wise regression target yVal, fit design vector xFit, and prediction design vector xPred
+    const yArr = new Array(N).fill(NaN);
+    const xFitArr = new Array(N).fill(null);
+    const xPredArr = new Array(N).fill(null);
+    let withIntercept = !isJonesFamily;
+
+    if (isJonesFamily) {
+      const niC = findCol(niCol, /^(?:ni|net_?income|net_?profit|b002000000|净利润)$/i);
+      const ocfC = findCol(ocfCol, /^(?:ocf|cfo|cashflow_op|c001000000|经营现金流)$/i);
+      const astC = findCol(assetsCol, /^(?:assets|total_?assets|ta_asset|a001000000|资产总计|总资产)$/i);
+      const revC = findCol(revCol, /^(?:rev|revenue|sales|b001100000|b001101000|营业总收入|营业收入)$/i);
+      const recC = findCol(recCol, /^(?:rec|ar|receivable|receivables|a001111000|应收账款)$/i);
+      const ppeC = findCol(ppeCol, /^(?:ppe|fixed_?assets|a001212000|固定资产)$/i);
+      const roaC = findCol(roaCol, /^(?:roa|f050201b|总资产净利润率)$/i);
+      if (!idC || !tmC || !niC || !ocfC || !astC || !revC || !ppeC) {
+        fail("修正 Jones 盈余管理估计需要个体列(entityCol/stkcd)、时间列(timeCol/year)、净利润(niCol)、经营现金流(ocfCol)、总资产(assetsCol)、营业收入(revCol)与固定资产(ppeCol)。");
+      }
+      // Index by firm sorted chronologically to compute exact 1-period lag A_{t-1}, dREV_t, dREC_t without gap jumps
+      const byFirm = new Map();
+      for (let i = 0; i < N; i++) {
+        const fk = String(ds.rows[i][idC] ?? "").trim();
+        const tk = String(ds.rows[i][tmC] ?? "").trim();
+        if (!fk || !tk) continue;
+        const yrNum = Number(tk.slice(0, 4));
+        if (!byFirm.has(fk)) byFirm.set(fk, []);
+        byFirm.get(fk).push({ i, tk, yrNum });
+      }
+      for (const list of byFirm.values()) {
+        list.sort((a, b) => (Number.isFinite(a.yrNum) && Number.isFinite(b.yrNum) ? a.yrNum - b.yrNum : compareTimeKey(a.tk, b.tk)));
+        for (let p = 1; p < list.length; p++) {
+          const cur = list[p], prev = list[p - 1];
+          if (Number.isFinite(cur.yrNum) && Number.isFinite(prev.yrNum) && cur.yrNum - prev.yrNum !== 1) continue;
+          const rCur = ds.rows[cur.i], rPrev = ds.rows[prev.i];
+          const aLag = asNumber(rPrev[astC]);
+          const ni = asNumber(rCur[niC]);
+          const ocf = asNumber(rCur[ocfC]);
+          const rev1 = asNumber(rCur[revC]), rev0 = asNumber(rPrev[revC]);
+          const rec1 = recC ? asNumber(rCur[recC]) : 0, rec0 = recC ? asNumber(rPrev[recC]) : 0;
+          const ppe = asNumber(rCur[ppeC]);
+          const roaVal = isKothari ? (roaC ? asNumber(rPrev[roaC]) : (ni / Math.max(1e-9, aLag))) : 0;
+          if (!(aLag > 0) || ![ni, ocf, rev1, rev0, ppe, rec1, rec0].every(Number.isFinite)) continue;
+          if (isKothari && !Number.isFinite(roaVal)) continue;
+          const taScaled = (ni - ocf) / aLag;
+          const invA = 1 / aLag;
+          const dRevScaled = (rev1 - rev0) / aLag;
+          const dRevMinusRecScaled = ((rev1 - rev0) - (rec1 - rec0)) / aLag;
+          const ppeScaled = ppe / aLag;
+          yArr[cur.i] = taScaled;
+          xFitArr[cur.i] = isKothari ? [invA, dRevScaled, ppeScaled, roaVal] : [invA, dRevScaled, ppeScaled];
+          xPredArr[cur.i] = isKothari ? [invA, dRevMinusRecScaled, ppeScaled, roaVal] : [invA, dRevMinusRecScaled, ppeScaled];
+        }
+      }
+    } else {
+      const yCol = String(y || "").trim();
+      const xCols = (Array.isArray(x) ? x : x ? [x] : []).map((s) => String(s || "").trim()).filter(Boolean);
+      if (!yCol || !ds.columns.includes(yCol) || !xCols.length || xCols.some((c) => !ds.columns.includes(c))) {
+        fail("自定义 Abnormal 指标估计需要有效的因变量 y 与至少 1 个基准解释变量 x。");
+      }
+      withIntercept = true;
+      for (let i = 0; i < N; i++) {
+        const yv = asNumber(ds.rows[i][yCol]);
+        const xv = xCols.map((c) => asNumber(ds.rows[i][c]));
+        if (Number.isFinite(yv) && xv.every(Number.isFinite)) {
+          yArr[i] = yv;
+          xFitArr[i] = xv;
+          xPredArr[i] = xv;
+        }
+      }
+    }
+
+    const abnVals = new Array(N).fill(null);
+    const normVals = new Array(N).fill(null);
+    let groupsEstimated = 0, groupsSkippedSmallN = 0;
+    const minGrp = Math.max(4, Math.trunc(Number(minGroupObs) || 10));
+    const winLen = Math.max(3, Math.trunc(Number(window) || 12));
+    const minWin = Math.max(3, Math.min(winLen, Math.trunc(Number(minWindowObs) || Math.ceil(winLen * 0.6))));
+
+    if (mode === "industry_year") {
+      if (!tmC) fail("分年度-分行业截面估计 (scheme:'industry_year') 需要时间列 timeCol。");
+      const cells = new Map();
+      for (let i = 0; i < N; i++) {
+        if (!Number.isFinite(yArr[i]) || !xFitArr[i]) continue;
+        const yrKey = String(ds.rows[i][tmC] ?? "").trim().slice(0, 4);
+        const indKey = indC ? normalizeCsrcIndustry(ds.rows[i][indC], csrcIndustryRule) : "ALL";
+        if (!yrKey || (indC && !indKey)) continue;
+        const cellKey = `${yrKey}::${indKey}`;
+        if (!cells.has(cellKey)) cells.set(cellKey, []);
+        cells.get(cellKey).push(i);
+      }
+      for (const idxs of cells.values()) {
+        if (idxs.length < minGrp) {
+          groupsSkippedSmallN++;
+          continue;
+        }
+        const beta = solveOlsRaw(idxs.map((i) => xFitArr[i]), idxs.map((i) => yArr[i]), withIntercept);
+        if (!beta) continue;
+        groupsEstimated++;
+        for (const i of idxs) {
+          const xp = withIntercept ? [1, ...xPredArr[i]] : xPredArr[i];
+          const nda = dot(beta, xp);
+          normVals[i] = nda;
+          abnVals[i] = yArr[i] - nda;
+        }
+      }
+    } else if (mode === "entity_rolling") {
+      if (!idC || !tmC) fail("个股滚动窗口估计 (scheme:'entity_rolling') 需要个体列 entityCol 与时间列 timeCol。");
+      const byEnt = new Map();
+      for (let i = 0; i < N; i++) {
+        const ek = String(ds.rows[i][idC] ?? "").trim();
+        const tk = String(ds.rows[i][tmC] ?? "").trim();
+        if (!ek || !tk) continue;
+        if (!byEnt.has(ek)) byEnt.set(ek, []);
+        byEnt.get(ek).push({ i, tk });
+      }
+      for (const list of byEnt.values()) {
+        list.sort((a, b) => compareTimeKey(a.tk, b.tk));
+        for (let pos = 0; pos < list.length; pos++) {
+          const curIdx = list[pos].i;
+          if (!Number.isFinite(yArr[curIdx]) || !xPredArr[curIdx]) continue;
+          const endPos = strictPastWindow ? pos - 1 : pos;
+          const startPos = Math.max(0, endPos - winLen + 1);
+          if (endPos < startPos) continue;
+          const winIdxs = [];
+          for (let w = startPos; w <= endPos; w++) {
+            const wi = list[w].i;
+            if (Number.isFinite(yArr[wi]) && xFitArr[wi]) winIdxs.push(wi);
+          }
+          if (winIdxs.length < minWin) {
+            groupsSkippedSmallN++;
+            continue;
+          }
+          const beta = solveOlsRaw(winIdxs.map((wi) => xFitArr[wi]), winIdxs.map((wi) => yArr[wi]), withIntercept);
+          if (!beta) continue;
+          groupsEstimated++;
+          const xp = withIntercept ? [1, ...xPredArr[curIdx]] : xPredArr[curIdx];
+          const yh = dot(beta, xp);
+          normVals[curIdx] = yh;
+          abnVals[curIdx] = yArr[curIdx] - yh;
+        }
+      }
+    } else {
+      // Pooled full-sample regression (pedagogical baseline — carries explicit Forward-Looking warning!)
+      const validIdxs = [];
+      for (let i = 0; i < N; i++) if (Number.isFinite(yArr[i]) && xFitArr[i]) validIdxs.push(i);
+      const beta = solveOlsRaw(validIdxs.map((i) => xFitArr[i]), validIdxs.map((i) => yArr[i]), withIntercept);
+      if (beta) {
+        groupsEstimated = 1;
+        for (const i of validIdxs) {
+          const xp = withIntercept ? [1, ...xPredArr[i]] : xPredArr[i];
+          const yh = dot(beta, xp);
+          normVals[i] = yh;
+          abnVals[i] = yArr[i] - yh;
+        }
+      }
+    }
+
+    const validAbn = abnVals.filter((v) => v != null && Number.isFinite(v));
+    if (!validAbn.length) {
+      fail(`Abnormal 指标在当前窗口/分组门槛（scheme=${mode}, minObs=${mode === "industry_year" ? minGrp : minWin}）下无有效估计值，请调小 minGroupObs/window 或检查滞后资产连续性。`);
+    }
+    const absAbn = validAbn.map(Math.abs);
+    const meanAbn = validAbn.reduce((s, v) => s + v, 0) / validAbn.length;
+    const sdAbn = validAbn.length > 1 ? Math.sqrt(validAbn.reduce((s, v) => s + (v - meanAbn) ** 2, 0) / (validAbn.length - 1)) : 0;
+    const meanAbs = absAbn.reduce((s, v) => s + v, 0) / absAbn.length;
+    const sortedAbs = absAbn.slice().sort((a, b) => a - b);
+
+    const outColumns = [...ds.columns, outName, absOutName, normalOutName];
+    const augmentedRows = includeAugmentedRows
+      ? ds.rows.map((r, i) => ({
+          ...r,
+          [outName]: abnVals[i] != null ? Number(abnVals[i].toFixed(6)) : "",
+          [absOutName]: abnVals[i] != null ? Number(Math.abs(abnVals[i]).toFixed(6)) : "",
+          [normalOutName]: normVals[i] != null ? Number(normVals[i].toFixed(6)) : "",
+        }))
+      : null;
+
+    return {
+      model: isKothari ? "Kothari (2005) Performance-Matched Modified Jones" : (isModJones ? "Dechow et al. (1995) Modified Jones Discretionary Accruals" : "Abnormal Residual Estimator"),
+      preset: isKothari ? "kothari_jones" : (isModJones ? "modified_jones" : "custom"),
+      scheme: mode,
+      hasForwardLookingBias: mode === "pooled",
+      ...(mode === "pooled" ? {
+        forwardLookingWarning: "严重方法论提示：全样本混合回归 (pooled) 使用了 t+1..T 的未来期观测估计斜率参数，存在前视偏差 (Forward-Looking Bias) 且忽略了行业/个体参数时变性；实证主规格请改用 scheme:'industry_year'（分年度-分行业截面）或 scheme:'entity_rolling'（个股固定历史滚动窗口）！",
+      } : {}),
+      windowGuidance: {
+        annualAccounting: "年度财务/盈余管理(DA)：首选分年度-分行业截面回归(industry_year, CSRC制造业取二级代码、其余取一级门类，每行业-年至少10~15家公司)；若做企业时间序列滚动至少需 5–8 年连续历史。",
+        quarterlyFundamental: "季频基本面/异常指标：个股向后滚动窗口建议 12–20 个季度（3–5 年，最少 8 季有效观测）。",
+        monthlyReturnFactor: "月频收益率/滚动Beta/特质波动：个股向后滚动窗口标准为 36–60 个月（最少 24 个月）。",
+        dailyMarketModel: "日频超额收益/市场模型：个股向后滚动估计窗标准为 120–250 个交易日（事件前隔离 [-250, -20] 防止事件污染）。",
+      },
+      totalRows: N,
+      estimatedRows: validAbn.length,
+      groupsEstimated,
+      groupsSkippedSmallN,
+      outputColumn: outName,
+      absOutputColumn: absOutName,
+      normalOutputColumn: normalOutName,
+      summary: {
+        n: validAbn.length,
+        mean: Number(meanAbn.toFixed(6)),
+        sd: Number(sdAbn.toFixed(6)),
+        absMean: Number(meanAbs.toFixed(6)),
+        absMedian: Number(quantile(sortedAbs, 0.5).toFixed(6)),
+        absP90: Number(quantile(sortedAbs, 0.9).toFixed(6)),
+      },
+      ...(augmentedRows ? { outColumns, augmentedRows } : {}),
+    };
+  }
+
+  // =========================================================================
+  // Teacher Syllabus 1-2-3 A3:
+  // Machine Learning Indicator Construction with Strict Zero Forward-Looking (No-FL) Guarantee
+  // Chronological Expanding / Rolling Window + Train-Only Z-Score Scaling + Walk-Forward Lambda Tuning (Ridge / LASSO / Elastic-Net)
+  // =========================================================================
+  function fitPenalizedLinear(Xstd, yTrain, { method = "ridge", lambda = 1.0, alphaL1 = 0.5, maxIter = 120 } = {}) {
+    const n = yTrain.length;
+    const p = Xstd[0]?.length || 0;
+    if (n < 4 || p < 1) return null;
+    const yMean = yTrain.reduce((s, v) => s + v, 0) / n;
+    const yc = yTrain.map((v) => v - yMean);
+    const mLow = String(method || "ridge").toLowerCase();
+
+    if (mLow === "ridge") {
+      const G = Array.from({ length: p }, () => Array(p).fill(0));
+      const rhs = Array(p).fill(0);
+      for (let i = 0; i < n; i++) {
+        const xi = Xstd[i];
+        for (let a = 0; a < p; a++) {
+          rhs[a] += xi[a] * yc[i];
+          for (let b = a; b < p; b++) G[a][b] += xi[a] * xi[b];
+        }
+      }
+      const pen = Math.max(1e-6, lambda * n);
+      for (let a = 0; a < p; a++) {
+        G[a][a] += pen;
+        for (let b = 0; b < a; b++) G[a][b] = G[b][a];
+      }
+      const invG = invert(G);
+      return { intercept: yMean, weights: invG.map((r) => dot(r, rhs)) };
+    }
+
+    // Coordinate Descent for LASSO (alpha=1) / Elastic-Net (0 < alpha < 1)
+    const alpha = mLow === "lasso" ? 1.0 : Math.max(0.05, Math.min(1.0, Number(alphaL1) || 0.5));
+    const l1 = lambda * alpha;
+    const l2 = lambda * (1 - alpha);
+    const w = new Float64Array(p);
+    const xNorm2 = new Float64Array(p);
+    for (let j = 0; j < p; j++) {
+      let s = 0;
+      for (let i = 0; i < n; i++) s += Xstd[i][j] * Xstd[i][j];
+      xNorm2[j] = s / n;
+    }
+    const res = Float64Array.from(yc);
+    const softThresh = (z, gam) => (z > gam ? z - gam : (z < -gam ? z + gam : 0));
+    for (let it = 0; it < maxIter; it++) {
+      let maxDelta = 0;
+      for (let j = 0; j < p; j++) {
+        if (xNorm2[j] < 1e-12) continue;
+        const oldW = w[j];
+        let rho = 0;
+        for (let i = 0; i < n; i++) rho += Xstd[i][j] * (res[i] + oldW * Xstd[i][j]);
+        rho /= n;
+        const newW = softThresh(rho, l1) / (xNorm2[j] + l2);
+        const diff = newW - oldW;
+        if (Math.abs(diff) > 1e-12) {
+          w[j] = newW;
+          for (let i = 0; i < n; i++) res[i] -= diff * Xstd[i][j];
+          if (Math.abs(diff) > maxDelta) maxDelta = Math.abs(diff);
+        }
+      }
+      if (maxDelta < 1e-7) break;
+    }
+    return { intercept: yMean, weights: Array.from(w) };
+  }
+
+  function buildMlIndicatorNoFL(dsOrRows, {
+    y = "",
+    features = [],
+    x = [],
+    timeCol = "",
+    method = "ridge",
+    windowScheme = "expanding",
+    minTrainPeriods = 2,
+    rollingPeriods = 5,
+    forecastLag = 1,
+    lambdas = [0.02, 0.1, 0.5, 2.0, 8.0],
+    outCol = "",
+    includeAugmentedRows = true,
+  } = {}) {
+    const ds = asDataset(dsOrRows);
+    const yCol = String(y || "").trim();
+    const featCols = [...new Set((Array.isArray(features) && features.length ? features : (Array.isArray(x) ? x : [x])).map((s) => String(s || "").trim()).filter(Boolean))];
+    const tmC = timeCol && ds.columns.includes(timeCol)
+      ? timeCol
+      : (ds.columns.find((c) => /^(?:year|yr|month|date|time|period|accper|年份|期间)$/i.test(c)) || "");
+    if (!yCol || !ds.columns.includes(yCol)) fail("机器学习指标构建 (buildMlIndicatorNoFL) 需要有效的训练目标列 y。");
+    if (!featCols.length || featCols.some((c) => !ds.columns.includes(c))) fail("机器学习指标构建需要至少 1 个有效的特征列 features/x。");
+    if (!tmC) fail("为严格杜绝前视偏差 (Forward-Looking Bias)，机器学习指标构建必须指定时间列 timeCol 以执行时序滚动/扩展训练！");
+
+    const mKind = ["lasso", "l1"].includes(String(method).toLowerCase())
+      ? "lasso"
+      : (["elastic_net", "elasticnet", "enet"].includes(String(method).toLowerCase()) ? "elastic_net" : "ridge");
+    const scheme = String(windowScheme || "expanding").toLowerCase().startsWith("roll") ? "rolling" : "expanding";
+    const hLag = Math.max(1, Math.trunc(Number(forecastLag) || 1));
+    const minP = Math.max(1, Math.trunc(Number(minTrainPeriods) || 2));
+    const rollP = Math.max(minP, Math.trunc(Number(rollingPeriods) || 5));
+    const outName = String(outCol || `ml_${mKind}_nofl`).trim();
+
+    // Group row indices strictly chronologically by period
+    const byPeriod = new Map();
+    for (let i = 0; i < ds.rows.length; i++) {
+      const tk = String(ds.rows[i][tmC] ?? "").trim();
+      if (!tk) continue;
+      if (!byPeriod.has(tk)) byPeriod.set(tk, []);
+      byPeriod.get(tk).push(i);
+    }
+    const sortedPeriods = [...byPeriod.keys()].sort(compareTimeKey);
+    if (sortedPeriods.length < minP + hLag) {
+      fail(`时间期数不足以执行严格无前视样本外训练（当前共 ${sortedPeriods.length} 期，至少需 minTrainPeriods(${minP}) + forecastLag(${hLag}) 期）。`);
+    }
+
+    const extractTrainOnlyScaler = (trainIdxs) => {
+      const p = featCols.length;
+      const means = new Float64Array(p);
+      const sds = new Float64Array(p);
+      for (let j = 0; j < p; j++) {
+        const vals = [];
+        for (const idx of trainIdxs) {
+          const v = asNumber(ds.rows[idx][featCols[j]]);
+          if (Number.isFinite(v)) vals.push(v);
+        }
+        const m = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
+        const sd = vals.length > 1 ? Math.sqrt(vals.reduce((s, v) => s + (v - m) ** 2, 0) / (vals.length - 1)) : 1;
+        means[j] = m;
+        sds[j] = sd > 1e-12 ? sd : 1;
+      }
+      return {
+        means,
+        sds,
+        transformRow(rowIdx) {
+          const r = ds.rows[rowIdx];
+          return featCols.map((c, j) => {
+            const v = asNumber(r[c]);
+            return Number.isFinite(v) ? (v - means[j]) / sds[j] : 0; // impute missing strictly with historical train mean (0 in z-score)!
+          });
+        },
+      };
+    };
+
+    const predsNoFL = new Array(ds.rows.length).fill(null);
+    const oosActual = [], oosPred = [];
+    const chosenLambdas = [];
+    let lastWeights = new Array(featCols.length).fill(0);
+
+    for (let tIdx = minP + hLag - 1; tIdx < sortedPeriods.length; tIdx++) {
+      const trainEnd = tIdx - hLag; // ONLY periods <= t - forecastLag! Zero look-ahead!
+      const trainStart = scheme === "rolling" ? Math.max(0, trainEnd - rollP + 1) : 0;
+      const trainPeriods = sortedPeriods.slice(trainStart, trainEnd + 1);
+      const trainIdxs = [];
+      for (const pk of trainPeriods) {
+        for (const i of byPeriod.get(pk)) {
+          if (Number.isFinite(asNumber(ds.rows[i][yCol]))) trainIdxs.push(i);
+        }
+      }
+      if (trainIdxs.length < Math.max(8, featCols.length + 2)) continue;
+
+      // Chronological walk-forward hyperparameter selection inside historical trainPeriods ONLY
+      let bestLambda = lambdas[0] || 0.5;
+      if (trainPeriods.length >= 2 && lambdas.length > 1) {
+        const valPeriod = trainPeriods[trainPeriods.length - 1];
+        const subTrainIdxs = [];
+        const subValIdxs = [];
+        for (const pk of trainPeriods.slice(0, -1)) {
+          for (const i of byPeriod.get(pk)) if (Number.isFinite(asNumber(ds.rows[i][yCol]))) subTrainIdxs.push(i);
+        }
+        for (const i of byPeriod.get(valPeriod)) if (Number.isFinite(asNumber(ds.rows[i][yCol]))) subValIdxs.push(i);
+        if (subTrainIdxs.length >= 6 && subValIdxs.length >= 2) {
+          const subScaler = extractTrainOnlyScaler(subTrainIdxs);
+          const Xsub = subTrainIdxs.map((i) => subScaler.transformRow(i));
+          const ySub = subTrainIdxs.map((i) => asNumber(ds.rows[i][yCol]));
+          let bestMse = Infinity;
+          for (const lam of lambdas) {
+            const fit = fitPenalizedLinear(Xsub, ySub, { method: mKind, lambda: Number(lam) });
+            if (!fit) continue;
+            let mse = 0;
+            for (const vi of subValIdxs) {
+              const yh = fit.intercept + dot(fit.weights, subScaler.transformRow(vi));
+              const e = asNumber(ds.rows[vi][yCol]) - yh;
+              mse += e * e;
+            }
+            if (mse < bestMse) { bestMse = mse; bestLambda = Number(lam); }
+          }
+        }
+      }
+      chosenLambdas.push({ period: sortedPeriods[tIdx], trainSpan: `${trainPeriods[0]}..${trainPeriods.at(-1)}`, lambda: bestLambda, nTrain: trainIdxs.length });
+
+      // Refit on full historical trainIdxs using train-only scaler and freeze to predict period tIdx
+      const scaler = extractTrainOnlyScaler(trainIdxs);
+      const Xtr = trainIdxs.map((i) => scaler.transformRow(i));
+      const yTr = trainIdxs.map((i) => asNumber(ds.rows[i][yCol]));
+      const finalFit = fitPenalizedLinear(Xtr, yTr, { method: mKind, lambda: bestLambda });
+      if (!finalFit) continue;
+      lastWeights = finalFit.weights;
+
+      for (const testIdx of byPeriod.get(sortedPeriods[tIdx])) {
+        const xTest = scaler.transformRow(testIdx);
+        const yHat = finalFit.intercept + dot(finalFit.weights, xTest);
+        predsNoFL[testIdx] = yHat;
+        const yTrue = asNumber(ds.rows[testIdx][yCol]);
+        if (Number.isFinite(yTrue)) {
+          oosActual.push(yTrue);
+          oosPred.push(yHat);
+        }
+      }
+    }
+
+    if (!oosPred.length) fail("无前视样本外预测期无有效观测，请检查 y 与时间列取值。");
+
+    const oosMean = oosActual.reduce((s, v) => s + v, 0) / oosActual.length;
+    let sseOos = 0, sstDemean = 0, sstZero = 0;
+    for (let i = 0; i < oosActual.length; i++) {
+      const e = oosActual[i] - oosPred[i];
+      sseOos += e * e;
+      sstDemean += (oosActual[i] - oosMean) ** 2;
+      sstZero += oosActual[i] * oosActual[i];
+    }
+    const oosR2 = sstDemean > 1e-18 ? 1 - sseOos / sstDemean : 0;
+    const oosZeroBenchR2 = sstZero > 1e-18 ? 1 - sseOos / sstZero : 0;
+
+    // Deliberately compute Naive Full-Sample Fit (WITH Forward-Looking leakage) ONLY to quantify how much FL inflates R2!
+    const allValidIdxs = [];
+    for (let i = 0; i < ds.rows.length; i++) if (Number.isFinite(asNumber(ds.rows[i][yCol]))) allValidIdxs.push(i);
+    let naiveFlInSampleR2 = null;
+    if (allValidIdxs.length >= 8) {
+      const flScaler = extractTrainOnlyScaler(allValidIdxs);
+      const Xfl = allValidIdxs.map((i) => flScaler.transformRow(i));
+      const yFl = allValidIdxs.map((i) => asNumber(ds.rows[i][yCol]));
+      const flFit = fitPenalizedLinear(Xfl, yFl, { method: mKind, lambda: lambdas[0] || 0.05 });
+      if (flFit) {
+        const ym = yFl.reduce((s, v) => s + v, 0) / yFl.length;
+        let sseFl = 0, sstFl = 0;
+        for (let i = 0; i < yFl.length; i++) {
+          const yh = flFit.intercept + dot(flFit.weights, Xfl[i]);
+          sseFl += (yFl[i] - yh) ** 2;
+          sstFl += (yFl[i] - ym) ** 2;
+        }
+        naiveFlInSampleR2 = sstFl > 1e-18 ? Number((1 - sseFl / sstFl).toFixed(5)) : 0;
+      }
+    }
+
+    const featureImportance = featCols
+      .map((c, j) => ({ feature: c, standardizedWeight: Number((lastWeights[j] || 0).toFixed(6)), absWeight: Math.abs(lastWeights[j] || 0), nonZeroSelected: Math.abs(lastWeights[j] || 0) > 1e-8 }))
+      .sort((a, b) => b.absWeight - a.absWeight);
+
+    const outColumns = [...ds.columns, outName];
+    const augmentedRows = includeAugmentedRows
+      ? ds.rows.map((r, i) => ({ ...r, [outName]: predsNoFL[i] != null ? Number(predsNoFL[i].toFixed(6)) : "" }))
+      : null;
+
+    return {
+      model: `Zero-Forward-Looking ${mKind.toUpperCase()} (${scheme} window)`,
+      method: mKind,
+      windowScheme: scheme,
+      forecastLag: hLag,
+      strictlyNoForwardLooking: true,
+      antiFlSafeguards: [
+        `1. 时序严格因果切分：预测第 t 期指标时，训练集严格截断于 <= t-${hLag} 期，早于首轮训练窗的初始期全部留空（绝不回填样本内拟合值）`,
+        "2. 训练集内独立标准化与缺失插补：每个滚动步仅使用历史训练集的均值与标准差做 Z-score 变换，杜绝全样本 fit_transform 泄露未来分布矩",
+        "3. 时序步进验证调参 (Walk-Forward Validation)：严禁随机 K-Fold 跨期交叉验证，仅在历史训练集末端期优选惩罚系数 lambda",
+      ],
+      outputColumn: outName,
+      totalRows: ds.rows.length,
+      oosPredictedRows: predsNoFL.filter((v) => v != null).length,
+      oosNoFlR2: Number(oosR2.toFixed(5)),
+      oosZeroBenchmarkR2: Number(oosZeroBenchR2.toFixed(5)),
+      naiveFullSampleFlR2: naiveFlInSampleR2,
+      flLeakageInflation: naiveFlInSampleR2 != null ? Number((naiveFlInSampleR2 - oosR2).toFixed(5)) : null,
+      featureImportance,
+      walkForwardSchedule: chosenLambdas,
+      ...(augmentedRows ? { outColumns, augmentedRows } : {}),
+    };
+  }
+
   globalThis.FinAnalytics = Object.freeze({
     isMissing: missing,
     asNumber,
@@ -14859,6 +16021,8 @@
     arimaModel,
     garchFamily,
     volTriplet,
+    estimateAbnormalMetric,
+    buildMlIndicatorNoFL,
     detectPanelStructure,
     modelCoverage,
     auditDataset,
@@ -14880,6 +16044,7 @@
     marketEventStudy,
     garch11,
     cointegration,
+    johansenCointegration,
     rddEstimate,
     synthControl,
     fitGLM,

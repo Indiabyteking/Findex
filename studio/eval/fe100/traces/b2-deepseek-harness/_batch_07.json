@@ -1,0 +1,373 @@
+[
+  {
+    "id": "Q061",
+    "chapter": 6,
+    "chapterTitle": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+    "topic": "单变量十分位组合排序（等权 EW vs 市值加权 VW）与微盘股摩擦驱动伪异象诊断",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q061_decile_sort.csv",
+        "relativePath": "datasets/Q061_decile_sort.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q061_decile_sort.csv"
+      }
+    ],
+    "prompt": "【单变量十分位排序：等权 vs 市值加权微盘股异象陷阱 · Chap 6】数据集 `studio/eval/fe100/datasets/Q061_decile_sort.csv` 包含 100 只股票在 60 个月（共 6000 行）的月度超额收益面板：`asset_id`、`month`、`ret_ex`（月超额收益，小数口径）、`me`（滞后流通市值）、`anom_score`（异象特征得分）以及三因子 `mkt_rf`、`smb`、`hml`。请调用资产定价组合排序工具按 `anom_score` 执行单变量 10 分位排序（P1 最低，P10 最高），对比等权（EW）与市值加权（VW，以 `me` 加权）并结合 Newey-West HAC 标准误与 FF3 三因子回归完成：\n1. 报告等权（EW）十分位多空组合（P10 - P1）的月均超额收益（`ew_hl_ret`）、FF3 三因子 Alpha（`ew_hl_alpha`）及其 HAC $t$ 统计量（`ew_hl_alpha_t`）。\n2. 报告市值加权（VW）十分位多空组合（P10 - P1）的月均超额收益（`vw_hl_ret`）、FF3 三因子 Alpha（`vw_hl_alpha`）及其 HAC $t$ 统计量（`vw_hl_alpha_t`）。\n3. **资产定价审稿诊断**：解释为何某一横截面因子在等权（EW）组合中呈现极高显著超额 Alpha，一旦切换为市值加权（VW）便急剧衰减并失去 5% 统计显著性？从微盘股权重垄断、市场微结构噪音/交易冲击成本及套利限制角度评述该异象的可投资性。",
+    "expectedMetricKeys": [
+      {
+        "key": "ew_hl_ret",
+        "label": "等权P10-P1月均超额收益"
+      },
+      {
+        "key": "ew_hl_alpha",
+        "label": "等权P10-P1三因子Alpha"
+      },
+      {
+        "key": "ew_hl_alpha_t",
+        "label": "等权三因子Alpha的HAC t值"
+      },
+      {
+        "key": "vw_hl_ret",
+        "label": "市值加权P10-P1月均超额收益"
+      },
+      {
+        "key": "vw_hl_alpha",
+        "label": "市值加权P10-P1三因子Alpha"
+      },
+      {
+        "key": "vw_hl_alpha_t",
+        "label": "市值加权三因子Alpha的HAC t值"
+      }
+    ]
+  },
+  {
+    "id": "Q062",
+    "chapter": 6,
+    "chapterTitle": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+    "topic": "双变量 5×5 顺序分组（Sequential）vs 独立交叉分组（Independent）与强相关特征对角格稀疏陷阱",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q062_double_sort.csv",
+        "relativePath": "datasets/Q062_double_sort.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q062_double_sort.csv"
+      }
+    ],
+    "prompt": "【双变量 5×5 顺序排序 vs 独立交叉排序实战 · Chap 6】数据集 `studio/eval/fe100/datasets/Q062_double_sort.csv` 包含 100 只股票 × 48 个月（4800 行）面板：`asset_id`、`month`、`ret_ex`、`me`、`log_me`（对数市值）、`inst_hold`（机构持股特征）与市场超额收益 `mkt_rf`。请完成以下分析（组合收益均采用等权 EW 口径，以 `mkt_rf` 调整 CAPM Alpha）：\n1. 计算全样本 `log_me` 与 `inst_hold` 的皮尔逊相关系数（`corr_size_inst`），并运行未控制市值的 `inst_hold` 单变量五分位（5 组）排序，报告多空组合（P5 - P1）月均超额收益（`uni_hl_ret`），揭示遗漏负向市值效应如何扭曲单变量排序结论。\n2. 执行「先按 `log_me` 分 5 组、再在每组内按 `inst_hold` 分 5 组」的 **5×5 顺序分组（Dependent/Sequential Sort）**，报告跨市值组平均的条件多空组合（H - L）月均超额收益（`seq_hl_ret`）与 CAPM Alpha（`seq_hl_alpha`）。\n3. 执行 `log_me` 与 `inst_hold` 的 **5×5 独立交叉分组（Independent Sort）**，报告平均条件多空月均超额收益（`ind_hl_ret`），并统计反方向极端角落单元格「最小市值五分位（`log_me` 最低 20%）$\\cap$ 最高机构持股五分位（`inst_hold` 最高 20%）」平均每月的股票只数（`corner_cell_avg_n`，对比均衡情形每格 $100/25 = 4$ 只），说明两排序变量高度相关时顺序分组与独立分组的权衡准则。",
+    "expectedMetricKeys": [
+      {
+        "key": "corr_size_inst",
+        "label": "对数市值与机构持股相关系数"
+      },
+      {
+        "key": "uni_hl_ret",
+        "label": "单变量五分位P5-P1超额收益"
+      },
+      {
+        "key": "seq_hl_ret",
+        "label": "5x5顺序分组平均条件H-L收益"
+      },
+      {
+        "key": "seq_hl_alpha",
+        "label": "5x5顺序分组平均条件CAPM Alpha"
+      },
+      {
+        "key": "ind_hl_ret",
+        "label": "5x5独立交叉分组条件H-L收益"
+      },
+      {
+        "key": "corner_cell_avg_n",
+        "label": "独立5x5小盘高持股角格月均股票数"
+      }
+    ]
+  },
+  {
+    "id": "Q063",
+    "chapter": 6,
+    "chapterTitle": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+    "topic": "Fama-French (1993) 2×3 市值加权因子构建（SMB/HML）与多资产联合 GRS 定价检验",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q063_stocks_2x3.csv",
+        "relativePath": "datasets/Q063_stocks_2x3.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q063_stocks_2x3.csv"
+      },
+      {
+        "name": "Q063_test_portfolios.csv",
+        "relativePath": "datasets/Q063_test_portfolios.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q063_test_portfolios.csv"
+      }
+    ],
+    "prompt": "【Fama-French 2×3 因子构建与 GRS 联合定价检验实战 · Chap 6】本题提供两张关联表：\n- 个股月度表 `studio/eval/fe100/datasets/Q063_stocks_2x3.csv`（90 只股票 × 72 个月 = 6480 行：`asset_id`、`month`、`ret_ex`、`me`、`bm`）；\n- 测试组合表 `studio/eval/fe100/datasets/Q063_test_portfolios.csv`（72 个月：`month`、6 个异象测试组合超额收益 `P1`–`P6` 以及同步构建的三因子 `mkt`、`smb`、`hml`）。\n请完成以下两步资产定价核心实证：\n1. 在 `Q063_stocks_2x3.csv` 上严格按 Fama & French (1993) **2×3 独立双重排序（市值中位数 50% 分 2 组 × 账面市值比 30%/70% 分位点分 3 组，组内按 `me` 市值加权）** 构建三因子，报告 `smb` 的月均收益率（`smb_mean`）与 `hml` 的月均收益率（`hml_mean`），并说明为何 Fama-French 用 $\\frac{1}{3}(SH+SM+SL)-\\frac{1}{3}(BH+BM+BL)$ 构建 SMB、用 $\\frac{1}{2}(SH+BH)-\\frac{1}{2}(SL+BL)$ 构建 HML。\n2. 在 `Q063_test_portfolios.csv` 上以 `mkt, smb, hml`（$K=3$）对 6 个测试组合 `P1`–`P6`（$N=6$，$T=72$）执行 Gibbons-Ross-Shanken (1989) 联合定价检验（GRS Test），精确报告：\n   - GRS $F$ 统计量（`grs_f`）、分母自由度 $T - N - K$（`grs_df2`）与对应 p 值（`grs_p`）；\n   - 6 个测试组合平均绝对定价误差 $\\frac{1}{N}\\sum_{i=1}^N |\\hat{\\alpha}_i|$（`mean_abs_alpha`）以及三因子最大切线组合平方夏普比率 $\\hat{\\theta}_f^2$（`factor_max_sharpe_sq`）。",
+    "expectedMetricKeys": [
+      {
+        "key": "smb_mean",
+        "label": "SMB因子月均收益率"
+      },
+      {
+        "key": "hml_mean",
+        "label": "HML因子月均收益率"
+      },
+      {
+        "key": "grs_f",
+        "label": "GRS联合F统计量"
+      },
+      {
+        "key": "grs_df2",
+        "label": "GRS分母自由度T-N-K"
+      },
+      {
+        "key": "grs_p",
+        "label": "GRS检验p值"
+      },
+      {
+        "key": "mean_abs_alpha",
+        "label": "平均绝对定价误差"
+      },
+      {
+        "key": "factor_max_sharpe_sq",
+        "label": "因子最大夏普比率平方"
+      }
+    ]
+  },
+  {
+    "id": "Q064",
+    "chapter": 6,
+    "chapterTitle": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+    "topic": "GRS 统计量的均值-方差前沿几何推导与小样本高维测试资产（N 逼近 T-K）失效陷阱",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【GRS 几何夏普比率恒等式与高维测试资产自由度陷阱 · Chap 6】设对 $N$ 个测试资产超额收益在 $T$ 期样本上回归于 $K$ 个可交易资产定价因子：$R_{it}^e = \\alpha_i + \\beta_i' f_t + \\varepsilon_{it}$，$\\varepsilon_t \\sim \\text{i.i.d. } N(0, \\Sigma)$。Gibbons, Ross & Shanken (1989 *Econometrica*) 导出精确有限样本 $F$ 检验：\n$$GRS = \\frac{T - N - K}{N} \\cdot \\frac{\\hat{\\alpha}' \\hat{\\Sigma}^{-1} \\hat{\\alpha}}{1 + \\bar{f}' \\hat{\\Omega}_f^{-1} \\bar{f}} \\sim F(N,\\ T - N - K)$$\n（此处 $\\hat{\\Sigma} = \\frac{1}{T}\\sum_t \\hat{\\varepsilon}_t \\hat{\\varepsilon}_t'$ 与 $\\hat{\\Omega}_f = \\frac{1}{T}\\sum_t (f_t - \\bar{f})(f_t - \\bar{f})'$ 均为 MLE 分母 $T$ 口径协方差阵）。\n1. 从投资组合均值-方差有效前沿的几何视角，严格解释分子二次型 $\\hat{\\alpha}' \\hat{\\Sigma}^{-1} \\hat{\\alpha}$ 与「纳入测试资产后的全资产最大切线夏普比率平方 $\\hat{\\theta}_{\\text{total}}^2$」及「仅由 $K$ 个因子张成的最大切线夏普比率平方 $\\hat{\\theta}_f^2 = \\bar{f}' \\hat{\\Omega}_f^{-1} \\bar{f}$」之间的精确代数关系，并阐明 $H_0: \\alpha = 0$ 的投资学等价命题。\n2. 精确解析核算：设 $K = 3$ 个因子的样本最大月度平方夏普比率 $\\hat{\\theta}_f^2 = 0.0800$，将 $N = 25$ 个测试组合（5×5 组合）并入因子池后，全切线组合最大月度平方夏普比率跃升至 $\\hat{\\theta}_{\\text{total}}^2 = 1.9700$。请精确计算（保留 4 位小数）：\n   - 二次型定价偏误项 $\\hat{\\alpha}' \\hat{\\Sigma}^{-1} \\hat{\\alpha}$（`alpha_quad`）及全切线组合月度夏普比率 $\\hat{\\theta}_{\\text{total}}$（`total_sharpe`）；\n   - 当样本长度 $T = 120$ 个月时的精确 GRS 统计量（`grs_t120`）；\n   - 当样本长度缩短为 $T = 30$ 个月（保持上述样本夏普比率读数不变）时的 GRS 统计量（`grs_t30`）及 $F(25, 2)$ 下的 p 值（`grs_t30_p`）。\n3. **高维检验陷阱**：解释为何当测试组合数 $N$ 逼近或超过 $T - K$（例如在 5 年共 60 个月数据上对 100 只个股直接跑 GRS 检验）时，GRS 检验在数学与统计功效上彻底崩溃？",
+    "expectedMetricKeys": [
+      {
+        "key": "alpha_quad",
+        "label": "二次型定价误差项"
+      },
+      {
+        "key": "total_sharpe",
+        "label": "全资产切线组合月夏普比"
+      },
+      {
+        "key": "grs_t120",
+        "label": "T=120期GRS统计量"
+      },
+      {
+        "key": "grs_t30",
+        "label": "T=30期GRS统计量"
+      },
+      {
+        "key": "grs_t30_p",
+        "label": "T=30期GRS检验p值"
+      }
+    ]
+  },
+  {
+    "id": "Q065",
+    "chapter": 6,
+    "chapterTitle": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+    "topic": "两阶段因子 Fama-MacBeth 风险溢价估计与 Shanken (1992) 变量含误差（EIV）标准误修正实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q065_fm_shanken.csv",
+        "relativePath": "datasets/Q065_fm_shanken.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q065_fm_shanken.csv"
+      }
+    ],
+    "prompt": "【两阶段 Fama-MacBeth 因子定价与 Shanken (1992) EIV 修正实战 · Chap 6】数据集 `studio/eval/fe100/datasets/Q065_fm_shanken.csv` 记录了 25 个特征测试组合在 84 个月（共 2100 行）的超额收益面板：`port_id`、`month`、`ret_ex`、市场超额因子 `mkt_rf` 以及宏观流动性非交易因子 `macro_liq`。请调用两阶段 Fama-MacBeth（`twoPass` 全样本时间序列估计第一阶段因子暴露 $\\hat{\\beta}_i$，第二阶段逐月横截面回归 $R_{it}^e = \\lambda_{0t} + \\hat{\\beta}_i' \\lambda_t + \\alpha_{it}$）并开启 Shanken (1992) 修正，完成以下分析：\n1. 报告宏观流动性因子 `macro_liq` 的风险价格估计值 $\\hat{\\lambda}_{\\text{liq}}$（`lambda_liq`）以及市场因子风险价格 $\\hat{\\lambda}_{\\text{mkt}}$（`lambda_mkt`）。\n2. 对比 `macro_liq` 风险价格的常规 Fama-MacBeth 标准误（`se_fm_liq`）与经 Shanken (1992) EIV 修正后的标准误（`se_shanken_liq`）、Shanken 修正后的 $t$ 统计量（`t_shanken_liq`）以及标准误膨胀比值 $\\text{SE}_{\\text{Shanken}} / \\text{SE}_{\\text{FM}}$（`shanken_se_ratio`）。\n3. **计量机理解析**：为什么当第二阶段解释变量是**公司可观测账面特征**（如对数市值、B/M）时无需做 Shanken 修正，而当第二阶段解释变量是**第一阶段时间序列回归估出的因子载荷 $\\hat{\\beta}_i$**（尤其是高风险溢价波动比的非交易宏观因子）时，常规 FM 标准误会系统性低估真实抽样方差？",
+    "expectedMetricKeys": [
+      {
+        "key": "lambda_liq",
+        "label": "流动性因子风险价格"
+      },
+      {
+        "key": "lambda_mkt",
+        "label": "市场因子风险价格"
+      },
+      {
+        "key": "se_fm_liq",
+        "label": "常规FM标准误(macro_liq)"
+      },
+      {
+        "key": "se_shanken_liq",
+        "label": "Shanken修正标准误(macro_liq)"
+      },
+      {
+        "key": "t_shanken_liq",
+        "label": "Shanken修正t统计量"
+      },
+      {
+        "key": "shanken_se_ratio",
+        "label": "Shanken相对FM标准误膨胀比"
+      }
+    ]
+  },
+  {
+    "id": "Q066",
+    "chapter": 6,
+    "chapterTitle": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+    "topic": "Petersen (2009 RFS) 持久公司效应 vs 时间效应下 Fama-MacBeth 方差偏误解析推导与双向聚类对比",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【Petersen (2009) Fama-MacBeth 标准误低估倍数解析证明 · Chap 6】设平衡公司金融/资产定价面板包含 $N$ 家企业与 $T$ 期，零均值单变量线性模型 $Y_{it} = \\beta X_{it} + \\varepsilon_{it}$。Fama-MacBeth 估计量为 $\\hat{\\beta}_{\\text{FM}} = \\frac{1}{T}\\sum_{t=1}^T \\hat{\\beta}_t$，常规 FM 方差估计量为 $S^2(\\hat{\\beta}_{\\text{FM}}) = \\frac{1}{T(T-1)}\\sum_{t=1}^T (\\hat{\\beta}_t - \\hat{\\beta}_{\\text{FM}})^2$。\n1. 严格对比证明：（a）在**纯时间效应**（$\\varepsilon_{it} = \\gamma_t + \\eta_{it}$，跨期相互独立）下，为何 $\\text{Cov}(\\hat{\\beta}_t, \\hat{\\beta}_s) = 0\\ (t \\neq s)$ 且常规 FM 标准误对任意截面相关完全无偏；（b）在**纯持久公司效应**（$\\forall t \\neq s: \\text{Corr}(X_{it}, X_{is}) = \\rho_X,\\ \\text{Corr}(\\varepsilon_{it}, \\varepsilon_{is}) = \\rho_\\varepsilon$）下，推导 Petersen (2009 *RFS* Eq. 10–12) 的真实渐近方差 $\\text{AVar}(\\hat{\\beta}_{\\text{FM}}) = \\frac{\\sigma_\\varepsilon^2}{NT\\sigma_X^2}[1 + (T-1)\\rho_X\\rho_\\varepsilon]$，并证明 $E[S^2(\\hat{\\beta}_{\\text{FM}})] \\approx \\frac{\\sigma_\\varepsilon^2}{NT\\sigma_X^2}(1 - \\rho_X\\rho_\\varepsilon)$ 不仅遗漏了正跨期协方差，反而被反向压缩！\n2. 精确解析核算：代入 $T = 25$ 年、解释变量持久度 $\\rho_X = 0.80$、残差持久度 $\\rho_\\varepsilon = 0.60$，计算（保留 4 位小数）：\n   - 真实方差膨胀因子 $1 + (T-1)\\rho_X\\rho_\\varepsilon$（`avar_inflation`）与渐近标准误膨胀倍数（`asym_se_mult`）；\n   - 常规 FM 方差估计量相对真实方差的有限样本 $t$ 统计量虚高倍数 $\\sqrt{\\frac{1+(T-1)\\rho_X\\rho_\\varepsilon}{1-\\rho_X\\rho_\\varepsilon}}$（`finite_t_mult`）；\n   - 若某研究报告常规 FM $t$ 统计量为 $t_{\\text{FM}} = 2.80$（表面在 1% 水平显著），求修正持久公司效应后的真实 $t$ 统计量（`corrected_true_t`）。\n3. 说明为何对时间序列 $\\{\\hat{\\beta}_t\\}$ 做常规短滞后（如 3–4 阶）Newey-West HAC 调整无法根治永久公司效应，并给出 Petersen 推荐的聚簇标准误准则。",
+    "expectedMetricKeys": [
+      {
+        "key": "avar_inflation",
+        "label": "真实渐近方差膨胀因子"
+      },
+      {
+        "key": "asym_se_mult",
+        "label": "渐近标准误膨胀倍数"
+      },
+      {
+        "key": "finite_t_mult",
+        "label": "有限样本FM的t值虚高倍数"
+      },
+      {
+        "key": "corrected_true_t",
+        "label": "修正公司效应后的真实t值"
+      }
+    ]
+  },
+  {
+    "id": "Q067",
+    "chapter": 7,
+    "chapterTitle": "Chap 7 市场事件研究法与截面相关稳健检验",
+    "topic": "多正常收益模型事件研究（常数均值/市场模型/FF3）、事前信息泄露与 CAR vs BHAR 复利差异",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q067_event_models.csv",
+        "relativePath": "datasets/Q067_event_models.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q067_event_models.csv"
+      }
+    ],
+    "prompt": "【多基准模型市场事件研究、事前泄露与复利 BHAR 实战 · Chap 7】数据集 `studio/eval/fe100/datasets/Q067_event_models.csv` 包含 36 家并购标的公司围绕公告日（`rel_day = 0`）在 `[-140, +10]` 共 151 个交易日的日度收益面板（5436 行）：`firm_id`、`rel_day`、`ret`（个股日超额收益，小数口径）、`mkt_rf`、`smb`、`hml`。请严格设定**非重叠事前估计窗口 `[-140, -20]`**（留出 `-19` 至 `-6` 隔离缓冲期），调用事件研究工具完成：\n1. 在短窗口 `[-1, +1]` 上对比**常数均值模型（`constantMean`）**与**市场模型（`market`）**的平均累计异常收益：报告常数均值模型 `CAAR[-1,+1]`（`caar3_const_mean`）与市场模型 `CAAR[-1,+1]`（`caar3_market`），解释为何当事件期恰逢大盘整体上涨时常数均值模型会严重虚增并购异常收益；同时说明为何估计窗口绝不可与事件窗口重叠。\n2. 在宽窗口 `[-5, +5]` 上运行 **Fama-French 三因子模型（`mkt_rf, smb, hml`）** 事件研究：\n   - 报告 `rel_day = -2` 单日平均异常收益 `AAR(-2)`（`ff3_aar_m2`）及其标准化截面 BMP $t$ 统计量（`ff3_aar_m2_t`），诊断是否存在事前内幕信息泄露；\n   - 报告 11 日窗口算术累加 `CAAR[-5,+5]`（`ff3_caar11`）与几何复利买入持有异常收益均值 `BHAR[-5,+5]`（`ff3_bhar11`），解释持续正向漂移下 BHAR 与 CAR 的复利偏离方向。",
+    "expectedMetricKeys": [
+      {
+        "key": "caar3_const_mean",
+        "label": "常数均值模型CAAR[-1,+1]"
+      },
+      {
+        "key": "caar3_market",
+        "label": "市场模型CAAR[-1,+1]"
+      },
+      {
+        "key": "ff3_aar_m2",
+        "label": "FF3模型day -2单日AAR"
+      },
+      {
+        "key": "ff3_aar_m2_t",
+        "label": "FF3模型day -2的BMP t值"
+      },
+      {
+        "key": "ff3_caar11",
+        "label": "FF3模型CAAR[-5,+5]"
+      },
+      {
+        "key": "ff3_bhar11",
+        "label": "FF3模型BHAR[-5,+5]"
+      }
+    ]
+  },
+  {
+    "id": "Q068",
+    "chapter": 7,
+    "chapterTitle": "Chap 7 市场事件研究法与截面相关稳健检验",
+    "topic": "共同事件日截面相关与事件诱发方差膨胀双重偏误证明：Patell Z vs BMP t vs Kolari-Pynnonen 修正",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【事件研究双重推断陷阱：事件期方差跃升与共同事件日截面相关解析证明 · Chap 7】某突发行业监管新规在同一交易日 $\\tau = 0$ 同时冲击行业内 $N = 81$ 家上市公司。设第 $i$ 只股票经事前估计窗残差标准差标准化后的异常收益为 $SAR_{i,0} = AR_{i,0} / \\hat{\\sigma}_i$（大估计窗下自由度近似无穷）。在原假设 $E[SAR_{i,0}] = 0$ 下，事件当日同时发生两类违背经典假设的现象：（i）**事件诱发方差跃升**：$\\text{Var}(SAR_{i,0}) = c^2 = 2.25$（即事件日真实波动率为事前估计窗的 $1.50$ 倍）；（ii）**共同事件日横截面相关**：任意两股标准化异常收益相关系数 $\\text{Corr}(SAR_{i,0}, SAR_{j,0}) = \\bar{r} = 0.0625\\ (i \\neq j)$。\n1. 严格证明在这两重因素共同作用下，传统 Patell (1976) 统计量 $Z_{\\text{Patell}} = \\frac{1}{\\sqrt{N}}\\sum_{i=1}^N SAR_{i,0}$ 的真实方差为 $\\text{Var}(Z_{\\text{Patell}}) = c^2 [1 + (N-1)\\bar{r}]$，计算其精确真实方差（`patell_true_var`）与统计量标准差虚高倍数（`patell_sd_mult`）。\n2. 考察 Boehmer, Musumeci & Poulsen (1991) 标准化横截面统计量 $t_{\\text{BMP}} = \\frac{\\overline{SAR}}{S_{SAR}/\\sqrt{N}}$（其中 $S_{SAR}^2 = \\frac{1}{N-1}\\sum_{i=1}^N (SAR_{i,0} - \\overline{SAR})^2$）：\n   - 从代数上证明为何 $t_{\\text{BMP}}$ 能**完全抵消**事件诱发方差倍数 $c^2 = 2.25$，却**无法消除**共同事件日横截面正相关 $\\bar{r} > 0$（提示：求期望 $E[S_{SAR}^2] = c^2(1 - \\bar{r})$）！\n   - 写出 Kolari & Pynnonen (2010 *RFS*) 修正乘数 $\\kappa_{\\text{KP}} = \\sqrt{\\frac{1 - \\bar{r}}{1 + (N-1)\\bar{r}}}$（`kp_multiplier`）；若实算得 $t_{\\text{BMP}} = 3.20$，求精确的 KP Adj-BMP 统计量（`kp_adj_bmp_t`）并判定 5% 水平显著性。",
+    "expectedMetricKeys": [
+      {
+        "key": "patell_true_var",
+        "label": "Patell统计量真实方差"
+      },
+      {
+        "key": "patell_sd_mult",
+        "label": "Patell标准差虚高倍数"
+      },
+      {
+        "key": "kp_multiplier",
+        "label": "Kolari-Pynnonen修正乘数"
+      },
+      {
+        "key": "kp_adj_bmp_t",
+        "label": "KP修正后Adj-BMP统计量"
+      }
+    ]
+  },
+  {
+    "id": "Q069",
+    "chapter": 7,
+    "chapterTitle": "Chap 7 市场事件研究法与截面相关稳健检验",
+    "topic": "离群值扭曲与事件期方差跃升下的参数检验失效 vs Corrado 秩检验与 Cowan 广义符号检验实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q069_event_nonparam.csv",
+        "relativePath": "datasets/Q069_event_nonparam.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q069_event_nonparam.csv"
+      }
+    ],
+    "prompt": "【事件研究参数 vs 非参数检验冲突解剖实战 · Chap 7】数据集 `studio/eval/fe100/datasets/Q069_event_nonparam.csv` 包含 45 家企业围绕某行业政策公告日在 `[-130, +5]` 交易日的面板（6120 行）：`firm_id`、`rel_day`、`ret`、`mkt_rf`。请以非重叠估计窗口 `[-130, -15]`、事件窗口 `[-1, +1]` 运行市场模型（`market`）事件研究，全面对比参数与非参数检验并报告：\n1. 事件窗口 `[-1, +1]` 的算术平均累计异常收益 `CAAR`（`caar_mean`）与中位数累计异常收益（`caar_median`），以及正 CAR 样本占比百分数（`pct_positive`）。\n2. 参数检验统计量：Patell $Z$（`patell_z`）与修正事件诱发方差的 BMP $t$（`bmp_t`）。\n3. 非参数检验统计量：经多日窗口方差归一化的 Corrado (1989) 秩检验 $Z$（`corrado_z`）、Cowan (1992) 广义符号检验 $Z$（`cowan_z`）及估计窗口基准正异常收益期望占比百分数 $\\hat{p}\\times 100$（`cowan_expected_pct`）。\n4. **冲突法医诊断**：解释为何本例中 `patell_z` 显著为**正**，而 `corrado_z` 与 `cowan_z` 却显著为**负**（统计结论方向完全相反！），同时阐明 Cowan 广义符号检验以估计窗实测比例 $\\hat{p}$ 替代传统符号检验 $0.50$ 的计量动机。",
+    "expectedMetricKeys": [
+      {
+        "key": "caar_mean",
+        "label": "事件窗平均CAAR[-1,+1]"
+      },
+      {
+        "key": "caar_median",
+        "label": "事件窗中位数CAR[-1,+1]"
+      },
+      {
+        "key": "patell_z",
+        "label": "Patell Z统计量"
+      },
+      {
+        "key": "bmp_t",
+        "label": "BMP t统计量"
+      },
+      {
+        "key": "corrado_z",
+        "label": "Corrado秩检验Z值"
+      },
+      {
+        "key": "cowan_z",
+        "label": "Cowan广义符号检验Z值"
+      },
+      {
+        "key": "cowan_expected_pct",
+        "label": "Cowan估计窗基准正比例(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q070",
+    "chapter": 7,
+    "chapterTitle": "Chap 7 市场事件研究法与截面相关稳健检验",
+    "topic": "Kaplanski-Levy (2010) 情绪反转时间序列回归、Nguyen-Nielsen (2010) 猝死对照组识别与事件日错选陷阱",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【第七章顶刊事件研究三大识别范式与事件日错选陷阱 · Chap 7】结合第七章三篇核心文献完成计量机制剖析与精确核算：\n1. **Kaplanski & Levy (2010 *JFE*) 全市场时间序列事件回归**：\n$$R_t = \\gamma_0 + \\sum_{i=1}^5 \\gamma_{1i} R_{t-i} + \\sum_{i=1}^4 \\gamma_{2i} D_{it} + \\gamma_3 H_t + \\gamma_4 T_t + \\sum_{k=1}^3 \\gamma_{5k} E_{kt} + \\varepsilon_t$$\n   - 逐项说明控制 5 阶滞后收益 $R_{t-i}$、星期哑变量 $D_{it}$、节假日前夕 $H_t$、税年首周 $T_t$ 的计量目的，以及如何利用事件哑变量 $(E_{1t}, E_{2t}, E_{3t})$ 严格区分「理性基本面现金流冲击」与「投资者焦虑情绪过度反应（Sentiment Overreaction）」。\n   - 精确核算：设全市场总市值 $12,000$ 亿美元，某类突发灾难平均每次直接经济损失仅 $1.2$ 亿美元，但估得事件首日效应 $\\hat{\\gamma}_{51} = -0.0085$，次日与第三日反转哑变量分别为 $\\hat{\\gamma}_{52} = +0.0010$、$\\hat{\\gamma}_{53} = +0.0055$。计算首日全市场市值蒸发金额（亿美元，`immediate_loss_bn`）、相对真实直接经济损失的放大倍数（`loss_amplification_ratio`）以及后两日累计反转修复占首日跌幅的百分比（`reversal_share_pct`）。\n2. **Nguyen & Nielsen (2010 *JFE*) 外生猝死对照组事件研究**：为什么评估独立董事价值不能用常规「独董辞职或新聘公告」做事件研究？若独立董事突发猝死的平均 `CAAR` 为 $-1.15\\%$，而同期内部/关联董事突发猝死的平均 `CAAR` 为 $-0.30\\%$，计算剥离「高管岗位空缺与搜寻干扰共同损失」后独立性监督的净边际损失百分点（`net_indep_caar_pct`，带负号表示独董去世造成的净额外损失）。\n3. **中国市场事件日错选陷阱（Chap 7 P5）**：阐明将并购重组的「董事会预案首次停牌/披露日」错选为数月后的「股东大会决议通过公告日」会导致怎样的双重置换假象。",
+    "expectedMetricKeys": [
+      {
+        "key": "immediate_loss_bn",
+        "label": "首日全市场市值蒸发(亿美元)"
+      },
+      {
+        "key": "loss_amplification_ratio",
+        "label": "市值损失相对直接损失倍数"
+      },
+      {
+        "key": "reversal_share_pct",
+        "label": "后两日情绪反转修复占比(%)"
+      },
+      {
+        "key": "net_indep_caar_pct",
+        "label": "独立董事独立性净额外CAAR(%)"
+      }
+    ]
+  }
+]

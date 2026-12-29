@@ -1,0 +1,335 @@
+[
+  {
+    "id": "Q021",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "OLS 四大古典假设、严格外生性与球形扰动项违背的边界及多重共线性方差膨胀公式",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【OLS 古典假设体系与推断边界理论题 · Chap 3】依据第三章 OLS 矩阵推导体系（$y = X\\beta + \\varepsilon$，$\\hat{\\beta} = (X'X)^{-1}X'y$），严谨证明并辨析以下四个核心命题：\n1. 完整列出第三章的四大古典假设（线性函数形式、严格外生性 $E[\\varepsilon|X]=0$、列满秩 $\\Pr[\\text{rank}(X)=p]=1$、球形扰动项 $\\text{Var}(\\varepsilon|X)=\\sigma^2 I_n$），并证明为何在条件期望线性模型下，唯有严格外生性 $E[\\varepsilon|X]=0$ 成立时，$\\beta_j$ 才能被解释为保持其他因素不变（ceteris paribus）的条件期望偏导数 $\\frac{\\partial E(y|X)}{\\partial x_j}$。\n2. 假设前三条假设严格成立，仅第四条球形扰动项假设被打破（即 $\\text{Var}(\\varepsilon|X) = \\Omega \\neq \\sigma^2 I_n$，存在条件异方差或序列自相关）。严格证明：（a）OLS 点估计量 $\\hat{\\beta}$ 是否仍然无偏？写出其真实条件方差矩阵 $\\text{Var}(\\hat{\\beta}|X)$；（b）为何经典 OLS 方差公式 $s^2 (X'X)^{-1}$ 不再一致、常规 $t/F$ 检验失效，以及 Gauss-Markov 定理（BLUE）为何不再成立？分别指出纯截面异方差、时间序列自相关与面板组内相关下的正确修正方案。\n3. 推导多元 OLS 中单个回归系数方差膨胀因子公式 $\\text{Var}(\\hat{\\beta}_j | X) = \\frac{\\sigma^2}{SST_j} \\cdot \\frac{1}{1 - R_j^2} = \\frac{\\sigma^2}{SST_j} \\cdot \\text{VIF}_j$，严格区分「完全多重共线性（虚拟变量陷阱）」与「高度近似多重共线性」对无偏性、可逆性及置信区间宽度的截然不同影响。",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q022",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "White (1980) 广义异方差检验与 Ramsey RESET 函数形式误设检验联动诊断",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q022_white_reset.csv",
+        "relativePath": "datasets/Q022_white_reset.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q022_white_reset.csv"
+      }
+    ],
+    "prompt": "【OLS 异方差与函数形式误设双重诊断实证题 · Chap 3】请读取数据集 `studio/eval/fe100/datasets/Q022_white_reset.csv`（$N = 280$ 家企业截面数据，字段含：因变量 `y`、基础解释变量 `x1, x2` 以及二次与交叉项 `x1_sq, x1_x2`）。请完成两阶段设定诊断并报告精确指标（括号内为标准键名 key）：\n1. **阶段一（纯线性基准模型 $\\text{y} \\sim \\text{x1} + \\text{x2}$）**：执行 White (1980) 广义异方差检验（辅助回归包含一次项、平方项与交叉项，$LM = n R^2$）与 Ramsey (1969) RESET 函数形式误设检验（在原方程中加入拟合值幂次 $\\hat{y}^2, \\hat{y}^3$ 做联合 $F$ 检验）。报告纯线性模型的 White 统计量（`white_stat_linear`）、White 检验自由度（`white_df_linear`）及 Ramsey RESET $F$ 统计量（`reset_f_linear`）。\n2. **阶段二（补齐非线性设定模型 $\\text{y} \\sim \\text{x1} + \\text{x2} + \\text{x1\\_sq} + \\text{x1\\_x2}$）**：重新执行 Ramsey RESET 检验与 White 检验，并用 HC1 异方差稳健标准误估计该正确设定模型。报告非线性修正后的 Ramsey RESET $F$ 统计量（`reset_f_quad`）及其 $p$ 值（`reset_p_quad`）、非线性修正后的 White 统计量（`white_stat_quad`），以及正确模型中 `x1` 的回归系数（`beta_x1_quad`）与 HC1 稳健标准误（`se_x1_hc1`）。\n3. 为什么在阶段一中不能一看到 White 检验显著就直接用「线性模型 + White HC1 标准误」结题？结合阶段二 `reset_p_quad` 恢复不显著而 `white_stat_quad` 依然显著的结果，阐明函数形式误设与真实条件异方差的诊断先后次序。",
+    "expectedMetricKeys": [
+      {
+        "key": "white_stat_linear",
+        "label": "纯线性模型White异方差统计量"
+      },
+      {
+        "key": "white_df_linear",
+        "label": "纯线性模型White检验自由度"
+      },
+      {
+        "key": "reset_f_linear",
+        "label": "纯线性模型Ramsey RESET F统计量"
+      },
+      {
+        "key": "reset_f_quad",
+        "label": "二次交互修正后RESET F统计量"
+      },
+      {
+        "key": "reset_p_quad",
+        "label": "二次交互修正后RESET p值"
+      },
+      {
+        "key": "white_stat_quad",
+        "label": "二次交互修正后White统计量"
+      },
+      {
+        "key": "beta_x1_quad",
+        "label": "正确模型x1回归系数"
+      },
+      {
+        "key": "se_x1_hc1",
+        "label": "正确模型x1的HC1标准误"
+      }
+    ]
+  },
+  {
+    "id": "Q023",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "Gu, Kelly & Xiu (2020 RFS) 零均值基准样本外 R²_{OOS,0} 恒等式推导与金融动因",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【资产定价样本外预测评价理论题 · Chap 3】第三章扩展专题引入了 Gu, Kelly & Xiu (2020 *Review of Financial Studies*, Eq. 19) 的零均值基准样本外拟合优度：\n$$R^2_{\\text{OOS},0} = 1 - \\frac{\\sum_{(i,t)\\in\\mathcal{T}_3} (r_{i,t+1} - \\hat{r}_{i,t+1})^2}{\\sum_{(i,t)\\in\\mathcal{T}_3} r_{i,t+1}^2}$$\n而传统教科书去均值样本外拟合优度定义为 $R^2_{\\text{OOS},\\bar{r}} = 1 - \\frac{\\sum_{(i,t)\\in\\mathcal{T}_3} (r_{i,t+1} - \\hat{r}_{i,t+1})^2}{\\sum_{(i,t)\\in\\mathcal{T}_3} (r_{i,t+1} - \\bar{r})^2}$，其中 $\\bar{r} = \\frac{1}{N_3}\\sum_{(i,t)\\in\\mathcal{T}_3} r_{i,t+1}$ 为测试集均值，记测试集二阶中心矩（总体口径方差）为 $s_0^2 = \\frac{1}{N_3}\\sum_{(i,t)\\in\\mathcal{T}_3} (r_{i,t+1} - \\bar{r})^2$。请完成以下严格证明与计算：\n1. 从平方和分解 $\\sum r_{i,t+1}^2 = \\sum (r_{i,t+1} - \\bar{r})^2 + N_3 \\bar{r}^2$ 出发，严格证明两者满足精确代数恒等式：\n$$1 - R^2_{\\text{OOS},0} = (1 - R^2_{\\text{OOS},\\bar{r}}) \\cdot \\frac{s_0^2}{s_0^2 + \\bar{r}^2}$$\n并据此证明只要测试集平均超额收益 $\\bar{r} \\neq 0$（且预测误差平方和非零），必有严格不等式 $R^2_{\\text{OOS},0} > R^2_{\\text{OOS},\\bar{r}}$（甚至可能出现 $R^2_{\\text{OOS},\\bar{r}} < 0$ 而 $R^2_{\\text{OOS},0} > 0$！）。\n2. 设某股票样本外测试集满足月均收益 $\\bar{r} = 0.015$、测试集二阶中心矩 $s_0^2 = 0.002275$、去均值样本外拟合优度 $R^2_{\\text{OOS},\\bar{r}} = 0.0200$。请精确计算测试集原始二阶原点矩 $\\frac{1}{N_3}\\sum r^2$（键名 `raw_second_moment`）、分母缩放系数 $\\frac{s_0^2}{s_0^2 + \\bar{r}^2}$（键名 `denom_scale_ratio`）以及对应的零基准 $R^2_{\\text{OOS},0}$（键名 `gkx_r2_oos_zero`）。\n3. 为什么 Gu, Kelly & Xiu (2020) 在横截面个股超额收益机器学习预测中刻意采用「零预测基准（$\\hat{r}=0$）」而非「个股历史样本均值 $\\bar{r}_i$」作为分母基准？",
+    "expectedMetricKeys": [
+      {
+        "key": "raw_second_moment",
+        "label": "测试集原始二阶原点矩"
+      },
+      {
+        "key": "denom_scale_ratio",
+        "label": "分母方差缩放比例"
+      },
+      {
+        "key": "gkx_r2_oos_zero",
+        "label": "Gu-Kelly-Xiu零基准样本外R2"
+      }
+    ]
+  },
+  {
+    "id": "Q024",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "Gu-Kelly-Xiu 样本外 R²_{OOS,0} 与固定 β̂ 归零法变量重要性 VI_j 实证计算",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q024_gkx_oos_vi.csv",
+        "relativePath": "datasets/Q024_gkx_oos_vi.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q024_gkx_oos_vi.csv"
+      }
+    ],
+    "prompt": "【样本外预测拟合优度与变量重要性 VI_j 实证题 · Chap 3】请读取数据集 `studio/eval/fe100/datasets/Q024_gkx_oos_vi.csv`（共 240 期超额收益与三因子序列：`period` 1–160 为训练集 `train`，161–240 为样本外测试集 `test`；因变量为 `ret_ex`，预测变量为 `x1, x2, x3`，其中 `x1` 与 `x2` 强正相关且真实预测方向相反）。请严格执行以下计算并报告核心数值（括号内为标准键名 key）：\n1. 仅使用前 160 期训练集（`sample_split == 'train'`）拟合带截距线性 OLS 模型 $\\text{ret\\_ex} = \\beta_0 + \\beta_1 x_1 + \\beta_2 x_2 + \\beta_3 x_3 + e$，冻结估计参数 $(\\hat{\\beta}_0, \\hat{\\beta}_1, \\hat{\\beta}_2, \\hat{\\beta}_3)$ 对后 80 期测试集（`sample_split == 'test'`）生成样本外预测值 $\\hat{r}_t$。\n2. 在后 80 期测试集上分别计算三种分母基准下的样本外 $R^2$：\n   - Gu-Kelly-Xiu 零均值基准 $R^2_{\\text{OOS},0} = 1 - \\frac{\\sum (r_t - \\hat{r}_t)^2}{\\sum r_t^2}$（键名 `r2_oos_zero`）；\n   - 测试集事后均值基准 $R^2_{\\text{OOS},\\bar{r}_{\\text{test}}} = 1 - \\frac{\\sum (r_t - \\hat{r}_t)^2}{\\sum (r_t - \\bar{r}_{\\text{test}})^2}$（键名 `r2_oos_testmean`）；\n   - Campbell-Thompson 训练集历史均值基准 $R^2_{\\text{OOS},\\bar{r}_{\\text{train}}} = 1 - \\frac{\\sum (r_t - \\hat{r}_t)^2}{\\sum (r_t - \\bar{r}_{\\text{train}})^2}$（键名 `r2_oos_histmean`）。\n3. 按照 Kelly et al. (2017) / 第三章 P21–23 的「固定 $\\hat{\\beta}$ 特征归零法」$VI_j = R^2_{\\text{OOS},0} - R^2_{\\text{OOS},0}(x_j \\leftarrow 0,\\; \\hat{\\beta}\\text{ 固定})$，在测试集上精确计算三个预测因子的零基准变量重要性：`vi_x1`、`vi_x2`、`vi_x3` 及其代数和 `vi_sum`，并对比在训练集删去 `x1` 重新拟合 OLS 后测试集零基准 $R^2$ 的下降量（`refit_drop_x1`）。解释为何 `vi_x1` 显著大于 `refit_drop_x1` 且 `vi_sum` 远超完整模型的 `r2_oos_zero`！",
+    "expectedMetricKeys": [
+      {
+        "key": "r2_oos_zero",
+        "label": "零均值基准样本外R2"
+      },
+      {
+        "key": "r2_oos_testmean",
+        "label": "测试集均值基准样本外R2"
+      },
+      {
+        "key": "r2_oos_histmean",
+        "label": "训练集历史均值基准样本外R2"
+      },
+      {
+        "key": "vi_x1",
+        "label": "x1固定系数归零变量重要性"
+      },
+      {
+        "key": "vi_x2",
+        "label": "x2固定系数归零变量重要性"
+      },
+      {
+        "key": "vi_x3",
+        "label": "x3固定系数归零变量重要性"
+      },
+      {
+        "key": "vi_sum",
+        "label": "三因子VI之和"
+      },
+      {
+        "key": "refit_drop_x1",
+        "label": "删x1重拟合后OOS-R2下降量"
+      }
+    ]
+  },
+  {
+    "id": "Q025",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "Kelly et al. (2017) 固定 β̂ 变量重要性 VI_j 闭式推导、超和现象与样本外负值 VI_j 陷阱",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【变量重要性 VI_j 数学推导与负值陷阱理论题 · Chap 3】第三章 P21–23 定义第 $j$ 个预测变量的固定参数归零变量重要性为 $VI_j = R^2_{\\text{full}} - R^2_{(x_j \\leftarrow 0,\\; \\hat{\\beta}\\text{ 固定})}$。设零均值标准化二元线性模型 $y = \\hat{\\beta}_1 x_1 + \\hat{\\beta}_2 x_2 + \\hat{e}$，满足样本矩 $\\widehat{\\text{Var}}(x_1) = \\widehat{\\text{Var}}(x_2) = \\widehat{\\text{Var}}(y) = 1$，$\\widehat{\\text{Corr}}(x_1, x_2) = \\rho$。请完成以下严格推导与精确计算：\n1. **样本内 OLS 正交条件下的闭式解**：当 $(\\hat{\\beta}_1, \\hat{\\beta}_2)$ 为该样本自身拟合的 OLS 系数（满足正交条件 $\\widehat{\\text{Cov}}(x_1, \\hat{e}) = \\widehat{\\text{Cov}}(x_2, \\hat{e}) = 0$）时，严格推导 $R^2_{\\text{full}}$、归零后拟合优度 $R^2_{(x_1 \\leftarrow 0)}$、固定系数重要性 $VI_1$ 以及删去 $x_1$ 重拟合 OLS 后的下降量 $\\Delta R^2_{\\text{refit},1}$ 的解析公式。代入 $\\hat{\\beta}_1 = 0.60,\\; \\hat{\\beta}_2 = -0.70,\\; \\rho = 0.75$，精确计算：`r2_full`、`r2_x1_zeroed`、`vi1_insample`、`vi_sum_insample`（$= VI_1 + VI_2$）以及 `delta_r2_refit1`。\n2. **样本外（Out-of-Sample）$VI_j < 0$ 负值陷阱的一般充要条件与定量验证**：在真正的样本外测试集上，由于 $(\\hat{\\beta}_1, \\hat{\\beta}_2)$ 来自历史训练集，测试集残差 $\\tilde{e} = y - \\hat{\\beta}_1 x_1 - \\hat{\\beta}_2 x_2$ 不再与测试集 $x_1$ 严格正交！请推导出一般测试集上 $VI_{1,\\text{OOS}}$ 的精确展开式，给出 $VI_{1,\\text{OOS}} < 0$ 的充要不等式条件；并计算当测试集仍满足 $\\text{Var}_{\\text{test}}(x_1)=\\text{Var}_{\\text{test}}(y)=1$，但因子 $x_1$ 在测试集失效（真实测试集生成过程退化为 $y = -0.70 x_2 + u,\\; \\text{Cov}_{\\text{test}}(x_1, u)=0$）而模型仍沿用训练集参数 $\\hat{\\beta}_1 = 0.60, \\hat{\\beta}_2 = -0.70$ 时，测试集上的精确 `vi1_oos_negative` 数值，解释负值 $VI_j$ 的经济学含义。",
+    "expectedMetricKeys": [
+      {
+        "key": "r2_full",
+        "label": "样本内完整模型R2"
+      },
+      {
+        "key": "r2_x1_zeroed",
+        "label": "固定系数将x1归零后的R2"
+      },
+      {
+        "key": "vi1_insample",
+        "label": "样本内x1固定系数变量重要性VI_1"
+      },
+      {
+        "key": "vi_sum_insample",
+        "label": "样本内VI_1+VI_2之和"
+      },
+      {
+        "key": "delta_r2_refit1",
+        "label": "删x1重拟合OLS的R2下降量"
+      },
+      {
+        "key": "vi1_oos_negative",
+        "label": "因子样本外失效时的负值VI_1,OOS"
+      }
+    ]
+  },
+  {
+    "id": "Q026",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "伪 U 型离群值拐点陷阱（对称轴超 P95 支撑域）与 Lind-Mehlum (2010) U 检验实证诊断",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q026_fake_ushape.csv",
+        "relativePath": "datasets/Q026_fake_ushape.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q026_fake_ushape.csv"
+      }
+    ],
+    "prompt": "【非线性 U 型关系证伪与拐点支撑域诊断实证题 · Chap 3】请读取数据集 `studio/eval/fe100/datasets/Q026_fake_ushape.csv`（180 家企业 2022–2024 年共 540 行面板，字段含：`stkcd`、`year`、`roa`、企业年龄一次项 `firm_age`、年龄平方项 `firm_age2`、`ln_size`、`lev`）。某论文在该全样本上以 `stkcd` 企业聚类标准误估计二次模型 $\\text{roa} = \\beta_0 + b \\cdot \\text{firm\\_age} + a \\cdot \\text{firm\\_age2} + \\gamma_1 \\ln\\_\\text{size} + \\gamma_2 \\text{lev} + u$，发现二次项系数 $a > 0$ 且在 0.1% 水平下显著，遂宣称发现「企业年龄与绩效呈显著正 U 型反转关系」。请以第三章 P37–38 及 Lind & Mehlum (2010) 审稿标准完成法医级证伪并报告（括号内为标准键名 key）：\n1. 在全样本（$N = 540$，按 `stkcd` 聚类）下，报告一次项系数 $b$（`b_linear_raw`）、二次项系数 $a$（`a_quad_raw`）、精确对称轴拐点 $X_{\\text{sym}} = -b / (2a)$（`x_sym_raw`）、全样本 `firm_age` 的第 95 百分位数（`age_p95`）以及严格位于拐点左侧（$\\text{firm\\_age} < X_{\\text{sym}}$）的样本百分比（`pct_left_of_xsym`，以 0–100 百分数数值表示，如 `85.00`）。\n2. 剔除右尾极端高龄离群观测（仅保留常规存续区间 `firm_age <= 55` 的主体样本）后，重新按 `stkcd` 聚类估计上述二次模型与纯线性模型（删去 `firm_age2`），报告主体样本中二次项系数 $a$ 的双侧 $p$ 值（`quad_p_clean`）以及纯线性模型中 `firm_age` 的真实斜率系数（`linear_slope_clean`）。\n3. 总结顶刊审阅 U 型 / 倒 U 型实证主张时的三项强制检验清单（拐点落于核心分位支撑域 $[P_5, P_{95}]$、左右两侧充足样本密度与端点异号斜率联合显著的 Lind-Mehlum U 检验、以及对尾端离群值缩尾/剔尾稳健性）。",
+    "expectedMetricKeys": [
+      {
+        "key": "b_linear_raw",
+        "label": "全样本一次项系数b"
+      },
+      {
+        "key": "a_quad_raw",
+        "label": "全样本二次项系数a"
+      },
+      {
+        "key": "x_sym_raw",
+        "label": "全样本对称轴拐点X_sym"
+      },
+      {
+        "key": "age_p95",
+        "label": "全样本企业年龄P95分位数"
+      },
+      {
+        "key": "pct_left_of_xsym",
+        "label": "位于拐点左侧样本百分比"
+      },
+      {
+        "key": "quad_p_clean",
+        "label": "剔除高龄离群点后二次项p值"
+      },
+      {
+        "key": "linear_slope_clean",
+        "label": "主体样本纯线性年龄斜率"
+      }
+    ]
+  },
+  {
+    "id": "Q027",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "二次多项式结构性高 VIF、均值中心化不变性实证核验与严禁删除一次项铁律",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q027_centered_vif.csv",
+        "relativePath": "datasets/Q027_centered_vif.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q027_centered_vif.csv"
+      }
+    ],
+    "prompt": "【多项式结构性高 VIF 中心化解法与真实倒 U 型检验实证题 · Chap 3】请读取数据集 `studio/eval/fe100/datasets/Q027_centered_vif.csv`（$N = 250$ 家企业截面数据，字段含：创新效率 `innov_eff`、企业年龄 `age`、年龄平方 `age2`、资产负债率 `lev`、托宾 Q 值 `tobin_q`）。在估计二次回归 $\\text{innov\\_eff} = \\beta_0 + b \\cdot \\text{age} + a \\cdot \\text{age2} + \\gamma_1 \\text{lev} + \\gamma_2 \\text{tobin\\_q} + e$（HC1 稳健标准误）后，某学生运行 `estat vif` 发现 `age` 与 `age2` 的 VIF 均超过 20（$>10$），惊慌失措欲删掉一次项 `age` 只留 `age2`。请通过精确计算予以纠正并报告以下指标（括号内为标准键名 key）：\n1. 原始未中心化二次模型的拟合优度 $R^2$（`r2_quad_raw`）、二次项系数 $a$（`a_quad_coef`）、倒 U 型拐点 $X_{\\text{sym}} = -b/(2a)$（`x_sym_peak`）、Lind-Mehlum 复合 U 检验统计量 $t_{\\text{LM}} = \\min(|t_{\\min}|, |t_{\\max}|)$（`lind_mehlum_t`），以及原始 `age` 的 VIF（`vif_age_raw`）和 `age2` 的 VIF（`vif_age2_raw`）。\n2. 计算样本年龄均值 $\\overline{\\text{age}}$（`age_sample_mean`），构造均值中心化变量 $c\\_\\text{age} = \\text{age} - \\overline{\\text{age}}$ 与 $c\\_\\text{age2} = (c\\_\\text{age})^2$ 重新估计该回归：报告中心化后 $c\\_\\text{age}$ 的 VIF（`vif_cage_centered`）、$c\\_\\text{age2}$ 的 VIF（`vif_cage2_centered`），并验证中心化前后二次项系数 $a$ 的绝对差值（`abs_diff_a_coef`）。\n3. 若听信错误做法直接删除一次项 `age` 仅回归 $\\text{innov\\_eff} \\sim \\text{age2} + \\text{lev} + \\text{tobin\\_q}$，模型 $R^2$ 会暴跌至多少（`r2_wrong_drop_linear`）？为什么删除一次项在几何上彻底摧毁了倒 U 型峰值识别？",
+    "expectedMetricKeys": [
+      {
+        "key": "r2_quad_raw",
+        "label": "原始二次模型R2"
+      },
+      {
+        "key": "a_quad_coef",
+        "label": "二次项系数a"
+      },
+      {
+        "key": "x_sym_peak",
+        "label": "倒U型峰值拐点年龄"
+      },
+      {
+        "key": "lind_mehlum_t",
+        "label": "Lind-Mehlum复合U检验t统计量"
+      },
+      {
+        "key": "vif_age_raw",
+        "label": "未中心化age的VIF"
+      },
+      {
+        "key": "vif_age2_raw",
+        "label": "未中心化age2的VIF"
+      },
+      {
+        "key": "age_sample_mean",
+        "label": "样本年龄均值"
+      },
+      {
+        "key": "vif_cage_centered",
+        "label": "均值中心化后c_age的VIF"
+      },
+      {
+        "key": "vif_cage2_centered",
+        "label": "均值中心化后c_age2的VIF"
+      },
+      {
+        "key": "abs_diff_a_coef",
+        "label": "中心化前后二次项系数绝对差"
+      },
+      {
+        "key": "r2_wrong_drop_linear",
+        "label": "错误删除一次项后的R2"
+      }
+    ]
+  },
+  {
+    "id": "Q028",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "二次多项式回归均值中心化等价定理严格证明、一次项不可省略性与单调凹函数伪倒U辨析",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【多项式回归代数变换与非线性识别理论题 · Chap 3】围绕第三章 P37–44 的非线性二次项设定与 VIF 常见问题，完成以下三项严格数学证明：\n1. **均值中心化精确重参数化与拐点不变性证明**：设原始二次回归模型为 $y_i = \\beta_0 + b x_i + a x_i^2 + \\gamma' w_i + e_i$，记样本均值为 $\\bar{x}$，构造中心化模型 $y_i = \\beta_0^* + b^* (x_i - \\bar{x}) + a^* (x_i - \\bar{x})^2 + \\gamma^{*\\prime} w_i + e_i^*$。请通过多项式恒等展开与 OLS 投影子空间唯一性严格证明：\n   （a）两组 OLS 估计量满足精确一一映射 $a^* \\equiv a$、$b^* \\equiv b + 2a\\bar{x}$、$\\beta_0^* \\equiv \\beta_0 + b\\bar{x} + a\\bar{x}^2$、$\\gamma^* \\equiv \\gamma$，且每一点残差 $e_i^* \\equiv e_i$ 与 $R^2$ 恒等；\n   （b）中心化参数计算的还原拐点 $X_{\\text{sym}}^* = \\bar{x} - \\frac{b^*}{2a^*}$ 与原始拐点 $X_{\\text{sym}} = -\\frac{b}{2a}$ 恒等，并解释 $b^*$ 的直观经济学含义（即曲线在何处的边际斜率？）。\n2. **尺度变换/单位变换不改变一次项与二次项共线性？错或对的精确边界**：若仅对正变量做比例单位缩放 $\\tilde{x}_i = c \\cdot x_i$（$c > 0$，例如把年龄从年换算为月，未减去均值），$\\text{VIF}(\\tilde{x})$ 与 $\\text{VIF}(\\tilde{x}^2)$ 会下降吗？请给出严格证明。\n3. **严格单调凹函数产生显著负二次项的反例证明**：设真实经济关系在定义域 $x \\in [10, 50]$ 上为严格单调递增的对数生产函数 $y = \\ln(x)$（无任何倒 U 型下降段！）。用泰勒二阶展开证明在 $[10, 50]$ 上用二次多项式 $b x + a x^2$ 逼近 $\\ln(x)$ 时必然得到显著的 $a < 0$ 与 $b > 0$，证明为何此时对称轴 $-b/(2a)$ 必落在右端点附近或外部，从而说明 Lind-Mehlum 检验的不可或缺性。",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q029",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "顶刊控制变量选取法则（Kitchen-Sink P1–P5）与坏控制（Bad Control：中介阻断与对撞偏误）证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【控制变量选取纪律与坏控制因果偏误理论题 · Chap 3】第三章 P31–34 系统阐述了「大杂烩回归困境（Kitchen-Sink Dilemma）」与控制变量选取的五条优先级法则（Rules P1–P5），同时现代实证金融审稿严厉打击「坏控制（Bad Control，Angrist & Pischke 2009）」。请完成以下严谨论述与代数证明：\n1. **遗漏变量去偏 vs 方差膨胀的权衡与法则 P1–P5**：写出加入与核心解释变量 $X$ 相关的控制变量 $W$ 对 $\\hat{\\beta}_X$ 的双重影响（消除遗漏变量偏误 OVB vs 推高 $\\text{VIF}_X = 1/(1-R_X^2)$ 放大方差）。依据第三章 P1–P5 说明：（a）若某前定控制变量在经济理论上同时影响 $X$ 与 $Y$，但放入回归后其自身 $t$ 值不显著，能否将其删去以美化主结果？（b）何为 P5「Testing down 优于 Testing up，而在期刊三线表中反向由简到繁列示」？\n2. **坏控制类型一（结果后中介渠道阻断 Overcontrol Bias）代数证明**：设研究「高管海外经历 $X_i$ 对企业市场估值 $\\text{TobinQ}_i$ ($Y_i$) 的总因果效应」。真实结构方程为：海外经历促进企业跨境研发与专利质量 $M_i = \\pi X_i + u_i$（$\\pi > 0$），进而提升估值 $Y_i = \\beta_{\\text{direct}} X_i + \\theta M_i + \\varepsilon_i$（$\\theta > 0$，$u_i \\perp X_i, \\varepsilon_i \\perp (X_i, u_i)$）。写出 $X$ 对 $Y$ 的真实总因果效应 $\\beta_{\\text{total}}$；证明若研究者把当期事后结果变量 $M_i$ 作为“控制变量”放入回归 $Y_i \\sim X_i + M_i$，估计出的 $X_i$ 系数是什么，为何严重低估总因果效应？\n3. **坏控制类型二（带未观测混淆的事后结果/对撞偏误 Collider Bias）代数证明**：在上述结构中，假设海外经历对估值真实无直接也无间接效应（$\\beta_{\\text{direct}} = 0$，但 $M_i = \\pi X_i + \\delta A_i + u_i$，$Y_i = \\lambda A_i + \\varepsilon_i$，其中 $A_i$ 为不可观测的企业内生战略雄心，$A_i \\perp X_i$，$\\pi > 0, \\delta > 0, \\lambda > 0$）。证明：不控制 $M_i$ 时 OLS($Y \\sim X$) 严格无偏（$\\text{plim}\\,\\hat{\\beta}_X = 0$）；一旦错误控制事后对撞变量 $M_i$ 做 OLS($Y \\sim X + M$)，反而凭空制造出显著为负的伪因果偏误 $\\text{plim}\\,\\hat{\\beta}_{X|M} < 0$！",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q030",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "遗漏变量偏误样本恒等式（β_short ≡ β_long + γ·δ）精确核验与坏控制扭曲实算",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q030_ovb_bad_control.csv",
+        "relativePath": "datasets/Q030_ovb_bad_control.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q030_ovb_bad_control.csv"
+      }
+    ],
+    "prompt": "【遗漏变量偏误恒等式与坏控制陷阱实证题 · Chap 3】请读取数据集 `studio/eval/fe100/datasets/Q030_ovb_bad_control.csv`（$N = 400$ 家制造业企业观测，字段含：企业全要素生产率 `tfp`、高管海外经历指数 `overseas_exp`、高管上任前一年企业前定规模 `pre_size`、以及高管上任后企业当期产出的专利数量 `post_patent`）。我们要识别 `overseas_exp` 对 `tfp` 的总因果效应，请估计四个回归（HC1 稳健标准误）并精确报告核心指标（括号内为标准键名 key）：\n1. **短回归（遗漏前定混淆变量 `pre_size`）**：估计 $\\text{tfp} \\sim \\text{overseas\\_exp}$，报告 `overseas_exp` 的短回归系数（`beta_short`）。\n2. **正确基准回归（仅控制前定好控制 `pre_size`）**：估计 $\\text{tfp} \\sim \\text{overseas\\_exp} + \\text{pre\\_size}$，报告 `overseas_exp` 的基准总效应系数（`beta_clean`）与 `pre_size` 的系数 $\\hat{\\gamma}$（`gamma_presize`）。\n3. **辅助回归与精确 OVB 公式验证**：将遗漏变量对核心解释变量做辅助回归 $\\text{pre\\_size} \\sim \\text{overseas\\_exp}$，报告辅助回归斜率 $\\hat{\\delta}$（`delta_aux`）以及遗漏变量偏误乘积项 $\\hat{\\gamma} \\times \\hat{\\delta}$（`ovb_product`），在样本层面核验 $\\hat{\\beta}_{\\text{short}} - (\\hat{\\beta}_{\\text{clean}} + \\hat{\\gamma}\\hat{\\delta})$ 是否恒等于 0。\n4. **坏控制误设回归（错误加入事后结果变量 `post_patent`）**：估计 $\\text{tfp} \\sim \\text{overseas\\_exp} + \\text{pre\\_size} + \\text{post\\_patent}$，报告此时 `overseas_exp` 的系数（`beta_bad_control`），并从「中介阻断 + 潜在禀赋对撞偏误」双重机制解释为何错误控制事后专利产出将显著为正的总因果效应彻底扭曲甚至翻转为负值！",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_short",
+        "label": "遗漏前定规模的短回归系数"
+      },
+      {
+        "key": "beta_clean",
+        "label": "控制前定规模的正确基准系数"
+      },
+      {
+        "key": "gamma_presize",
+        "label": "基准回归中pre_size系数γ"
+      },
+      {
+        "key": "delta_aux",
+        "label": "辅助回归pre_size对overseas_exp斜率δ"
+      },
+      {
+        "key": "ovb_product",
+        "label": "遗漏变量偏误乘积γ*δ"
+      },
+      {
+        "key": "beta_bad_control",
+        "label": "错误加入事后坏控制后的系数"
+      }
+    ]
+  }
+]

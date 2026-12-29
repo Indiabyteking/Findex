@@ -1,0 +1,358 @@
+[
+  {
+    "id": "Q011",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "CSMAR 宽表自然语言检索核心会计科目（A001/B001/C001代码体系）与应计指标构造",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q011_csmar_wide41.csv",
+        "relativePath": "datasets/Q011_csmar_wide41.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q011_csmar_wide41.csv"
+      }
+    ],
+    "prompt": "【CSMAR 宽表变量检索与财务比率构造实证题 · 提纲 1-2】请读取数据集 `studio/eval/fe100/datasets/Q011_csmar_wide41.csv`（共 150 家上市公司 2024 年合并年报宽表，含 41 个采用国泰安 CSMAR 标准字母数字编码的原始字段，无中文表头）。请利用 CSMAR 资产负债表（`A` 开头）、利润表（`B` 开头）与现金流量表（`C` 开头）编码规范完成以下任务：\n1. 在 41 列宽表中精准检索并指认以下七个核心科目的精确字段代码：资产总计、负债合计、所有者权益合计、营业总收入、净利润、经营活动产生的现金流量净额、以及应收账款净额与固定资产净额，并核验会计恒等式「资产总计 = 负债合计 + 所有者权益合计」的最大绝对残差（键名 `acct_identity_max_gap`）。\n2. 逐家公司构造五个标准实证财务指标并计算全样本算术均值（括号内为标准键名 key）：\n   - 总资产净利润率 $\\text{ROA} = \\text{净利润} / \\text{资产总计}$（均值键名 `mean_roa`）；\n   - 资产负债率 $\\text{Lev} = \\text{负债合计} / \\text{资产总计}$（均值键名 `mean_lev`）；\n   - 总资产周转率 $\\text{Turnover} = \\text{营业总收入} / \\text{资产总计}$（均值键名 `mean_turnover`）；\n   - 经营现金流资产比 $\\text{OCF\\_TA} = \\text{经营现金流净额} / \\text{资产总计}$（均值键名 `mean_ocf_ta`）；\n   - 总应计项目资产比 $\\text{Accruals} = (\\text{净利润} - \\text{经营现金流净额}) / \\text{资产总计}$（均值键名 `mean_accruals`）。\n3. 说明 CSMAR 编码体系中 `B001100000`（营业总收入）与 `B001201000`（营业成本）、`C001000000`（经营现金流净额）与 `C002006000`（购建固定资产无形资产支付的现金 CapEx）的区分要点，解释为何实证公司金融中总应计项目均值通常为负值。",
+    "expectedMetricKeys": [
+      {
+        "key": "acct_identity_max_gap",
+        "label": "会计恒等式最大绝对误差"
+      },
+      {
+        "key": "mean_roa",
+        "label": "ROA全样本均值"
+      },
+      {
+        "key": "mean_lev",
+        "label": "资产负债率全样本均值"
+      },
+      {
+        "key": "mean_turnover",
+        "label": "总资产周转率全样本均值"
+      },
+      {
+        "key": "mean_ocf_ta",
+        "label": "经营现金流资产比全样本均值"
+      },
+      {
+        "key": "mean_accruals",
+        "label": "总应计项目资产比全样本均值"
+      }
+    ]
+  },
+  {
+    "id": "Q012",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "CSMAR 财务报表 Typrep=='A' 合并报表与 Accper 年报('12-31')双重排雷",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q012_csmar_typrep_accper.csv",
+        "relativePath": "datasets/Q012_csmar_typrep_accper.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q012_csmar_typrep_accper.csv"
+      }
+    ],
+    "prompt": "【CSMAR 财务报表重码排雷与流量折算偏误实证题 · 提纲 1-2】请读取数据集 `studio/eval/fe100/datasets/Q012_csmar_typrep_accper.csv`（某初学者从国泰安 CSMAR 直接全选导出的 2023–2024 年企业财务表，字段含：`Stkcd` 证券代码、`Accper` 会计期间、`Typrep` 报表类型、`A001000000` 资产总计、`A002000000` 负债合计、`B001100000` 营业总收入）。请完成以下数据排雷与偏差量化：\n1. 检查原始表的总行数（`raw_n`），统计其中因混入母公司报表（`Typrep == 'B'`）需剔除的行数（`dropped_parent_b`）以及在合并报表（`Typrep == 'A'`）中因属于半年报/三季报（非 `12-31` 结尾）需剔除的行数（`dropped_interim_a`），确认严格保留「合并年报（`Typrep == 'A'` 且 `Accper` 以 `12-31` 结尾）」后的干净企业-年面板观测数（`clean_n`）且验证主键 `(Stkcd, Year)` 是否唯一。\n2. 对比排雷前（全表混算）与排雷后（仅合并年报）两个核心比率的算术均值：总资产周转率 $\\text{Turnover} = \\text{B001100000} / \\text{A001000000}$（排雷前键名 `raw_turnover_mean`、排雷后键名 `clean_turnover_mean`）以及资产负债率 $\\text{Lev} = \\text{A002000000} / \\text{A001000000}$（排雷前键名 `raw_lev_mean`、排雷后键名 `clean_lev_mean`）。\n3. 从集团控股架构与利润表流量期初累计制度两方面，阐明未过滤 `Typrep == 'B'` 与非 `12-31` 期间为何会同时导致「同一年份同一公司重复入样（伪造自由度）」与「资产周转率/杠杆率严重向下低估」。",
+    "expectedMetricKeys": [
+      {
+        "key": "raw_n",
+        "label": "排雷前原始总行数"
+      },
+      {
+        "key": "dropped_parent_b",
+        "label": "剔除母公司报表(Typrep=B)行数"
+      },
+      {
+        "key": "dropped_interim_a",
+        "label": "剔除合并中报季报行数"
+      },
+      {
+        "key": "clean_n",
+        "label": "合并年报干净样本量"
+      },
+      {
+        "key": "raw_turnover_mean",
+        "label": "排雷前混算总资产周转率均值"
+      },
+      {
+        "key": "clean_turnover_mean",
+        "label": "排雷后合并年报总资产周转率均值"
+      },
+      {
+        "key": "raw_lev_mean",
+        "label": "排雷前混算资产负债率均值"
+      },
+      {
+        "key": "clean_lev_mean",
+        "label": "排雷后合并年报资产负债率均值"
+      }
+    ]
+  },
+  {
+    "id": "Q013",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "异构股票代码 stock6 归一化、重复披露去重与企业-城市跨粒度(1:1 + m:1)分步合并",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q013_firm_fin.csv",
+        "relativePath": "datasets/Q013_firm_fin.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q013_firm_fin.csv"
+      },
+      {
+        "name": "Q013_gov_info.csv",
+        "relativePath": "datasets/Q013_gov_info.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q013_gov_info.csv"
+      },
+      {
+        "name": "Q013_city_macro.csv",
+        "relativePath": "datasets/Q013_city_macro.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q013_city_macro.csv"
+      }
+    ],
+    "prompt": "【多源异构金融表清洗与跨粒度合并实证题 · 提纲 1-2】请读取三张异构数据表：\n- 主表 T1 `studio/eval/fe100/datasets/Q013_firm_fin.csv`（160 行企业-年财务数据：`raw_code` 含前导零丢失整数、`.SZ/.SH` 后缀与 `SH/SZ` 前缀混排的股票代码，`year`，`city`，`roa`，`ln_assets`）；\n- 治理表 T2 `studio/eval/fe100/datasets/Q013_gov_info.csv`（162 行董事会治理表：`sec_id` 异构证券代码，`fiscal_year`，`indep_ratio` 独董比例，`version` 披露版本，其中部分企业 2024 年含更正前旧记录排在前、最新记录 `latest` 排在后）；\n- 城市宏观表 T3 `studio/eval/fe100/datasets/Q013_city_macro.csv`（20 行城市-年宏观表：`city_name`，`year`，`ln_city_gdp`）。\n请严格执行多表合并规范并报告精确指标（括号内为标准键名 key）：\n1. 若不对股票代码做 6 位标准数字串（`stock6`）归一化而直接按原始字符串精确内连接 T1 与 T2，匹配行数为多少（`naive_exact_matched`）？\n2. 将股票代码统一归一化为 6 位数字代码（如 `2` $\\to$ `000002`、`SH600060` $\\to$ `600060`），对 T2 按 `(stock6, fiscal_year)` 保留最后一条最新记录（`duplicate: 'last'`）后与 T1 做 `1:1` 内连接，报告匹配后的样本行数（`step1_firm_matched`）。\n3. 将上一步结果再与城市宏观表 T3 按 `(city, year)` 执行跨粒度 `m:1` 内连接，报告最终进入回归的有效样本行数（`final_panel_n`），以及在该最终样本上以 HC1 稳健标准误估计 OLS 回归 $\\text{roa} = \\beta_0 + \\beta_1 \\text{indep\\_ratio} + \\beta_2 \\ln\\_\\text{assets} + \\beta_3 \\ln\\_\\text{city\\_gdp} + u$ 中 `indep_ratio` 的回归系数（`beta_indep_ratio`）与标准误（`se_indep_ratio`）。\n4. 说明深交所股票（`000xxx/002xxx`）经 Excel 保存 CSV 丢失前导零的危害，以及为何企业面板合并城市宏观表时若遗漏年份键仅按 `city` 连接会引发致命的 `m:m` 笛卡尔积爆炸。",
+    "expectedMetricKeys": [
+      {
+        "key": "naive_exact_matched",
+        "label": "未归一化直接字符串匹配行数"
+      },
+      {
+        "key": "step1_firm_matched",
+        "label": "stock6归一化去重后1:1内连接行数"
+      },
+      {
+        "key": "final_panel_n",
+        "label": "跨粒度m:1合并城市表后有效样本量"
+      },
+      {
+        "key": "beta_indep_ratio",
+        "label": "最终面板OLS独董比例系数"
+      },
+      {
+        "key": "se_indep_ratio",
+        "label": "最终面板OLS独董比例HC1标准误"
+      }
+    ]
+  },
+  {
+    "id": "Q014",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "应计盈余管理模型计量演进：基本 Jones、修正 Jones (Dechow 1995) 与业绩匹配 Kothari (2005)",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【盈余管理指标构建计量理论题 · Chap 3 & 提纲 1-2】在公司金融与会计实证研究中，操控性应计项目（Discretionary Accruals, $DA_{i,t}$）是最核心的盈余管理代理指标。请从计量经济学设定与识别角度严谨回答以下四个问题：\n1. 完整写出基本 Jones (1991) 模型与修正 Jones 模型（Dechow, Sloan & Sweeney, 1995）在「参数估计阶段」与「正常应计（$NDA_{i,t}$）拟合阶段」的精确方程。为什么修正 Jones 模型在分行业-年截面 OLS 拟合参数 $(\\hat{\\alpha}_1, \\hat{\\alpha}_2, \\hat{\\alpha}_3)$ 时仍使用 $\\Delta \\text{REV}_{i,t} / A_{i,t-1}$，而在计算正常应计时却必须替换为 $(\\Delta \\text{REV}_{i,t} - \\Delta \\text{REC}_{i,t}) / A_{i,t-1}$？\n2. 在标准 Jones 截面回归 $\\frac{TA_{i,t}}{A_{i,t-1}} = \\alpha_1 \\frac{1}{A_{i,t-1}} + \\alpha_2 \\frac{\\Delta \\text{REV}_{i,t}}{A_{i,t-1}} + \\alpha_3 \\frac{\\text{PPE}_{i,t}}{A_{i,t-1}} + \\varepsilon_{i,t}$ 中，全部变量均除以期初总资产 $A_{i,t-1}$ 且不包含常规常数截距项的计量经济学依据是什么（与加权最小二乘法 WLS 处理规模异方差有何等价关系）？\n3. Kothari, Leone & Wasley (2005 *JAE*) 指出修正 Jones 模型在极端盈利或高成长公司中存在严重第一类错误膨胀，其改进方程加入了哪一项关键变量（或匹配机制），消除了什么混淆偏误？\n4. 阐明中国 A 股分年度-分行业估计时的证监会（CSRC 2012）行业分类铁律（制造业 vs 非制造业代码位数）及每个「行业-年度」最小样本门槛（如剔除 $<10$ 或 $<15$ 家）的自由度依据，并区分有符号 $DA$ 与绝对值 $|DA|$ 适用的不同研究假说。",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q015",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "修正 Jones (Dechow 1995) vs 业绩匹配 Kothari (2005) 分行业-年操控性应计 |DA| 实算",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q015_jones_kothari_panel.csv",
+        "relativePath": "datasets/Q015_jones_kothari_panel.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q015_jones_kothari_panel.csv"
+      }
+    ],
+    "prompt": "【分行业-年度盈余管理 |DA| 测算与业绩混淆纠偏实证题 · Chap 3 & 提纲 1-2】请读取数据集 `studio/eval/fe100/datasets/Q015_jones_kothari_panel.csv`（62 家上市公司 2022–2024 年平衡面板共 186 行，字段含：`stkcd`、`year`、`nnindcd` 证监会 2012 行业代码 `C261/C392/F510/M740`、`high_perf` 高盈利零操纵成长企业标记 1/0，以及标准 CSMAR 财务列 `A001000000` 总资产、`B001100000` 营业收入、`A001111000` 应收账款、`A001212000` 固定资产、`B002000000` 净利润、`C001000000` 经营现金流、`roa`）。严格按 CSRC 行业分类规则（制造业门类 `C` 取前 2 位二级大类，非制造业取第 1 位门类字母）及单行业-年度最小有效样本数 `minGroupObs = 10` 的标准，分别估计无截距「修正 Jones 模型（Dechow et al. 1995）」与加入滞后一期 `roa` 的「业绩匹配 Kothari (2005) 模型」：\n1. 报告成功完成截面回归的行业-年度组数（`groups_estimated`）、因样本量不足 10 家被剔除的小行业-年度组数（`groups_skipped`）以及最终获得有效操控性应计估计值的企业-年观测数（`estimated_rows`）。\n2. 报告全样本有效观测下修正 Jones 模型 `|DA|` 均值（`mod_jones_abs_mean`）与 Kothari 模型 `|DA|` 均值（`kothari_abs_mean`）。\n3. 聚焦真实无盈余操纵的高盈利成长企业子样本（`high_perf == 1`），分别计算其在修正 Jones 模型下的 `|DA|` 均值（`highperf_mod_abs_mean`）与在 Kothari 模型下的 `|DA|` 均值（`highperf_kot_abs_mean`），据此论证 Kothari (2005) 如何纠正高盈利企业的虚假盈余管理误判。",
+    "expectedMetricKeys": [
+      {
+        "key": "groups_estimated",
+        "label": "有效估计行业-年组数"
+      },
+      {
+        "key": "groups_skipped",
+        "label": "小样本跳过行业-年组数"
+      },
+      {
+        "key": "estimated_rows",
+        "label": "有效DA估计企业-年行数"
+      },
+      {
+        "key": "mod_jones_abs_mean",
+        "label": "修正Jones全样本|DA|均值"
+      },
+      {
+        "key": "kothari_abs_mean",
+        "label": "Kothari模型全样本|DA|均值"
+      },
+      {
+        "key": "highperf_mod_abs_mean",
+        "label": "高盈利组修正Jones的|DA|均值"
+      },
+      {
+        "key": "highperf_kot_abs_mean",
+        "label": "高盈利组Kothari的|DA|均值"
+      }
+    ]
+  },
+  {
+    "id": "Q016",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "金融多表工程三大陷阱：m:m笛卡尔积膨胀核算、年报4月披露日历对齐（防前视偏差）与退市幸存者偏差",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【金融实证数据工程三大铁律推导题 · Chap 2 & 提纲 1-2】在整合 CSMAR 财务报表、月度股票收益与城市宏观面板构建实证主表时，必须严防三类破坏因果与样本有效性的底层工程错误。请完成以下推导与定量核算：\n1. **跨粒度合并漏键导致 `m:m` 笛卡尔积爆炸**：设某城市 $c$ 拥有 $M = 25$ 家持续经营上市公司，观测跨度均为 $T = 8$ 年（即企业-年主表在该城市有 $M \\times T$ 行，城市-年宏观表在该城市有 $T$ 行）。若研究者正确按双键 `(city, year)` 执行 `m:1` 合并，该城市产出多少行（键名 `correct_m1_rows`）？若粗心漏写 `year` 仅按单键 `city` 合并，会产生多少行（键名 `cartesian_mm_rows`），其中混入了多少条年份错配的虚假记录（键名 `spurious_mismatch_rows`）？这会对回归标准误造成什么后果？\n2. **财报会计期末日 vs 法定实际披露日的前视偏差（Look-Ahead Bias in Return Alignment）**：中国 A 股上市公司 $t-1$ 财年年报（会计期末为 $t-1$ 年 12 月 31 日）法定最晚披露截止日为 $t$ 年 4 月 30 日。证明为何在资产定价（如 Fama-French 账面市值比 BM 分组或基本面因子回测）中，用 $t-1$ 年年报财务指标预测 $t$ 年 1–4 月股票收益率构成致命前视偏差？写出 Fama & French (1992) 及 A 股标准的月度收益滞后对齐窗口。\n3. **在市样本筛选与幸存者偏差（Survivorship Bias）**：说明为何在下载 2010–2024 年 A 股面板时，若仅勾选「当前在市正常交易股票」而排除「已退市与历史曾 ST 股票」，会系统性扭曲哪些实证结论？",
+    "expectedMetricKeys": [
+      {
+        "key": "correct_m1_rows",
+        "label": "双键(city,year)正确m:1合并行数"
+      },
+      {
+        "key": "cartesian_mm_rows",
+        "label": "漏写year单键m:m笛卡尔积总行数"
+      },
+      {
+        "key": "spurious_mismatch_rows",
+        "label": "年份错配虚假膨胀记录数"
+      }
+    ]
+  },
+  {
+    "id": "Q017",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "个股向后固定历史窗口滚动 Abnormal 估计 vs 全样本混合回归前视偏差（FL）解剖",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q017_rolling_vs_pooled.csv",
+        "relativePath": "datasets/Q017_rolling_vs_pooled.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q017_rolling_vs_pooled.csv"
+      }
+    ],
+    "prompt": "【向后历史滚动窗口 vs 全样本混合回归前视偏差实证题 · Chap 3 & 提纲 1-2】请读取数据集 `studio/eval/fe100/datasets/Q017_rolling_vs_pooled.csv`（20 家企业 2021Q1–2024Q4 共 16 个季度平衡面板 320 行，字段含：`stkcd` 企业代码、`quarter` 季度编码、`q_num` 季度序号 1–16、`cost_ratio` 营业费用率、`rev_growth` 营收增速，其中行业自第 11 季度 `2023Q3` 起发生结构性成本关系跃迁）。我们需要构造异常费用率指标 $\\text{AbnCost}_{i,t} = \\text{cost\\_ratio}_{i,t} - \\widehat{\\text{cost\\_ratio}}_{i,t}$，请对比两种估计方案：\n1. **严格零前视个股向后历史滚动窗口方案（`entity_rolling`）**：对每家企业预测第 $t$ 季正常值时，**仅使用严格过去 6 个季度 $[t-6,\\; t-1]$**（`window = 6, minWindowObs = 6, strictPastWindow = true`，绝不含当期 $t$ 及任何未来期）拟合带截距个股 OLS；\n2. **错误的全样本混合回归方案（`pooled`）**：直接用全部 320 行全时段样本一次性拟合全局带截距 OLS 取残差。\n请计算并明确报告以下核心数值指标（括号内为标准键名 key）：\n- 向后滚动方案全表有效产出观测数（`rolling_est_rows`）及其全样本异常值均值（`rolling_all_mean`）与绝对值均值（`rolling_abs_mean`）；\n- 全样本混合回归方案有效观测数（`pooled_est_rows`）及其全样本异常值绝对值均值（`pooled_abs_mean`）；\n- 聚焦结构突变发生前的第 7–10 季度（`7 <= q_num <= 10`，当时未来第 11 季度的结构跃迁尚未发生！），分别计算向后滚动方案的异常值均值（`pre_shift_rolling_mean`）与全样本混合方案的异常值均值（`pre_shift_pooled_mean`），并量化两者之间的前视偏差绝对扭曲幅度（`fl_bias_gap` = $|\\text{pre\\_shift\\_rolling\\_mean} - \\text{pre\\_shift\\_pooled\\_mean}|$）。",
+    "expectedMetricKeys": [
+      {
+        "key": "rolling_est_rows",
+        "label": "向后滚动窗口有效估计行数"
+      },
+      {
+        "key": "rolling_all_mean",
+        "label": "向后滚动全样本异常值均值"
+      },
+      {
+        "key": "rolling_abs_mean",
+        "label": "向后滚动全样本|Abn|均值"
+      },
+      {
+        "key": "pooled_est_rows",
+        "label": "全样本混合回归估计行数"
+      },
+      {
+        "key": "pooled_abs_mean",
+        "label": "全样本混合回归|Abn|均值"
+      },
+      {
+        "key": "pre_shift_rolling_mean",
+        "label": "突变前(7-10季)向后滚动异常均值"
+      },
+      {
+        "key": "pre_shift_pooled_mean",
+        "label": "突变前(7-10季)全样本混合异常均值"
+      },
+      {
+        "key": "fl_bias_gap",
+        "label": "突变前前视偏差绝对扭曲幅度"
+      }
+    ]
+  },
+  {
+    "id": "Q018",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "面板机器学习指标构建中的三大前视泄露（FL）陷阱与零前视 Expanding/Rolling 防线",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【机器学习实证指标构建防前视偏差理论题 · Chap 3 & 提纲 1-2】近年来顶刊广泛使用正则化机器学习（如 Ridge 岭回归、LASSO 与 Elastic-Net）在企业-年或股票-月度面板中融合高维财务/文本特征，构建「企业违约风险预期指数」「管理层语调预期收益指标」或「AI 预测投资效率指标」作为第二阶段计量回归的核心变量。请从审稿人视角严密剖析初学者最易犯的**三大隐蔽前视泄露（Forward-Looking Leakage, FL）错误**，并给出严格零前视的数学构造流程：\n1. 为什么在面板数据上使用 `sklearn` 默认的「全样本随机 K 折交叉验证（Random K-Fold CV）」挑选惩罚超参数 $\\lambda$ 并输出交叉验证预测值会造成严重跨期前视泄露？\n2. 为什么即使按时间切分了训练期与预测期，若在切分前先对全表特征执行了一次全局 `StandardScaler().fit_transform(X)` 标准化、全局缩尾（Whole-Sample Winsorization）或全表均值缺失插补，依然构成前视偏差？\n3. 写出预测第 $t$ 期指标 $\\hat{y}_{i,t}$（预测步长滞后 $h \\ge 1$）时，同时满足「严格历史训练窗（Expanding vs Rolling）」「仅训练集内标准化变换」与「历史末端步进验证（Walk-Forward Validation）优选 $\\lambda_t$」的三步数学公式，并说明初始预热训练期（$t < T_{\\text{init}}$）为何必须留空（`NA`）而严禁回填样本内拟合值，以及对比 Expanding 扩展窗口与 Rolling 固定滚动窗口各自的适用场景。",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q019",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "零前视扩展窗口 (Expanding Window) Ridge 岭回归指标构建与前视泄露 R² 膨胀实测",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q019_ml_ridge_expanding.csv",
+        "relativePath": "datasets/Q019_ml_ridge_expanding.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q019_ml_ridge_expanding.csv"
+      }
+    ],
+    "prompt": "【零前视扩展窗口 Ridge 机器学习指标构建实证题 · Chap 3 & 提纲 1-2】请读取数据集 `studio/eval/fe100/datasets/Q019_ml_ridge_expanding.csv`（45 家企业 2017–2024 年共 8 期平衡面板 360 行，字段含：`stkcd` 企业代码、`year` 年份、`target_y` 待拟合基本面效率目标、以及 10 个高共线特征 `f1`–`f10`）。请严格遵循零前视偏差（No-FL）规程调用 `ml_indicator`（或等价严格因果步进算法）构建扩展窗口 Ridge 预测指标，参数设定为：`method = 'ridge'`、`windowScheme = 'expanding'`、`minTrainPeriods = 3`、`forecastLag = 1`、候选惩罚网格 `lambdas = [0.02, 0.1, 0.5, 2.0, 8.0]`（每个滚动步仅在历史训练窗内部用末端历史期做 Walk-Forward 验证选优 $\\lambda$，且仅用历史训练集均值/样本标准差做 Z-score 标准化，对 $\\frac{1}{n}\\|y - \\beta_0 - X_{\\text{std}} w\\|_2^2 + \\lambda \\|w\\|_2^2$ 求解）。请明确报告以下核心数值指标（括号内为标准键名 key）：\n1. 初始训练预热期严格留空（不回填）的行数（`warmup_na_rows`）与真实无前视样本外预测产出行数（`oos_predicted_rows`）；\n2. 严格无前视样本外去均值拟合优度 $R^2_{\\text{OOS}}$（`oos_r2_demean`）与零基准样本外 $R^2_{\\text{OOS},0}$（`oos_r2_zero`）；\n3. 全样本带前视泄露（使用全表 360 行标准化并在首档 $\\lambda=0.02$ 下全样本拟合）的朴素样本内 $R^2$（`naive_fl_r2`），以及末端期绝对权重排名第一的特征标准化权重（`top1_std_weight`）。\n4. 对比 `naive_fl_r2` 与 `oos_r2_demean` 的差距，说明全样本混合拟合在存在宏观年份漂移与多特征共线时如何夸大指标预测力。",
+    "expectedMetricKeys": [
+      {
+        "key": "warmup_na_rows",
+        "label": "初始预热期严格留空行数"
+      },
+      {
+        "key": "oos_predicted_rows",
+        "label": "无前视样本外有效预测行数"
+      },
+      {
+        "key": "oos_r2_demean",
+        "label": "零前视样本外去均值R2"
+      },
+      {
+        "key": "oos_r2_zero",
+        "label": "零前视样本外零基准R2"
+      },
+      {
+        "key": "naive_fl_r2",
+        "label": "含前视泄露全样本朴素R2"
+      },
+      {
+        "key": "top1_std_weight",
+        "label": "末端窗口首要特征标准化权重"
+      }
+    ]
+  },
+  {
+    "id": "Q020",
+    "chapter": 3,
+    "chapterTitle": "Chap 3 线性回归进阶、OOS预测与U型检验",
+    "topic": "零前视固定滚动窗口 (Rolling Window) LASSO 软阈值稀疏特征筛选与样本外评估",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q020_ml_lasso_rolling.csv",
+        "relativePath": "datasets/Q020_ml_lasso_rolling.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q020_ml_lasso_rolling.csv"
+      }
+    ],
+    "prompt": "【零前视固定滚动窗口 LASSO 稀疏指标构建实证题 · Chap 3 & 提纲 1-2】请读取数据集 `studio/eval/fe100/datasets/Q020_ml_lasso_rolling.csv`（50 家企业 2016–2024 年共 9 期平衡面板 450 行，字段含：`stkcd`、`year`、目标变量 `y_score` 及 7 个候选特征 `s1, s2, n1, n2, n3, n4, n5`）。请采用严格零前视固定滚动窗口 LASSO 算法（参数：`method = 'lasso'`、`windowScheme = 'rolling'`、定长滚动历史期 `rollingPeriods = 4`、最小起始训练期 `minTrainPeriods = 3`、预测滞后 `forecastLag = 1`、候选 L1 惩罚网格 `lambdas = [0.04, 0.10, 0.20, 0.50]`，目标函数 $\\frac{1}{2n}\\|y_c - X_{\\text{std}} w\\|_2^2 + \\lambda \\|w\\|_1$ 软阈值坐标下降求解）完成指标构造并报告（括号内为标准键名 key）：\n1. 样本外有效预测总行数（`oos_predicted_rows`）、零前视样本外去均值 $R^2_{\\text{OOS}}$（`lasso_oos_r2`）及零基准 $R^2_{\\text{OOS},0}$（`lasso_oos_r2_zero`）；\n2. 末端滚动窗口（利用 2020–2023 共 4 年历史预测 2024 年）中被 LASSO 选中的非零特征个数（`selected_nonzero_count`），以及特征 `s1` 的末端标准化权重（`weight_s1`）与 `s2` 的末端标准化权重（`weight_s2`）；\n3. 从几何棱角与软阈值算子 $S(z, \\lambda) = \\text{sign}(z)\\max(|z|-\\lambda, 0)$ 角度，解释为何 LASSO（L1 正则化）能将纯噪声特征 `n1`–`n5` 的系数精确压缩至 $0$ 实现自动变量选择，而 Ridge（L2 正则化）只能将系数渐近收缩却不会精确等于 $0$。",
+    "expectedMetricKeys": [
+      {
+        "key": "oos_predicted_rows",
+        "label": "滚动窗口LASSO有效样本外预测行数"
+      },
+      {
+        "key": "lasso_oos_r2",
+        "label": "LASSO零前视样本外去均值R2"
+      },
+      {
+        "key": "lasso_oos_r2_zero",
+        "label": "LASSO零前视样本外零基准R2"
+      },
+      {
+        "key": "selected_nonzero_count",
+        "label": "末端窗口非零选中特征数"
+      },
+      {
+        "key": "weight_s1",
+        "label": "末端窗口s1标准化权重"
+      },
+      {
+        "key": "weight_s2",
+        "label": "末端窗口s2标准化权重"
+      }
+    ]
+  }
+]

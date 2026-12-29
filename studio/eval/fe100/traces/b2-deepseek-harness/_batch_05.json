@@ -1,0 +1,376 @@
+[
+  {
+    "id": "Q041",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "独立混合横截面 DoD（Kiel & McClain 垃圾焚烧炉样本构成漂移偏误）vs 追踪面板 DID 实算对比",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q041_pooled_dod.csv",
+        "relativePath": "datasets/Q041_pooled_dod.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q041_pooled_dod.csv"
+      },
+      {
+        "name": "Q041_panel_did.csv",
+        "relativePath": "datasets/Q041_panel_did.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q041_panel_did.csv"
+      }
+    ],
+    "prompt": "【混合横截面 DoD 样本构成偏误 vs 追踪面板 DID 实证题 · Chap 5】对应第五章 S8–19 精讲的 Kiel & McClain (1995) 垃圾焚烧炉选址与周边房价（千元）案例，请读取两套数据结构截然不同的数据表：\n- T1 `studio/eval/fe100/datasets/Q041_pooled_dod.csv`（**独立混合横截面 Pooled Cross-Section**，$N = 320$ 套不同成交房屋：1978 年动工前 160 套 + 1981 年运营后另一批成交的 160 套，字段含 `year, y81, nearinc, y81_nearinc, rprice, area, house_age`）；\n- T2 `studio/eval/fe100/datasets/Q041_panel_did.csv`（**平衡追踪面板 Panel Data**，同一批 140 套住宅在 1978 与 1981 年的重复观测共 $N = 280$ 行，字段含 `house_id, year, y81, nearinc, y81_nearinc, rprice`）。\n请执行以下回归并报告核心数值（括号内为标准键名 key）：\n1. 在混合横截面 T1 上，先估计未控制房屋特征的朴素双重差分 $\\text{rprice} \\sim \\text{y81\\_nearinc} + \\text{y81} + \\text{nearinc}$（HC1 标准误），报告交互项 `y81_nearinc` 的系数（`beta_dod_naive`）及其双侧 $p$ 值（`p_dod_naive`）；随后加入房屋面积 `area` 与房龄 `house_age` 重估，报告控制样本构成差异后的 `y81_nearinc` 系数（`beta_dod_controlled`）。\n2. 在追踪面板 T2 上，估计双向固定效应面板 DID（控制房屋固定效应 `house_id` 与年份固定效应 `year`，按 `house_id` 聚类标准误），报告 `y81_nearinc` 的净因果效应系数（`beta_panel_did`）与聚类标准误（`se_panel_did`）；再对 T2 做带常数截距的一阶差分回归 $\\Delta \\text{rprice}_i = \\alpha_1 + \\alpha_2 \\Delta(\\text{y81\\_nearinc}_i) + \\Delta u_i$，报告一阶差分估计系数 $\\hat{\\alpha}_2$（`beta_panel_fd`）。\n3. 为什么在独立混合横截面 T1 中，不控制 `area` 与 `house_age` 会导致垃圾焚烧炉的负向邻避效应几乎消失（样本构成漂移 Composition Shift），而在追踪面板 T2 中即便完全没有面积和地段变量也能精准识别真实负效应？",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_dod_naive",
+        "label": "混合截面未控制特征朴素DoD系数"
+      },
+      {
+        "key": "p_dod_naive",
+        "label": "混合截面朴素DoD的p值"
+      },
+      {
+        "key": "beta_dod_controlled",
+        "label": "混合截面控制面积房龄后DoD系数"
+      },
+      {
+        "key": "beta_panel_did",
+        "label": "追踪面板TWFE的DID系数"
+      },
+      {
+        "key": "se_panel_did",
+        "label": "追踪面板TWFE聚类标准误"
+      },
+      {
+        "key": "beta_panel_fd",
+        "label": "追踪面板带截距一阶差分系数"
+      }
+    ]
+  },
+  {
+    "id": "Q042",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "两期平衡面板 (T=2) 固定效应与一阶差分严格代数恒等定理（β̂_FE ≡ β̂_FD）及 T≥3 分化机理",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【面板数据 T=2 时 FE ≡ FD 严格恒等证明题 · Chap 5】第五章 S25 核心定理指出：「在两期（$T = 2$）平衡面板中，组内固定效应（Within FE）估计量与一阶差分（First-Difference, FD）估计量在数值上严格恒等！」请给出完整的代数证明与边界辨析：\n1. **单向个体固定效应 vs 无截距一阶差分的代数恒等证明**：设 $T = 2$ 面板模型为 $y_{it} = \\alpha_i + x_{it}'\\beta + u_{it}$（$i = 1, \\dots, N;\\; t = 1, 2$，$x_{it}$ 为 $K \\times 1$ 时变解释变量向量）。写出每个个体两期的组内去均值向量 $\\ddot{x}_{i1} = x_{i1} - \\bar{x}_i$ 与 $\\ddot{x}_{i2} = x_{i2} - \\bar{x}_i$（其中 $\\bar{x}_i = \\frac{x_{i1}+x_{i2}}{2}$）关于一阶差分向量 $\\Delta x_{i2} = x_{i2} - x_{i1}$ 的精确表达式，代入多变量矩阵公式 $\\hat{\\beta}_{\\text{FE}} = \\left(\\sum_{i=1}^N \\sum_{t=1}^2 \\ddot{x}_{it}\\ddot{x}_{it}'\\right)^{-1} \\left(\\sum_{i=1}^N \\sum_{t=1}^2 \\ddot{x}_{it}\\ddot{y}_{it}\\right)$，逐步推导出 $\\hat{\\beta}_{\\text{FE}} \\equiv \\hat{\\beta}_{\\text{FD}}$，并同时核对两者的经典同方差标准误（注意 FE 残差自由度 $2N - N - K = N - K$ 与 FD 残差自由度 $N - K$）是否也严格相等！\n2. **含时期虚拟变量的双向固定效应（TWFE）对应法则**：若原方程包含第二期时间固定效应 $y_{it} = \\alpha_i + \\delta_2 \\cdot \\mathbf{1}(t=2) + x_{it}'\\beta + u_{it}$，在 $T=2$ 时一阶差分回归必须如何设定才能与双向固定效应（Entity + Time FE）保持严格恒等？若一阶差分漏加常数截距项会导致什么错误？\n3. **当 $T \\ge 3$ 或存在样本权重/非平衡缺失时恒等性为何打破**：证明当 $T = 3$ 时 $\\hat{\\beta}_{\\text{FE}}$ 与 $\\hat{\\beta}_{\\text{FD}}$ 对各期观测赋予了不同的线性权矩阵，不再相等；但在严格外生性 $E[u_{it} \\mid X_i, \\alpha_i] = 0$ 下两者是否依然同时一致？若发现 $T \\ge 3$ 时 $\\hat{\\beta}_{\\text{FE}}$ 与 $\\hat{\\beta}_{\\text{FD}}$ 点估计相差悬殊甚至符号相反，提示违背了哪条核心假设？",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q043",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "T=2 机器精度 FE≡FD 验证与 T=6 随机游走扰动下 Wooldridge 自相关检验及 FD 效率反超实测",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q043_fe_fd_wooldridge.csv",
+        "relativePath": "datasets/Q043_fe_fd_wooldridge.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q043_fe_fd_wooldridge.csv"
+      }
+    ],
+    "prompt": "【FE vs FD 恒等定理与多期随机游走效率反转实证题 · Chap 5】请读取数据集 `studio/eval/fe100/datasets/Q043_fe_fd_wooldridge.csv`（$N = 120$ 家企业 2019–2024 年共 $T = 6$ 期平衡面板 720 行，字段含：`firm_id`, `year`, `y`, `x`）。请分两步执行精确面板估计并报告指标（括号内为标准键名 key）：\n1. **两期子样本（仅截取 `year <= 2020`，$T = 2$，共 240 行）恒等核验**：分别估计单向企业固定效应模型（控制 `firm_id` FE，按 `firm_id` 聚类标准误）与无截距一阶差分模型（`model = 'fd'`, `includeIntercept = false`，按 `firm_id` 聚类）。报告 $T=2$ 时 FE 估计系数（`beta_fe_t2`）、FD 估计系数（`beta_fd_t2`）以及两者绝对差值（`abs_diff_t2`）。\n2. **全样本六期面板（2019–2024，$T = 6$，共 720 行）效率反转与 Wooldridge (2002) 检验**：在全样本上重新估计单向企业固定效应模型与无截距一阶差分模型（均按 `firm_id` 聚类），并对一阶差分残差 $\\Delta \\hat{e}_{it}$ 对其滞后一期 $\\Delta \\hat{e}_{i,t-1}$ 回归执行 **Wooldridge (2002) 面板序列相关检验**（检验原误差 i.i.d. 对应的原假设 $H_0: \\rho_{\\Delta e} = -0.5$）。报告 $T=6$ 时 FE 系数（`beta_fe_t6`）及其企业聚类标准误（`se_fe_t6`）、FD 系数（`beta_fd_t6`）及其企业聚类标准误（`se_fd_t6`）、一阶差分残差自相关系数 $\\hat{\\rho}_{\\Delta e}$（`wooldridge_rho_de`）以及检验 $H_0: \\rho_{\\Delta e} = -0.5$ 的 Wooldridge $F$ 统计量（`wooldridge_f_stat`）。\n3. 结合实算的 `wooldridge_rho_de` 接近 $0$（强烈拒绝 $-0.5$）以及 `se_fd_t6 < se_fe_t6` 的实证事实，阐述为何在此数据生成机制下一阶差分（FD）严格比组内固定效应（FE）更有效！",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_fe_t2",
+        "label": "T=2子样本FE估计系数"
+      },
+      {
+        "key": "beta_fd_t2",
+        "label": "T=2子样本无截距FD估计系数"
+      },
+      {
+        "key": "abs_diff_t2",
+        "label": "T=2时FE与FD系数绝对差"
+      },
+      {
+        "key": "beta_fe_t6",
+        "label": "T=6全样本FE估计系数"
+      },
+      {
+        "key": "se_fe_t6",
+        "label": "T=6全样本FE聚类标准误"
+      },
+      {
+        "key": "beta_fd_t6",
+        "label": "T=6全样本FD估计系数"
+      },
+      {
+        "key": "se_fd_t6",
+        "label": "T=6全样本FD聚类标准误"
+      },
+      {
+        "key": "wooldridge_rho_de",
+        "label": "一阶差分残差自相关系数"
+      },
+      {
+        "key": "wooldridge_f_stat",
+        "label": "Wooldridge检验H0:ρ=-0.5的F值"
+      }
+    ]
+  },
+  {
+    "id": "Q044",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "T>2 差分误差 -0.5 自相关证明与随机效应（RE）复合误差等相关性及 GLS 准去均值因子 θ 极限推导",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【面板 FE/FD 效率边界与随机效应 GLS 准去均值推导题 · Chap 5】围绕第五章 S25 与 S31–34 的随机效应（Random Effects, RE）GLS 矩阵原理，完成以下严格数学证明与解析计算：\n1. 设面板模型 $y_{it} = \\alpha_i + \\beta x_{it} + e_{it}$（$T \\ge 3$），假设特质误差满足球形独立同分布 $e_{it} \\stackrel{\\text{i.i.d.}}{\\sim} (0, \\sigma_e^2)$。严格推导相邻两期一阶差分误差 $\\Delta e_{it} = e_{it} - e_{i,t-1}$ 与 $\\Delta e_{i,t-1} = e_{i,t-1} - e_{i,t-2}$ 的方差、协方差及一阶自相关系数 $\\operatorname{Corr}(\\Delta e_{it}, \\Delta e_{i,t-1})$（报告精确数值，键名 `iid_diff_autocorr`），解释为何这导致 $T \\ge 3$ 时 FD 丧失 BLUE 性质。\n2. 在随机效应模型 $y_{it} = \\beta_0 + \\beta_1 x_{it} + u_i + e_{it}$ 中（假设 $u_i \\perp X_i,\\; u_i \\sim \\text{IID}(0, \\sigma_u^2),\\; e_{it} \\sim \\text{IID}(0, \\sigma_e^2)$ 且 $u_i \\perp e_{it}$），记复合误差为 $\\varepsilon_{it} = u_i + e_{it}$。严格证明为何混合 OLS 不再有效：推导同一企业不同年份 $t \\neq s$ 的复合误差协方差 $\\operatorname{Cov}(\\varepsilon_{it}, \\varepsilon_{is})$ 与组内相关系数（Intraclass Correlation, $\\rho = \\operatorname{Corr}(\\varepsilon_{it}, \\varepsilon_{is})$）。\n3. 写出平衡面板（期数 $T$）消除上述组内等相关的 GLS **准去均值（Quasi-Demeaning）变换** $y_{it}^* = y_{it} - \\theta \\bar{y}_i,\\; x_{it}^* = x_{it} - \\theta \\bar{x}_i$ 中权重因子 $\\theta = 1 - \\sqrt{\\frac{\\sigma_e^2}{\\sigma_e^2 + T\\sigma_u^2}}$ 的三个边界极限：（i）$\\sigma_u^2 = 0$ 时 $\\theta$ 取何值、RE 退化为什么估计量？（ii）$T \\to \\infty$ 或 $\\sigma_u^2 / \\sigma_e^2 \\to \\infty$ 时 $\\theta$ 趋于何值、RE 收敛于什么估计量？最后代入 $\\sigma_u = 1.5,\\; \\sigma_e = 1.0,\\; T = 6$，精确计算组内相关系数 $\\rho$（键名 `re_icc_rho`）与准去均值因子 $\\theta$（键名 `re_gls_theta`）。",
+    "expectedMetricKeys": [
+      {
+        "key": "iid_diff_autocorr",
+        "label": "i.i.d.原误差下一阶差分误差自相关系数"
+      },
+      {
+        "key": "re_icc_rho",
+        "label": "随机效应复合误差组内相关系数ρ"
+      },
+      {
+        "key": "re_gls_theta",
+        "label": "RE-GLS准去均值权重θ"
+      }
+    ]
+  },
+  {
+    "id": "Q045",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "面板模型由一般到特殊顺序决策树（Hausman → 聚类稳健 Mundlak CRE → Breusch-Pagan LM）双表实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q045_panel_endog_fe.csv",
+        "relativePath": "datasets/Q045_panel_endog_fe.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q045_panel_endog_fe.csv"
+      },
+      {
+        "name": "Q045_panel_exog_re.csv",
+        "relativePath": "datasets/Q045_panel_exog_re.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q045_panel_exog_re.csv"
+      }
+    ],
+    "prompt": "【面板模型一般到特殊顺序选择树实证题 · Chap 5】请读取两张平衡企业面板数据（均为 $N = 90$ 家企业 $\\times T = 5$ 年 $= 450$ 行，字段均为 `firm_id, year, y, x, w`）：\n- 面板 A（T1）：`studio/eval/fe100/datasets/Q045_panel_endog_fe.csv`；\n- 面板 B（T2）：`studio/eval/fe100/datasets/Q045_panel_exog_re.csv`。\n请严格执行第五章 S36「由一般到特殊（General-to-Restricted）」面板模型顺序选择树，并报告精确指标（括号内为标准键名 key）：\n1. **在面板 A（T1）上**：依次估计混合 OLS、Swamy-Arora 随机效应 GLS（`model = 're'`）与个体固定效应 FE，报告 `x` 在三个模型中的估计系数：`t1_beta_ols`、`t1_beta_re`、`t1_beta_fe`，验证三者由混合偏误向真实值递进的夹逼排序（$\\hat{\\beta}_{\\text{OLS}} > \\hat{\\beta}_{\\text{RE}} > \\hat{\\beta}_{\\text{FE}}$）；同时对 `(x, w)` 执行按 `firm_id` 聚类的 **Mundlak (1978) 相关随机效应（CRE）Wald $\\chi^2$ 检验**，报告统计量（`t1_mundlak_chi2`）并给出面板 A 的模型选择结论。\n2. **在面板 B（T2）上**：先对 `(x, w)` 执行经典 Hausman $\\chi^2(2)$ 检验与聚类稳健 Mundlak CRE 检验，报告经典 Hausman $\\chi^2$ 统计量（`t2_hausman_chi2`）与 Mundlak 检验 $p$ 值（`t2_mundlak_p`）；在未能拒绝随机效应原假设后，继续执行 **Breusch-Pagan (1980) LM 随机效应检验**（Stata `xttest0` 单侧 `chibar2(01)` 统计量，检验 $H_0: \\sigma_u^2 = 0$），报告 BP-LM 统计量（`t2_bplm_stat`），以及面板 B 的 Swamy-Arora 随机效应组内相关系数 $\\hat{\\rho}$（`t2_re_rho`）与 GLS 准去均值权重 $\\hat{\\theta}$（`t2_re_theta`），给出面板 B 的最终模型选择结论并对比说明在面板 B 上 RE 相比 FE 的效率优势。",
+    "expectedMetricKeys": [
+      {
+        "key": "t1_beta_ols",
+        "label": "面板A混合OLS的x系数"
+      },
+      {
+        "key": "t1_beta_re",
+        "label": "面板A随机效应RE的x系数"
+      },
+      {
+        "key": "t1_beta_fe",
+        "label": "面板A固定效应FE的x系数"
+      },
+      {
+        "key": "t1_mundlak_chi2",
+        "label": "面板A聚类稳健Mundlak卡方值"
+      },
+      {
+        "key": "t2_hausman_chi2",
+        "label": "面板B经典Hausman卡方值"
+      },
+      {
+        "key": "t2_mundlak_p",
+        "label": "面板B聚类稳健Mundlak p值"
+      },
+      {
+        "key": "t2_bplm_stat",
+        "label": "面板B的Breusch-Pagan LM统计量"
+      },
+      {
+        "key": "t2_re_rho",
+        "label": "面板B随机效应组内相关系数ρ"
+      },
+      {
+        "key": "t2_re_theta",
+        "label": "面板B随机效应准去均值权重θ"
+      }
+    ]
+  },
+  {
+    "id": "Q046",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "Wooldridge Table 14.2 双向固定效应下工龄/年龄一次项精确共线吸收而二次项留存识别定理证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【双向固定效应年龄/工龄一次项共线吸收与二次项识别证明题 · Chap 5】第五章 S35 专门剖析了 Wooldridge 经典教材 Table 14.2（年轻男性对数工资面板回归：对比 Pooled OLS、RE 与 FE，包含受教育年限 `educ`、种族虚拟变量 `black`/`hispan`、工作经验一次项 `exper`、经验二次项 `exper^2`、工会状态 `union`、婚姻状态 `married` 及年份虚拟变量 `d81`–`d87`）。在同时控制个体固定效应 $\\alpha_i$ 与年份固定效应 $\\lambda_t$ 的双向固定效应（TWFE）回归中，软件自动剔除了 `educ`、`black`、`hispan` **以及随时间变化的经验一次项 `exper`**，**却完整保留并精确估出了经验二次项 `exper^2` 的系数与标准误**！许多初学者对此深感困惑：（a）`exper` 明明每年加 1 随时间变化，为什么会被固定效应剔除？（b）一次项 `exper` 都被共线剔除了，留着二次项 `exper^2` 难道不是违反了第三章“二次回归不可缺一次项”的铁律吗？请给出严格代数证明：\n1. 对样本期内无间断持续就业的个体（$\\text{exper}_{i,t} = e_{i,0} + (t - t_0)$，其中 $e_{i,0}$ 为个体在起始基期 $t_0$ 的初始工龄，或上市公司持续存续年限 $\\text{Age}_{i,t} = t - \\text{IPOYear}_i$），从线性子空间张成角度严格证明为何一次项 $\\text{exper}_{i,t}$ 与 $\\{\\alpha_i\\} \\cup \\{\\lambda_t\\}$ 发生 **100% 精确多重共线性**！\n2. 展开二次项 $\\text{exper}_{i,t}^2 = [e_{i,0} + (t - t_0)]^2$（或计算一阶差分 $\\Delta \\text{exper}_{i,t}^2$ 再减去同年份均值），严格证明**哪一个交叉项提供了既不随个体恒定、也不随年份同幅移动的二维交互变异**，从而令二次项系数 $a$ 在 TWFE 下完全可识别！\n3. 证明保留 $\\alpha_i + \\lambda_t + a \\cdot \\text{exper}_{i,t}^2$ **并未违背**第三章“不可人为约束一次项为 0”的原则（提示：真实一次项系数 $b$ 去了哪里？在此模型下能否单独解出工龄在某一具体资历点 $e^*$ 处的边际回报率 $b + 2a e^*$？为什么？）。",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q047",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "Wooldridge Table 14.2 双向固定效应一次项共线吸收实证核验与 Within/Between/Overall 三类面板 R²",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q047_twfe_exper_r2.csv",
+        "relativePath": "datasets/Q047_twfe_exper_r2.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q047_twfe_exper_r2.csv"
+      }
+    ],
+    "prompt": "【TWFE 共线吸收核验与 Within/Between/Overall 三类面板 R² 实证题 · Chap 5】请读取数据集 `studio/eval/fe100/datasets/Q047_twfe_exper_r2.csv`（仿照第五章 S35 Wooldridge Table 14.2 结构的 $N = 100$ 名经理人 2019–2024 年共 $T = 6$ 期持续追踪薪酬面板 600 行，字段含：`person_id`、`year`、对数薪酬 `lwage`、受教育年限 `educ`、工作资历一次项 `exper`、资历平方项 `exper2`、工会/协会虚拟变量 `union_d`、部门业绩 `roa_perf`）。请依次估计三种面板设定（均按 `person_id` 聚类标准误）并精确报告核心指标（括号内为标准键名 key）：\n1. **Swamy-Arora 随机效应 GLS 模型（`model = 're'`，含全部五个解释变量 `exper2, educ, exper, union_d, roa_perf`）**：验证不随时间变化的 `educ` 在 RE 中可被识别，并完整报告第五章 S26 & S38 定义的三类面板拟合优度：**Within $R^2$**（`re_within_r2`）、**Between $R^2$**（`re_between_r2`）与 **Overall $R^2$**（`re_overall_r2`）。\n2. **单向个体固定效应模型（仅控制 `person_id` FE，不控制年份 FE）**：报告该单向个体 FE 模型的组内拟合优度 Within $R^2$（`fe1way_within_r2`），并观察此时一次项 `exper` 是否被剔除、为什么？\n3. **双向固定效应模型（TWFE，同时控制 `person_id` FE 与 `year` FE）**：报告在 5 个原始解释变量（`educ, exper, exper2, union_d, roa_perf`）中因严格多重共线性被自动吸收剔除的变量个数（`twfe_dropped_vars_count`），以及留存可识别的二次项 `exper2` 回归系数（`twfe_beta_exper2`）、聚类标准误（`twfe_se_exper2`）和 `union_d` 系数（`twfe_beta_union`）。",
+    "expectedMetricKeys": [
+      {
+        "key": "re_within_r2",
+        "label": "RE模型的Within R2"
+      },
+      {
+        "key": "re_between_r2",
+        "label": "RE模型的Between R2"
+      },
+      {
+        "key": "re_overall_r2",
+        "label": "RE模型的Overall R2"
+      },
+      {
+        "key": "fe1way_within_r2",
+        "label": "单向个体FE的Within R2"
+      },
+      {
+        "key": "twfe_dropped_vars_count",
+        "label": "双向FE自动共线剔除变量个数"
+      },
+      {
+        "key": "twfe_beta_exper2",
+        "label": "双向FE中exper2精确识别系数"
+      },
+      {
+        "key": "twfe_se_exper2",
+        "label": "双向FE中exper2聚类标准误"
+      },
+      {
+        "key": "twfe_beta_union",
+        "label": "双向FE中union_d系数"
+      }
+    ]
+  },
+  {
+    "id": "Q048",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "xtsum 组内/组间方差分解与 Zhou (2001 JFE) 慢变量企业固定效应功效丧失与衰减放大实测",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q048_xtsum_zhou2001.csv",
+        "relativePath": "datasets/Q048_xtsum_zhou2001.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q048_xtsum_zhou2001.csv"
+      }
+    ],
+    "prompt": "【xtsum 方差分解与 Zhou (2001 JFE) 慢变量固定效应陷阱实证题 · Chap 5】第五章 S37 重点引介了 Zhou (2001 *Journal of Financial Economics*) 对公司金融盲目滥用企业固定效应（Firm FE）的著名批判。请读取数据集 `studio/eval/fe100/datasets/Q048_xtsum_zhou2001.csv`（$N = 120$ 家上市公司 2019–2024 年共 $T = 6$ 期治理面板 720 行，字段含：`stkcd`、`year`、企业价值 `tobin_q`、管理层持股比例 `mng_own`、控制变量 `roa_ctrl`）。请完成方差分解与三模型对比（均按 `stkcd` 企业聚类标准误），明确报告以下核心数值指标（括号内为标准键名 key）：\n1. 对管理层持股比例 `mng_own` 执行面板 `xtsum` 方差分解：报告全样本总标准差（`sd_overall`）、个体均值组间标准差（`sd_between`）、去均值组内标准差（`sd_within`）以及组内方差占总方差的比例 $\\text{sd\\_within}^2 / \\text{sd\\_overall}^2$（`within_var_share`，以 0–1 小数口径表示）。\n2. 分别采用混合 OLS、随机效应 RE GLS 与企业固定效应 Firm FE 估计 $\\text{tobin\\_q} \\sim \\text{mng\\_own} + \\text{roa\\_ctrl}$：报告混合 OLS 中 `mng_own` 的系数（`beta_pooled_ols`）、RE GLS 中 `mng_own` 的系数（`beta_re`）、以及企业固定效应 FE 中 `mng_own` 的系数（`beta_firm_fe`）及其双侧 $p$ 值（`p_firm_fe`）。\n3. 为什么在此数据中混合 OLS 与 RE 均高度显著地识别出 $>1.10$ 的正向激励效应，而一旦加入企业固定效应，系数立刻暴跌逾 75% 且统计不再显著？结合 `within_var_share < 0.15` 的事实，深入阐释 Zhou (2001 *JFE*) 指出的「抽干横截面信号 + 极剧放大测量误差衰减偏误」双重机制（不能简单武断地把 FE 不显著一概解释为“原正向关系完全是遗漏企业固定效应造成的伪相关”！）。",
+    "expectedMetricKeys": [
+      {
+        "key": "sd_overall",
+        "label": "mng_own总标准差"
+      },
+      {
+        "key": "sd_between",
+        "label": "mng_own组间标准差"
+      },
+      {
+        "key": "sd_within",
+        "label": "mng_own组内标准差"
+      },
+      {
+        "key": "within_var_share",
+        "label": "mng_own组内方差占比(小数)"
+      },
+      {
+        "key": "beta_pooled_ols",
+        "label": "混合OLS中mng_own系数"
+      },
+      {
+        "key": "beta_re",
+        "label": "随机效应RE中mng_own系数"
+      },
+      {
+        "key": "beta_firm_fe",
+        "label": "企业固定效应FE中mng_own系数"
+      },
+      {
+        "key": "p_firm_fe",
+        "label": "企业固定效应FE中mng_own双侧p值"
+      }
+    ]
+  },
+  {
+    "id": "Q049",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "Zhou (2001) 任意有限 T 下 FE vs OLS 衰减比严格推导、Hausman 非正定崩溃与 Mundlak (1978) CRE 定理",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【慢变量固定效应衰减放大定理与 Hausman 非正定 / Mundlak CRE 理论题 · Chap 5】结合第五章 S36–37 的面板模型选择与固定效应局限，完成以下三项严格数学证明与解析计算：\n1. **任意有限期 $T \\ge 2$ 下慢变量 FE 衰减偏误放大定理（Zhou 2001 *JFE*）**：设真实模型为 $y_{it} = \\alpha + \\beta x_{it}^* + v_{it}$（假设无个体效应内生混淆 $v_{it} \\perp x_{is}^*$），真实变量分解为持久组间成分与纯随机组内成分 $x_{it}^* = \\mu_i + \\xi_{it}$，其中 $\\mu_i \\stackrel{\\text{i.i.d.}}{\\sim} (0, \\sigma_\\mu^2)$，$\\xi_{it} \\stackrel{\\text{i.i.d.}}{\\sim} (0, \\sigma_\\xi^2)$；观测变量含独立白噪声测量误差 $x_{it} = x_{it}^* + e_{it}$，$e_{it} \\stackrel{\\text{i.i.d.}}{\\sim} (0, \\sigma_e^2)$。利用对任意有限 $T \\ge 2$ 恒成立的组内期望 $E[(\\xi_{it}-\\bar{\\xi}_i)^2] = \\frac{T-1}{T}\\sigma_\\xi^2$ 与 $E[(e_{it}-\\bar{e}_i)^2] = \\frac{T-1}{T}\\sigma_e^2$，在 $N \\to \\infty$（$T$ 固定）下严格推导出 $\\operatorname{plim}\\,\\hat{\\beta}_{\\text{OLS}}$ 与 $\\operatorname{plim}\\,\\hat{\\beta}_{\\text{FE}}$ 的精确闭式表达式！代入 $\\sigma_\\mu^2 = 0.90,\\; \\sigma_\\xi^2 = 0.10,\\; \\sigma_e^2 = 0.10$，精确计算混合 OLS 的信号保留比例 $\\operatorname{plim}(\\hat{\\beta}_{\\text{OLS}}/\\beta)$（键名 `ols_retention_ratio`）、固定效应 FE 的信号保留比例 $\\operatorname{plim}(\\hat{\\beta}_{\\text{FE}}/\\beta)$（键名 `fe_retention_ratio`）以及 FE 的相对衰减偏误比例 $1 - \\operatorname{plim}(\\hat{\\beta}_{\\text{FE}}/\\beta)$（键名 `fe_attenuation_pct`）。\n2. **经典 Hausman (1978) 协方差差矩阵 $\\hat{V}_{\\text{FE}} - \\hat{V}_{\\text{RE}}$ 出现非半正定（负卡方统计量）的两大成因**：证明经典公式 $\\operatorname{Var}(\\hat{\\beta}_{\\text{FE}} - \\hat{\\beta}_{\\text{RE}}) = \\operatorname{Var}(\\hat{\\beta}_{\\text{FE}}) - \\operatorname{Var}(\\hat{\\beta}_{\\text{RE}})$ 依赖哪一条核心渐近有效性前提？在有限样本或存在条件异方差/组内序列相关时为何该等式破裂并导致负卡方值？\n3. **Mundlak (1978) / Wooldridge 相关随机效应（CRE）辅助回归定理**：在线性设定 $u_i = \\psi + \\bar{x}_i'\\gamma + r_i$ 下将个体均值 $\\bar{x}_i$ 加入随机效应/混合回归 $y_{it} = \\beta_0 + x_{it}'\\beta + \\bar{x}_i'\\gamma + r_i + e_{it}$，用 Frisch-Waugh-Lovell 定理严格证明该回归中时变变量 $x_{it}$ 的 GLS/OLS 估计量**恒等于组内固定效应估计量 $\\hat{\\beta}_{\\text{FE}}$**，并说明检验 $H_0: \\gamma = 0$ 相比经典 Hausman 检验的三大实证优势。",
+    "expectedMetricKeys": [
+      {
+        "key": "ols_retention_ratio",
+        "label": "OLS信号保留比例plim(β_OLS/β)"
+      },
+      {
+        "key": "fe_retention_ratio",
+        "label": "FE信号保留比例plim(β_FE/β)"
+      },
+      {
+        "key": "fe_attenuation_pct",
+        "label": "FE相对衰减偏误比例"
+      }
+    ]
+  },
+  {
+    "id": "Q050",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "高维固定效应（reghdfe）单元素组（Singletons）迭代剔除、点估计不变性与嵌套聚类标准误自由度修正",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q050_reghdfe_singletons.csv",
+        "relativePath": "datasets/Q050_reghdfe_singletons.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q050_reghdfe_singletons.csv"
+      }
+    ],
+    "prompt": "【高维固定效应 reghdfe 单元素组剔除与聚类标准误自由度实证题 · Chap 5】在现代顶刊 Stata `reghdfe`（Correia, 2015）高维固定效应面板回归中，「自动迭代剔除单元素组（Singleton Groups，即在某一维固定效应类别下仅含唯一 1 条观测的样本）」与「嵌套聚类自由度修正」是保证标准误不被人为低估的关键规范。请读取数据集 `studio/eval/fe100/datasets/Q050_reghdfe_singletons.csv`（共 260 行企业面板观测，企业 `stkcd` 嵌套于 $G = 18$ 个城市聚类 `city_id`，含企业固定效应 `stkcd` 与行业×年份交互高维固定效应 `ind_year`，其中包含 52 家在样本末年新 IPO 仅出现 1 期的新上市企业）。请对模型 $\\text{y} \\sim \\text{x} + \\text{w} + \\text{FE}(\\text{stkcd}) + \\text{FE}(\\text{ind\\_year})$（按 `city_id` 城市层面聚类标准误）对比「保留单元素组（`dropSingletons = false`）」与「严格剔除单元素组（`dropSingletons = true`）」两种设定，明确报告以下核心数值指标（括号内为标准键名 key）：\n1. 未剔除单元素组时的表面总观测数（`n_keep_singletons`）、被识别并剔除的单元素组观测数（`singletons_dropped`）以及严格对齐 `reghdfe` 后的真实有效识别样本量（`n_drop_singletons`）。\n2. 对比两种设定下 `x` 的回归点估计系数（`beta_x`）及其绝对差值（`abs_beta_diff`），从组内去均值代数原理解释为何那 52 家新企业哪怕拥有截然不同的数据，对点估计的贡献也严格恒等于 0！\n3. 报告错误保留单元素组时的城市聚类标准误（`se_keep_wrong`）与 $t$ 统计量（`t_keep_wrong`），以及严格剔除单元素组后的正确城市聚类标准误（`se_drop_reghdfe`）与 $t$ 统计量（`t_drop_reghdfe`）。从聚类夹心矩阵小样本自由度修正因子 $\\frac{G}{G-1}\\frac{N-1}{N - K_{\\text{eff}}}$ 及嵌套固定效应吸收角度，阐明为何不剔除单元素组会虚增报告样本量并系统性低估聚类标准误（制造过度拒绝风险）！",
+    "expectedMetricKeys": [
+      {
+        "key": "n_keep_singletons",
+        "label": "保留单元素组时的表面观测数"
+      },
+      {
+        "key": "singletons_dropped",
+        "label": "剔除的单元素组观测数"
+      },
+      {
+        "key": "n_drop_singletons",
+        "label": "剔除单元素组后有效样本量"
+      },
+      {
+        "key": "beta_x",
+        "label": "高维FE下x的回归系数"
+      },
+      {
+        "key": "abs_beta_diff",
+        "label": "剔除前后点估计系数绝对差"
+      },
+      {
+        "key": "se_keep_wrong",
+        "label": "错误保留单元素组的聚类标准误"
+      },
+      {
+        "key": "t_keep_wrong",
+        "label": "错误保留单元素组的t统计量"
+      },
+      {
+        "key": "se_drop_reghdfe",
+        "label": "剔除单元素组后的正确聚类标准误"
+      },
+      {
+        "key": "t_drop_reghdfe",
+        "label": "剔除单元素组后的正确t统计量"
+      }
+    ]
+  }
+]

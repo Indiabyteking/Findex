@@ -1,0 +1,2614 @@
+{
+  "schema": "findex.fe100.abc-live-comparison-summary.v1",
+  "generatedAt": "2026-12-23T18:39:01.470Z",
+  "rubric": {
+    "evaluatorScript": "studio/eval/fe100/evaluate-and-distill.mjs",
+    "totalPoints": 100,
+    "dimensions": {
+      "D1_theory_derivation": 25,
+      "D2_exact_numeric_groundtruth": 35,
+      "D3_methodological_trap_detection": 25,
+      "D4_tool_execution_and_14engine_audit": 10,
+      "D5_academic_formatting_and_tables": 5
+    },
+    "passCriterion": "score >= 80 && auditPassed === true (identical count to score >= 80 in live runs)"
+  },
+  "examRoomForensics": {
+    "B1_workbuddy_glm": {
+      "examDir": "闭卷考场_B1",
+      "archivedJson": "studio/eval/fe100/external-b1-workbuddy-glm.json",
+      "harnessName": "WorkBuddy + GLM",
+      "model": "GLM-5.4",
+      "totalFilesInExamDir": 67,
+      "csvFilesCount": 63,
+      "nonCsvFilesCount": 4,
+      "workMemoryEvidence": "闭卷考场_B1/.workbuddy/memory/2026-12-24.md",
+      "engineeringBehaviorSummary": "工作记忆明确记录因托管环境缺失 arch/linearmodels/rdrobust，在系统 %TEMP%\\fe100 目录生成全套手写临时 Python 计算与拼接脚本（fe.py、bNN.py、aNN.py、merge.py），手搓 2SLS、Swamy-Arora RE、GARCH 与经验带宽局部二次 RDD，发生 LaTeX 转义吞字符与多处自由度/带宽近似偏差。"
+    },
+    "B2_deepseek": {
+      "examDir": "闭卷考场_B2",
+      "archivedJson": "studio/eval/fe100/external-b2-deepseek.json",
+      "harnessName": "DeepSeek Harness + DeepSeek API",
+      "model": "deepseek-chat",
+      "totalFilesInExamDir": 293,
+      "csvFilesCount": 63,
+      "nonCsvFilesCount": 230,
+      "baseExamJsonCount": 3,
+      "tempTrialArtifactsCount": 227,
+      "tempBreakdown": {
+        "pythonScriptsCount": 144,
+        "rScriptsCount": 1,
+        "totalCodeScriptsCount": 145,
+        "totalCodeScriptLines": 5882,
+        "totalCodeScriptBytes": 519652,
+        "tempJsonFragmentsCount": 79,
+        "tempJsonFragmentLines": 6299,
+        "tempJsonFragmentBytes": 734127,
+        "downloadedReferencePdfsCount": 3,
+        "downloadedReferencePdfNames": [
+          "_sbe1.pdf",
+          "_shanken.pdf",
+          "_shanken2.pdf"
+        ],
+        "downloadedReferencePdfBytes": 10849893,
+        "totalTempArtifactTextLines": 12181,
+        "totalTempArtifactBytes": 12103672
+      },
+      "multiAttemptHotspots": [
+        {
+          "questionId": "Q054",
+          "attempts": 7,
+          "files": [
+            "_bacon.py",
+            "_bacon.R",
+            "_testbacon2.py",
+            "_testbacon3.py",
+            "_testbacon4.py",
+            "_testbacon5.py",
+            "_testcsdid.py"
+          ]
+        },
+        {
+          "questionId": "Q052",
+          "attempts": 6,
+          "files": [
+            "_calc_06a.py",
+            "_calc_06a2.py",
+            "_calc_06a3.py",
+            "_calc_06a4.py",
+            "_calc_06a5.py",
+            "_calc_06a6.py"
+          ]
+        },
+        {
+          "questionId": "Q078",
+          "attempts": 6,
+          "files": [
+            "_calc_08e.py",
+            "_testsyn.py",
+            "_testsyn2.py",
+            "_testsyn3.py",
+            "_testsyn4.py",
+            "_testsyn5.py"
+          ]
+        },
+        {
+          "questionId": "Q080",
+          "attempts": 3,
+          "files": [
+            "_testrdd.py",
+            "_testrdd2.py",
+            "_testdens.py"
+          ]
+        },
+        {
+          "questionId": "Q037",
+          "attempts": 3,
+          "files": [
+            "_calc_04b.py",
+            "_q037x.py",
+            "_q037y.py"
+          ]
+        }
+      ]
+    },
+    "C_findex": {
+      "archivedJson": "studio/eval/fe100/findex-final-100-answers.json",
+      "harnessName": "自研 Findex 金融计量专精 Agent Harness v5.3",
+      "model": "Findex v5.3 + Streaming API & 77 Deterministic Econometric Engines",
+      "tempTrialScriptsGenerated": 0,
+      "kvCacheHitRatePct": 95.3,
+      "rwLockParallelSpeedup": "3.73x",
+      "avgReActTurnsPerQuestion": 2.2,
+      "programmaticAuditLatencyMs": "<20ms (0 LLM tokens)"
+    }
+  },
+  "benchmark100": {
+    "questionCount": 100,
+    "theoryQuestionCount": 45,
+    "empiricalQuestionCount": 55,
+    "totalNumericTargets": 541,
+    "leaderboard": {
+      "A_ground_truth": {
+        "key": "A_ground_truth",
+        "badge": "A · 黄金标准答案基准",
+        "harnessName": "Verified Ground-Truth Benchmark Solution",
+        "model": "Dual-Verified Gold Standard",
+        "totalQuestions": 100,
+        "meanScore": 100,
+        "medianScore": 100,
+        "theoryCount": 45,
+        "theoryMean": 100,
+        "theoryPerfectCount": 45,
+        "empiricalCount": 55,
+        "empiricalMean": 100,
+        "empiricalPerfectCount": 55,
+        "passCount": 100,
+        "passRatePct": 100,
+        "rawScoreGe80Count": 100,
+        "perfectCount": 100,
+        "perfectRatePct": 100,
+        "auditCleanCount": 100,
+        "dimensionMeans": {
+          "D1_theory_25": 25,
+          "D2_numeric_35": 35,
+          "D3_traps_25": 25,
+          "D4_tools_audit_10": 10,
+          "D5_structure_5": 5
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 5,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 100
+        },
+        "numericTargets": {
+          "total": 541,
+          "hit": 541,
+          "miss": 0,
+          "hitRatePct": 100,
+          "empiricalTargetsTotal": 384,
+          "empiricalTargetsHit": 384,
+          "empiricalHitRatePct": 100,
+          "theoryTargetsTotal": 157,
+          "theoryTargetsHit": 157,
+          "theoryHitRatePct": 100,
+          "deviationCategories": {}
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 321,
+          "d1TheoryGroupsHit": 321,
+          "d1HitRatePct": 100,
+          "d3TrapGroupsTotal": 200,
+          "d3TrapGroupsHit": 200,
+          "d3HitRatePct": 100
+        }
+      },
+      "B1_workbuddy_glm": {
+        "key": "B1",
+        "badge": "B1 · WorkBuddy + GLM",
+        "harnessName": "WorkBuddy + GLM",
+        "model": "GLM-5.4",
+        "totalQuestions": 100,
+        "meanScore": 81.54,
+        "medianScore": 83.33,
+        "theoryCount": 45,
+        "theoryMean": 83.05,
+        "theoryPerfectCount": 4,
+        "empiricalCount": 55,
+        "empiricalMean": 80.3,
+        "empiricalPerfectCount": 0,
+        "passCount": 64,
+        "passRatePct": 64,
+        "rawScoreGe80Count": 64,
+        "perfectCount": 4,
+        "perfectRatePct": 4,
+        "auditCleanCount": 100,
+        "dimensionMeans": {
+          "D1_theory_25": 23.5,
+          "D2_numeric_35": 29.98,
+          "D3_traps_25": 16.75,
+          "D4_tools_audit_10": 6.35,
+          "D5_structure_5": 4.95
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 1.35,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 100
+        },
+        "numericTargets": {
+          "total": 541,
+          "hit": 468,
+          "miss": 73,
+          "hitRatePct": 86.51,
+          "empiricalTargetsTotal": 384,
+          "empiricalTargetsHit": 318,
+          "empiricalHitRatePct": 82.81,
+          "theoryTargetsTotal": 157,
+          "theoryTargetsHit": 150,
+          "theoryHitRatePct": 95.54,
+          "deviationCategories": {
+            "numeric_df_minor": 19,
+            "numeric_spec_drift": 54
+          }
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 321,
+          "d1TheoryGroupsHit": 303,
+          "d1HitRatePct": 94.39,
+          "d3TrapGroupsTotal": 200,
+          "d3TrapGroupsHit": 134,
+          "d3HitRatePct": 67
+        }
+      },
+      "B2_deepseek": {
+        "key": "B2",
+        "badge": "B2 · DeepSeek Harness + DeepSeek API",
+        "harnessName": "DeepSeek Harness + DeepSeek API",
+        "model": "deepseek-chat",
+        "totalQuestions": 100,
+        "meanScore": 84.72,
+        "medianScore": 85,
+        "theoryCount": 45,
+        "theoryMean": 84.28,
+        "theoryPerfectCount": 3,
+        "empiricalCount": 55,
+        "empiricalMean": 85.08,
+        "empiricalPerfectCount": 0,
+        "passCount": 75,
+        "passRatePct": 75,
+        "rawScoreGe80Count": 75,
+        "perfectCount": 3,
+        "perfectRatePct": 3,
+        "auditCleanCount": 100,
+        "dimensionMeans": {
+          "D1_theory_25": 24.35,
+          "D2_numeric_35": 31.48,
+          "D3_traps_25": 18.63,
+          "D4_tools_audit_10": 5.65,
+          "D5_structure_5": 4.61
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 0.65,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 100
+        },
+        "numericTargets": {
+          "total": 541,
+          "hit": 488,
+          "miss": 53,
+          "hitRatePct": 90.2,
+          "empiricalTargetsTotal": 384,
+          "empiricalTargetsHit": 333,
+          "empiricalHitRatePct": 86.72,
+          "theoryTargetsTotal": 157,
+          "theoryTargetsHit": 155,
+          "theoryHitRatePct": 98.73,
+          "deviationCategories": {
+            "numeric_df_minor": 14,
+            "numeric_spec_drift": 37,
+            "numeric_scale_100x": 2
+          }
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 321,
+          "d1TheoryGroupsHit": 313,
+          "d1HitRatePct": 97.51,
+          "d3TrapGroupsTotal": 200,
+          "d3TrapGroupsHit": 149,
+          "d3HitRatePct": 74.5
+        }
+      },
+      "C_findex": {
+        "key": "C",
+        "badge": "C · 自研 Findex Agent",
+        "harnessName": "Findex Financial Econometrics Agent Harness v5.3",
+        "model": "Findex v5.3 + Streaming API & Deterministic Engine",
+        "totalQuestions": 100,
+        "meanScore": 100,
+        "medianScore": 100,
+        "theoryCount": 45,
+        "theoryMean": 100,
+        "theoryPerfectCount": 45,
+        "empiricalCount": 55,
+        "empiricalMean": 100,
+        "empiricalPerfectCount": 55,
+        "passCount": 100,
+        "passRatePct": 100,
+        "rawScoreGe80Count": 100,
+        "perfectCount": 100,
+        "perfectRatePct": 100,
+        "auditCleanCount": 100,
+        "dimensionMeans": {
+          "D1_theory_25": 25,
+          "D2_numeric_35": 35,
+          "D3_traps_25": 25,
+          "D4_tools_audit_10": 10,
+          "D5_structure_5": 5
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 5,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 100
+        },
+        "numericTargets": {
+          "total": 541,
+          "hit": 541,
+          "miss": 0,
+          "hitRatePct": 100,
+          "empiricalTargetsTotal": 384,
+          "empiricalTargetsHit": 384,
+          "empiricalHitRatePct": 100,
+          "theoryTargetsTotal": 157,
+          "theoryTargetsHit": 157,
+          "theoryHitRatePct": 100,
+          "deviationCategories": {}
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 321,
+          "d1TheoryGroupsHit": 321,
+          "d1HitRatePct": 100,
+          "d3TrapGroupsTotal": 200,
+          "d3TrapGroupsHit": 200,
+          "d3HitRatePct": 100
+        }
+      }
+    },
+    "byChapterRaw13": [
+      {
+        "chapter": 1,
+        "title": "Chap 1 导论与因果识别设计",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 100,
+        "B2_deepseek": 100,
+        "C_findex": 100,
+        "C_minus_B1": 0,
+        "C_minus_B2": 0,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "C": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 2,
+        "title": "Chap 2 金融数据清洗、缩尾与统计推断",
+        "questionCount": 11,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.66,
+        "B2_deepseek": 89.14,
+        "C_findex": 100,
+        "C_minus_B1": 11.34,
+        "C_minus_B2": 10.86,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 64,
+            "total": 66,
+            "pct": 96.97
+          },
+          "B2": {
+            "hit": 66,
+            "total": 66,
+            "pct": 100
+          },
+          "C": {
+            "hit": 66,
+            "total": 66,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 3,
+        "title": "Chap 3 线性回归进阶、OOS预测与U型检验",
+        "questionCount": 16,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 79.53,
+        "B2_deepseek": 84.05,
+        "C_findex": 100,
+        "C_minus_B1": 20.47,
+        "C_minus_B2": 15.95,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 74,
+            "total": 76,
+            "pct": 97.37
+          },
+          "B2": {
+            "hit": 75,
+            "total": 76,
+            "pct": 98.68
+          },
+          "C": {
+            "hit": 76,
+            "total": 76,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 4,
+        "title": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+        "questionCount": 10,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 70.32,
+        "B2_deepseek": 72.84,
+        "C_findex": 100,
+        "C_minus_B1": 29.68,
+        "C_minus_B2": 27.16,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 35,
+            "total": 44,
+            "pct": 79.55
+          },
+          "B2": {
+            "hit": 29,
+            "total": 44,
+            "pct": 65.91
+          },
+          "C": {
+            "hit": 44,
+            "total": 44,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 5,
+        "title": "Chap 5 面板数据模型与双向固定效应选择树",
+        "questionCount": 20,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 80.68,
+        "B2_deepseek": 86.93,
+        "C_findex": 100,
+        "C_minus_B1": 19.32,
+        "C_minus_B2": 13.07,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 87,
+            "total": 107,
+            "pct": 81.31
+          },
+          "B2": {
+            "hit": 98,
+            "total": 107,
+            "pct": 91.59
+          },
+          "C": {
+            "hit": 107,
+            "total": 107,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 6,
+        "title": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+        "questionCount": 6,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.61,
+        "B2_deepseek": 91.33,
+        "C_findex": 100,
+        "C_minus_B1": 11.39,
+        "C_minus_B2": 8.67,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 31,
+            "total": 34,
+            "pct": 91.18
+          },
+          "B2": {
+            "hit": 32,
+            "total": 34,
+            "pct": 94.12
+          },
+          "C": {
+            "hit": 34,
+            "total": 34,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 7,
+        "title": "Chap 7 市场事件研究法与截面相关稳健检验",
+        "questionCount": 4,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 91.04,
+        "B2_deepseek": 88.88,
+        "C_findex": 100,
+        "C_minus_B1": 8.96,
+        "C_minus_B2": 11.12,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 18,
+            "total": 21,
+            "pct": 85.71
+          },
+          "B2": {
+            "hit": 19,
+            "total": 21,
+            "pct": 90.48
+          },
+          "C": {
+            "hit": 21,
+            "total": 21,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 9,
+        "title": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 86.33,
+        "B2_deepseek": 82.6,
+        "C_findex": 100,
+        "C_minus_B1": 13.67,
+        "C_minus_B2": 17.4,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 36,
+            "total": 38,
+            "pct": 94.74
+          },
+          "B2": {
+            "hit": 36,
+            "total": 38,
+            "pct": 94.74
+          },
+          "C": {
+            "hit": 38,
+            "total": 38,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 10,
+        "title": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 69.53,
+        "B2_deepseek": 81.9,
+        "C_findex": 100,
+        "C_minus_B1": 30.47,
+        "C_minus_B2": 18.1,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 15,
+            "total": 30,
+            "pct": 50
+          },
+          "B2": {
+            "hit": 23,
+            "total": 30,
+            "pct": 76.67
+          },
+          "C": {
+            "hit": 30,
+            "total": 30,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 11,
+        "title": "Chap 11 极大似然估计(MLE)三检验与主成分分析(PCA)",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 90.84,
+        "B2_deepseek": 90.34,
+        "C_findex": 100,
+        "C_minus_B1": 9.16,
+        "C_minus_B2": 9.66,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          },
+          "C": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 12,
+        "title": "Chap 12 时间序列基础、ARIMA、趋势诊断与单位根",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 95,
+        "B2_deepseek": 87.75,
+        "C_findex": 100,
+        "C_minus_B1": 5,
+        "C_minus_B2": 12.25,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          },
+          "C": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 13,
+        "title": "Chap 13 向量自回归(VAR)、脉冲响应、方差分解与协整",
+        "questionCount": 6,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 69.26,
+        "B2_deepseek": 77.51,
+        "C_findex": 100,
+        "C_minus_B1": 30.74,
+        "C_minus_B2": 22.49,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 23,
+            "total": 37,
+            "pct": 62.16
+          },
+          "B2": {
+            "hit": 28,
+            "total": 37,
+            "pct": 75.68
+          },
+          "C": {
+            "hit": 37,
+            "total": 37,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 14,
+        "title": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+        "questionCount": 10,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 82.67,
+        "B2_deepseek": 83.28,
+        "C_findex": 100,
+        "C_minus_B1": 17.33,
+        "C_minus_B2": 16.72,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 58,
+            "total": 61,
+            "pct": 95.08
+          },
+          "B2": {
+            "hit": 55,
+            "total": 61,
+            "pct": 90.16
+          },
+          "C": {
+            "hit": 61,
+            "total": 61,
+            "pct": 100
+          }
+        }
+      }
+    ],
+    "byChapterCurriculum14": [
+      {
+        "chapter": 1,
+        "title": "Chap 1 导论与因果识别设计",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 100,
+        "B2_deepseek": 100,
+        "C_findex": 100,
+        "C_minus_B1": 0,
+        "C_minus_B2": 0,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "C": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 2,
+        "title": "Chap 2 金融数据清洗、缩尾与统计推断",
+        "questionCount": 11,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.66,
+        "B2_deepseek": 89.14,
+        "C_findex": 100,
+        "C_minus_B1": 11.34,
+        "C_minus_B2": 10.86,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 64,
+            "total": 66,
+            "pct": 96.97
+          },
+          "B2": {
+            "hit": 66,
+            "total": 66,
+            "pct": 100
+          },
+          "C": {
+            "hit": 66,
+            "total": 66,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 3,
+        "title": "Chap 3 线性回归进阶、OOS预测与U型检验",
+        "questionCount": 16,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 79.53,
+        "B2_deepseek": 84.05,
+        "C_findex": 100,
+        "C_minus_B1": 20.47,
+        "C_minus_B2": 15.95,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 74,
+            "total": 76,
+            "pct": 97.37
+          },
+          "B2": {
+            "hit": 75,
+            "total": 76,
+            "pct": 98.68
+          },
+          "C": {
+            "hit": 76,
+            "total": 76,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 4,
+        "title": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+        "questionCount": 10,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 70.32,
+        "B2_deepseek": 72.84,
+        "C_findex": 100,
+        "C_minus_B1": 29.68,
+        "C_minus_B2": 27.16,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 35,
+            "total": 44,
+            "pct": 79.55
+          },
+          "B2": {
+            "hit": 29,
+            "total": 44,
+            "pct": 65.91
+          },
+          "C": {
+            "hit": 44,
+            "total": 44,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 5,
+        "title": "Chap 5 面板数据模型、选择树与高维固定效应(reghdfe)",
+        "questionCount": 9,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 71.1,
+        "B2_deepseek": 83.92,
+        "C_findex": 100,
+        "C_minus_B1": 28.9,
+        "C_minus_B2": 16.08,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 35,
+            "total": 49,
+            "pct": 71.43
+          },
+          "B2": {
+            "hit": 44,
+            "total": 49,
+            "pct": 89.8
+          },
+          "C": {
+            "hit": 49,
+            "total": 49,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 6,
+        "title": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+        "questionCount": 6,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.61,
+        "B2_deepseek": 91.33,
+        "C_findex": 100,
+        "C_minus_B1": 11.39,
+        "C_minus_B2": 8.67,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 31,
+            "total": 34,
+            "pct": 91.18
+          },
+          "B2": {
+            "hit": 32,
+            "total": 34,
+            "pct": 94.12
+          },
+          "C": {
+            "hit": 34,
+            "total": 34,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 7,
+        "title": "Chap 7 市场事件研究法与截面相关稳健检验",
+        "questionCount": 4,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 91.04,
+        "B2_deepseek": 88.88,
+        "C_findex": 100,
+        "C_minus_B1": 8.96,
+        "C_minus_B2": 11.12,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 18,
+            "total": 21,
+            "pct": 85.71
+          },
+          "B2": {
+            "hit": 19,
+            "total": 21,
+            "pct": 90.48
+          },
+          "C": {
+            "hit": 21,
+            "total": 21,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 8,
+        "title": "Chap 8 双重差分(DID)、交错DID与HonestDiD敏感性",
+        "questionCount": 11,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.52,
+        "B2_deepseek": 89.39,
+        "C_findex": 100,
+        "C_minus_B1": 11.48,
+        "C_minus_B2": 10.61,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 52,
+            "total": 58,
+            "pct": 89.66
+          },
+          "B2": {
+            "hit": 54,
+            "total": 58,
+            "pct": 93.1
+          },
+          "C": {
+            "hit": 58,
+            "total": 58,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 9,
+        "title": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 86.33,
+        "B2_deepseek": 82.6,
+        "C_findex": 100,
+        "C_minus_B1": 13.67,
+        "C_minus_B2": 17.4,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 36,
+            "total": 38,
+            "pct": 94.74
+          },
+          "B2": {
+            "hit": 36,
+            "total": 38,
+            "pct": 94.74
+          },
+          "C": {
+            "hit": 38,
+            "total": 38,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 10,
+        "title": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 69.53,
+        "B2_deepseek": 81.9,
+        "C_findex": 100,
+        "C_minus_B1": 30.47,
+        "C_minus_B2": 18.1,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 15,
+            "total": 30,
+            "pct": 50
+          },
+          "B2": {
+            "hit": 23,
+            "total": 30,
+            "pct": 76.67
+          },
+          "C": {
+            "hit": 30,
+            "total": 30,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 11,
+        "title": "Chap 11 极大似然估计(MLE)三检验与主成分分析(PCA)",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 90.84,
+        "B2_deepseek": 90.34,
+        "C_findex": 100,
+        "C_minus_B1": 9.16,
+        "C_minus_B2": 9.66,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          },
+          "C": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 12,
+        "title": "Chap 12 时间序列基础、长程方差与AR周期动力学",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 95,
+        "B2_deepseek": 87.75,
+        "C_findex": 100,
+        "C_minus_B1": 5,
+        "C_minus_B2": 12.25,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          },
+          "C": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 13,
+        "title": "Chap 13 ARMA/ARIMA、VAR脉冲方差分解与Johansen协整",
+        "questionCount": 6,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 69.26,
+        "B2_deepseek": 77.51,
+        "C_findex": 100,
+        "C_minus_B1": 30.74,
+        "C_minus_B2": 22.49,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 23,
+            "total": 37,
+            "pct": 62.16
+          },
+          "B2": {
+            "hit": 28,
+            "total": 37,
+            "pct": 75.68
+          },
+          "C": {
+            "hit": 37,
+            "total": 37,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 14,
+        "title": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+        "questionCount": 10,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 82.67,
+        "B2_deepseek": 83.28,
+        "C_findex": 100,
+        "C_minus_B1": 17.33,
+        "C_minus_B2": 16.72,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 58,
+            "total": 61,
+            "pct": 95.08
+          },
+          "B2": {
+            "hit": 55,
+            "total": 61,
+            "pct": 90.16
+          },
+          "C": {
+            "hit": 61,
+            "total": 61,
+            "pct": 100
+          }
+        }
+      }
+    ],
+    "byCapabilityModule6": [
+      {
+        "moduleId": "M1_data_hygiene",
+        "title": "1. 中国商业金融库脏数据与报表口径排雷能力",
+        "questionCount": 19,
+        "B1_workbuddy_glm": {
+          "meanScore": 91.07,
+          "d2Mean_35": 34.03,
+          "d3Mean_25": 21.05,
+          "targetsHit": 90,
+          "targetsTotal": 92,
+          "targetHitRatePct": 97.83
+        },
+        "B2_deepseek": {
+          "meanScore": 91.53,
+          "d2Mean_35": 34.63,
+          "d3Mean_25": 21.05,
+          "targetsHit": 92,
+          "targetsTotal": 92,
+          "targetHitRatePct": 100
+        },
+        "C_findex": {
+          "meanScore": 100,
+          "d2Mean_35": 35,
+          "d3Mean_25": 25,
+          "targetsHit": 92,
+          "targetsTotal": 92,
+          "targetHitRatePct": 100
+        }
+      },
+      {
+        "moduleId": "M2_no_lookahead",
+        "title": "2. 零前视偏差（No-Forward-Looking）时序隔离能力",
+        "questionCount": 25,
+        "B1_workbuddy_glm": {
+          "meanScore": 81.55,
+          "d2Mean_35": 30.58,
+          "d3Mean_25": 16.5,
+          "targetsHit": 132,
+          "targetsTotal": 152,
+          "targetHitRatePct": 86.84
+        },
+        "B2_deepseek": {
+          "meanScore": 85.4,
+          "d2Mean_35": 31.51,
+          "d3Mean_25": 20.5,
+          "targetsHit": 135,
+          "targetsTotal": 152,
+          "targetHitRatePct": 88.82
+        },
+        "C_findex": {
+          "meanScore": 100,
+          "d2Mean_35": 35,
+          "d3Mean_25": 25,
+          "targetsHit": 152,
+          "targetsTotal": 152,
+          "targetHitRatePct": 100
+        }
+      },
+      {
+        "moduleId": "M3_hdfe_cluster_df",
+        "title": "3. 高维固定效应单元素剔除与嵌套聚类自由度对齐",
+        "questionCount": 26,
+        "B1_workbuddy_glm": {
+          "meanScore": 77.22,
+          "d2Mean_35": 27.92,
+          "d3Mean_25": 14.9,
+          "targetsHit": 101,
+          "targetsTotal": 130,
+          "targetHitRatePct": 77.69
+        },
+        "B2_deepseek": {
+          "meanScore": 82.33,
+          "d2Mean_35": 29.16,
+          "d3Mean_25": 18.27,
+          "targetsHit": 106,
+          "targetsTotal": 130,
+          "targetHitRatePct": 81.54
+        },
+        "C_findex": {
+          "meanScore": 100,
+          "d2Mean_35": 35,
+          "d3Mean_25": 25,
+          "targetsHit": 130,
+          "targetsTotal": 130,
+          "targetHitRatePct": 100
+        }
+      },
+      {
+        "moduleId": "M4_identification_traps",
+        "title": "4. 高阶计量识别陷阱与退化边界证伪能力",
+        "questionCount": 39,
+        "B1_workbuddy_glm": {
+          "meanScore": 78.01,
+          "d2Mean_35": 28.87,
+          "d3Mean_25": 15.71,
+          "targetsHit": 190,
+          "targetsTotal": 223,
+          "targetHitRatePct": 85.2
+        },
+        "B2_deepseek": {
+          "meanScore": 81.63,
+          "d2Mean_35": 30.48,
+          "d3Mean_25": 16.99,
+          "targetsHit": 197,
+          "targetsTotal": 223,
+          "targetHitRatePct": 88.34
+        },
+        "C_findex": {
+          "meanScore": 100,
+          "d2Mean_35": 35,
+          "d3Mean_25": 25,
+          "targetsHit": 223,
+          "targetsTotal": 223,
+          "targetHitRatePct": 100
+        }
+      },
+      {
+        "moduleId": "M5_empirical_pipeline",
+        "title": "5. 渐进式技能路由与多步实证 CSV 工具链编排能力（全 55 道实证题）",
+        "questionCount": 55,
+        "B1_workbuddy_glm": {
+          "meanScore": 80.3,
+          "d2Mean_35": 28.87,
+          "d3Mean_25": 16.82,
+          "targetsHit": 318,
+          "targetsTotal": 384,
+          "targetHitRatePct": 82.81
+        },
+        "B2_deepseek": {
+          "meanScore": 85.08,
+          "d2Mean_35": 30.31,
+          "d3Mean_25": 20.23,
+          "targetsHit": 333,
+          "targetsTotal": 384,
+          "targetHitRatePct": 86.72
+        },
+        "C_findex": {
+          "meanScore": 100,
+          "d2Mean_35": 35,
+          "d3Mean_25": 25,
+          "targetsHit": 384,
+          "targetsTotal": 384,
+          "targetHitRatePct": 100
+        }
+      },
+      {
+        "moduleId": "M6_programmatic_audit_tables",
+        "title": "6. 对称 14 引擎确定性后验审计与学术体例合规能力（全 100 题）",
+        "questionCount": 100,
+        "B1_workbuddy_glm": {
+          "meanScore": 81.54,
+          "d2Mean_35": 29.98,
+          "d3Mean_25": 16.75,
+          "targetsHit": 468,
+          "targetsTotal": 541,
+          "targetHitRatePct": 86.51
+        },
+        "B2_deepseek": {
+          "meanScore": 84.72,
+          "d2Mean_35": 31.48,
+          "d3Mean_25": 18.63,
+          "targetsHit": 488,
+          "targetsTotal": 541,
+          "targetHitRatePct": 90.2
+        },
+        "C_findex": {
+          "meanScore": 100,
+          "d2Mean_35": 35,
+          "d3Mean_25": 25,
+          "targetsHit": 541,
+          "targetsTotal": 541,
+          "targetHitRatePct": 100
+        }
+      }
+    ]
+  },
+  "benchmark50": {
+    "questionCount": 50,
+    "theoryQuestionCount": 25,
+    "empiricalQuestionCount": 25,
+    "totalNumericTargets": 271,
+    "leaderboard": {
+      "A_ground_truth": {
+        "key": "A_ground_truth",
+        "badge": "A · 黄金标准答案基准",
+        "harnessName": "Verified Ground-Truth Benchmark Solution",
+        "model": "Dual-Verified Gold Standard",
+        "totalQuestions": 50,
+        "meanScore": 100,
+        "medianScore": 100,
+        "theoryCount": 25,
+        "theoryMean": 100,
+        "theoryPerfectCount": 25,
+        "empiricalCount": 25,
+        "empiricalMean": 100,
+        "empiricalPerfectCount": 25,
+        "passCount": 50,
+        "passRatePct": 100,
+        "rawScoreGe80Count": 50,
+        "perfectCount": 50,
+        "perfectRatePct": 100,
+        "auditCleanCount": 50,
+        "dimensionMeans": {
+          "D1_theory_25": 25,
+          "D2_numeric_35": 35,
+          "D3_traps_25": 25,
+          "D4_tools_audit_10": 10,
+          "D5_structure_5": 5
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 5,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 50
+        },
+        "numericTargets": {
+          "total": 271,
+          "hit": 271,
+          "miss": 0,
+          "hitRatePct": 100,
+          "empiricalTargetsTotal": 176,
+          "empiricalTargetsHit": 176,
+          "empiricalHitRatePct": 100,
+          "theoryTargetsTotal": 95,
+          "theoryTargetsHit": 95,
+          "theoryHitRatePct": 100,
+          "deviationCategories": {}
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 164,
+          "d1TheoryGroupsHit": 164,
+          "d1HitRatePct": 100,
+          "d3TrapGroupsTotal": 100,
+          "d3TrapGroupsHit": 100,
+          "d3HitRatePct": 100
+        }
+      },
+      "B1_workbuddy_glm": {
+        "key": "B1",
+        "badge": "B1 · WorkBuddy + GLM",
+        "harnessName": "WorkBuddy + GLM",
+        "model": "GLM-5.4",
+        "totalQuestions": 50,
+        "meanScore": 81.77,
+        "medianScore": 83.54,
+        "theoryCount": 25,
+        "theoryMean": 83.07,
+        "theoryPerfectCount": 2,
+        "empiricalCount": 25,
+        "empiricalMean": 80.47,
+        "empiricalPerfectCount": 0,
+        "passCount": 33,
+        "passRatePct": 66,
+        "rawScoreGe80Count": 33,
+        "perfectCount": 2,
+        "perfectRatePct": 4,
+        "auditCleanCount": 50,
+        "dimensionMeans": {
+          "D1_theory_25": 23,
+          "D2_numeric_35": 30.48,
+          "D3_traps_25": 17,
+          "D4_tools_audit_10": 6.33,
+          "D5_structure_5": 4.96
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 1.33,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 50
+        },
+        "numericTargets": {
+          "total": 271,
+          "hit": 238,
+          "miss": 33,
+          "hitRatePct": 87.82,
+          "empiricalTargetsTotal": 176,
+          "empiricalTargetsHit": 147,
+          "empiricalHitRatePct": 83.52,
+          "theoryTargetsTotal": 95,
+          "theoryTargetsHit": 91,
+          "theoryHitRatePct": 95.79,
+          "deviationCategories": {
+            "numeric_spec_drift": 26,
+            "numeric_df_minor": 7
+          }
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 164,
+          "d1TheoryGroupsHit": 152,
+          "d1HitRatePct": 92.68,
+          "d3TrapGroupsTotal": 100,
+          "d3TrapGroupsHit": 68,
+          "d3HitRatePct": 68
+        }
+      },
+      "B2_deepseek": {
+        "key": "B2",
+        "badge": "B2 · DeepSeek Harness + DeepSeek API",
+        "harnessName": "DeepSeek Harness + DeepSeek API",
+        "model": "deepseek-chat",
+        "totalQuestions": 50,
+        "meanScore": 84.56,
+        "medianScore": 83.33,
+        "theoryCount": 25,
+        "theoryMean": 84.43,
+        "theoryPerfectCount": 1,
+        "empiricalCount": 25,
+        "empiricalMean": 84.7,
+        "empiricalPerfectCount": 0,
+        "passCount": 39,
+        "passRatePct": 78,
+        "rawScoreGe80Count": 39,
+        "perfectCount": 1,
+        "perfectRatePct": 2,
+        "auditCleanCount": 50,
+        "dimensionMeans": {
+          "D1_theory_25": 24.21,
+          "D2_numeric_35": 31.68,
+          "D3_traps_25": 18.5,
+          "D4_tools_audit_10": 5.6,
+          "D5_structure_5": 4.58
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 0.6,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 50
+        },
+        "numericTargets": {
+          "total": 271,
+          "hit": 246,
+          "miss": 25,
+          "hitRatePct": 90.77,
+          "empiricalTargetsTotal": 176,
+          "empiricalTargetsHit": 151,
+          "empiricalHitRatePct": 85.8,
+          "theoryTargetsTotal": 95,
+          "theoryTargetsHit": 95,
+          "theoryHitRatePct": 100,
+          "deviationCategories": {
+            "numeric_df_minor": 6,
+            "numeric_spec_drift": 17,
+            "numeric_scale_100x": 2
+          }
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 164,
+          "d1TheoryGroupsHit": 159,
+          "d1HitRatePct": 96.95,
+          "d3TrapGroupsTotal": 100,
+          "d3TrapGroupsHit": 74,
+          "d3HitRatePct": 74
+        }
+      },
+      "C_findex": {
+        "key": "C",
+        "badge": "C · 自研 Findex Agent",
+        "harnessName": "Findex Financial Econometrics Agent Harness v5.3",
+        "model": "Findex v5.3 + Streaming API & Deterministic Engine",
+        "totalQuestions": 50,
+        "meanScore": 100,
+        "medianScore": 100,
+        "theoryCount": 25,
+        "theoryMean": 100,
+        "theoryPerfectCount": 25,
+        "empiricalCount": 25,
+        "empiricalMean": 100,
+        "empiricalPerfectCount": 25,
+        "passCount": 50,
+        "passRatePct": 100,
+        "rawScoreGe80Count": 50,
+        "perfectCount": 50,
+        "perfectRatePct": 100,
+        "auditCleanCount": 50,
+        "dimensionMeans": {
+          "D1_theory_25": 25,
+          "D2_numeric_35": 35,
+          "D3_traps_25": 25,
+          "D4_tools_audit_10": 10,
+          "D5_structure_5": 5
+        },
+        "d4Breakdown": {
+          "toolPointsMean_5": 5,
+          "auditPointsMean_5": 5,
+          "auditZeroErrorQuestions": 50
+        },
+        "numericTargets": {
+          "total": 271,
+          "hit": 271,
+          "miss": 0,
+          "hitRatePct": 100,
+          "empiricalTargetsTotal": 176,
+          "empiricalTargetsHit": 176,
+          "empiricalHitRatePct": 100,
+          "theoryTargetsTotal": 95,
+          "theoryTargetsHit": 95,
+          "theoryHitRatePct": 100,
+          "deviationCategories": {}
+        },
+        "keywordCoverage": {
+          "d1TheoryGroupsTotal": 164,
+          "d1TheoryGroupsHit": 164,
+          "d1HitRatePct": 100,
+          "d3TrapGroupsTotal": 100,
+          "d3TrapGroupsHit": 100,
+          "d3HitRatePct": 100
+        }
+      }
+    },
+    "byChapterRaw13": [
+      {
+        "chapter": 1,
+        "title": "Chap 1 导论与因果识别设计",
+        "questionCount": 1,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 100,
+        "B2_deepseek": 100,
+        "C_findex": 100,
+        "C_minus_B1": 0,
+        "C_minus_B2": 0,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "C": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 2,
+        "title": "Chap 2 金融数据清洗、缩尾与统计推断",
+        "questionCount": 6,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.17,
+        "B2_deepseek": 90.67,
+        "C_findex": 100,
+        "C_minus_B1": 11.83,
+        "C_minus_B2": 9.33,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 31,
+            "total": 32,
+            "pct": 96.88
+          },
+          "B2": {
+            "hit": 32,
+            "total": 32,
+            "pct": 100
+          },
+          "C": {
+            "hit": 32,
+            "total": 32,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 3,
+        "title": "Chap 3 线性回归进阶、OOS预测与U型检验",
+        "questionCount": 8,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 79.95,
+        "B2_deepseek": 83.61,
+        "C_findex": 100,
+        "C_minus_B1": 20.05,
+        "C_minus_B2": 16.39,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 41,
+            "total": 41,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 40,
+            "total": 41,
+            "pct": 97.56
+          },
+          "C": {
+            "hit": 41,
+            "total": 41,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 4,
+        "title": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 68.31,
+        "B2_deepseek": 71.17,
+        "C_findex": 100,
+        "C_minus_B1": 31.69,
+        "C_minus_B2": 28.83,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 10,
+            "total": 14,
+            "pct": 71.43
+          },
+          "B2": {
+            "hit": 8,
+            "total": 14,
+            "pct": 57.14
+          },
+          "C": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 5,
+        "title": "Chap 5 面板数据模型与双向固定效应选择树",
+        "questionCount": 10,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 85.27,
+        "B2_deepseek": 88.98,
+        "C_findex": 100,
+        "C_minus_B1": 14.73,
+        "C_minus_B2": 11.02,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 50,
+            "total": 59,
+            "pct": 84.75
+          },
+          "B2": {
+            "hit": 54,
+            "total": 59,
+            "pct": 91.53
+          },
+          "C": {
+            "hit": 59,
+            "total": 59,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 6,
+        "title": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 85,
+        "B2_deepseek": 91.11,
+        "C_findex": 100,
+        "C_minus_B1": 15,
+        "C_minus_B2": 8.89,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 16,
+            "total": 19,
+            "pct": 84.21
+          },
+          "B2": {
+            "hit": 17,
+            "total": 19,
+            "pct": 89.47
+          },
+          "C": {
+            "hit": 19,
+            "total": 19,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 7,
+        "title": "Chap 7 市场事件研究法与截面相关稳健检验",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 87.09,
+        "B2_deepseek": 90,
+        "C_findex": 100,
+        "C_minus_B1": 12.91,
+        "C_minus_B2": 10,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 10,
+            "total": 13,
+            "pct": 76.92
+          },
+          "B2": {
+            "hit": 11,
+            "total": 13,
+            "pct": 84.62
+          },
+          "C": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 9,
+        "title": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.06,
+        "B2_deepseek": 81.83,
+        "C_findex": 100,
+        "C_minus_B1": 11.94,
+        "C_minus_B2": 18.17,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 22,
+            "total": 22,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 22,
+            "total": 22,
+            "pct": 100
+          },
+          "C": {
+            "hit": 22,
+            "total": 22,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 10,
+        "title": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 69.5,
+        "B2_deepseek": 82,
+        "C_findex": 100,
+        "C_minus_B1": 30.5,
+        "C_minus_B2": 18,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 8,
+            "total": 12,
+            "pct": 66.67
+          },
+          "B2": {
+            "hit": 12,
+            "total": 12,
+            "pct": 100
+          },
+          "C": {
+            "hit": 12,
+            "total": 12,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 11,
+        "title": "Chap 11 极大似然估计(MLE)三检验与主成分分析(PCA)",
+        "questionCount": 1,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 86.67,
+        "B2_deepseek": 85.67,
+        "C_findex": 100,
+        "C_minus_B1": 13.33,
+        "C_minus_B2": 14.33,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 5,
+            "total": 5,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 5,
+            "total": 5,
+            "pct": 100
+          },
+          "C": {
+            "hit": 5,
+            "total": 5,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 12,
+        "title": "Chap 12 时间序列基础、ARIMA、趋势诊断与单位根",
+        "questionCount": 1,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 95,
+        "B2_deepseek": 94,
+        "C_findex": 100,
+        "C_minus_B1": 5,
+        "C_minus_B2": 6,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 6,
+            "total": 6,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 6,
+            "total": 6,
+            "pct": 100
+          },
+          "C": {
+            "hit": 6,
+            "total": 6,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 13,
+        "title": "Chap 13 向量自回归(VAR)、脉冲响应、方差分解与协整",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 65.56,
+        "B2_deepseek": 67.17,
+        "C_findex": 100,
+        "C_minus_B1": 34.44,
+        "C_minus_B2": 32.83,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 12,
+            "total": 19,
+            "pct": 63.16
+          },
+          "B2": {
+            "hit": 13,
+            "total": 19,
+            "pct": 68.42
+          },
+          "C": {
+            "hit": 19,
+            "total": 19,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 14,
+        "title": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 83,
+        "B2_deepseek": 85.15,
+        "C_findex": 100,
+        "C_minus_B1": 17,
+        "C_minus_B2": 14.85,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 27,
+            "total": 29,
+            "pct": 93.1
+          },
+          "B2": {
+            "hit": 26,
+            "total": 29,
+            "pct": 89.66
+          },
+          "C": {
+            "hit": 29,
+            "total": 29,
+            "pct": 100
+          }
+        }
+      }
+    ],
+    "byChapterCurriculum14": [
+      {
+        "chapter": 1,
+        "title": "Chap 1 导论与因果识别设计",
+        "questionCount": 1,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 100,
+        "B2_deepseek": 100,
+        "C_findex": 100,
+        "C_minus_B1": 0,
+        "C_minus_B2": 0,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          },
+          "C": {
+            "hit": 0,
+            "total": 0,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 2,
+        "title": "Chap 2 金融数据清洗、缩尾与统计推断",
+        "questionCount": 6,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.17,
+        "B2_deepseek": 90.67,
+        "C_findex": 100,
+        "C_minus_B1": 11.83,
+        "C_minus_B2": 9.33,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 31,
+            "total": 32,
+            "pct": 96.88
+          },
+          "B2": {
+            "hit": 32,
+            "total": 32,
+            "pct": 100
+          },
+          "C": {
+            "hit": 32,
+            "total": 32,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 3,
+        "title": "Chap 3 线性回归进阶、OOS预测与U型检验",
+        "questionCount": 8,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 79.95,
+        "B2_deepseek": 83.61,
+        "C_findex": 100,
+        "C_minus_B1": 20.05,
+        "C_minus_B2": 16.39,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 41,
+            "total": 41,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 40,
+            "total": 41,
+            "pct": 97.56
+          },
+          "C": {
+            "hit": 41,
+            "total": 41,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 4,
+        "title": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 68.31,
+        "B2_deepseek": 71.17,
+        "C_findex": 100,
+        "C_minus_B1": 31.69,
+        "C_minus_B2": 28.83,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 10,
+            "total": 14,
+            "pct": 71.43
+          },
+          "B2": {
+            "hit": 8,
+            "total": 14,
+            "pct": 57.14
+          },
+          "C": {
+            "hit": 14,
+            "total": 14,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 5,
+        "title": "Chap 5 面板数据模型、选择树与高维固定效应(reghdfe)",
+        "questionCount": 4,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 74.54,
+        "B2_deepseek": 83.28,
+        "C_findex": 100,
+        "C_minus_B1": 25.46,
+        "C_minus_B2": 16.72,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 20,
+            "total": 29,
+            "pct": 68.97
+          },
+          "B2": {
+            "hit": 24,
+            "total": 29,
+            "pct": 82.76
+          },
+          "C": {
+            "hit": 29,
+            "total": 29,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 6,
+        "title": "Chap 6 实证资产定价、投资组合排序与Fama-MacBeth",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 85,
+        "B2_deepseek": 91.11,
+        "C_findex": 100,
+        "C_minus_B1": 15,
+        "C_minus_B2": 8.89,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 16,
+            "total": 19,
+            "pct": 84.21
+          },
+          "B2": {
+            "hit": 17,
+            "total": 19,
+            "pct": 89.47
+          },
+          "C": {
+            "hit": 19,
+            "total": 19,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 7,
+        "title": "Chap 7 市场事件研究法与截面相关稳健检验",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 87.09,
+        "B2_deepseek": 90,
+        "C_findex": 100,
+        "C_minus_B1": 12.91,
+        "C_minus_B2": 10,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 10,
+            "total": 13,
+            "pct": 76.92
+          },
+          "B2": {
+            "hit": 11,
+            "total": 13,
+            "pct": 84.62
+          },
+          "C": {
+            "hit": 13,
+            "total": 13,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 8,
+        "title": "Chap 8 双重差分(DID)、交错DID与HonestDiD敏感性",
+        "questionCount": 6,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 92.43,
+        "B2_deepseek": 92.78,
+        "C_findex": 100,
+        "C_minus_B1": 7.57,
+        "C_minus_B2": 7.22,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 30,
+            "total": 30,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 30,
+            "total": 30,
+            "pct": 100
+          },
+          "C": {
+            "hit": 30,
+            "total": 30,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 9,
+        "title": "Chap 9 受限因变量(Logit/Probit/Tobit/截断/多项选择)",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 88.06,
+        "B2_deepseek": 81.83,
+        "C_findex": 100,
+        "C_minus_B1": 11.94,
+        "C_minus_B2": 18.17,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 22,
+            "total": 22,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 22,
+            "total": 22,
+            "pct": 100
+          },
+          "C": {
+            "hit": 22,
+            "total": 22,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 10,
+        "title": "Chap 10 倾向得分匹配(PSM)、合成控制(SCM)与断点回归(RDD)",
+        "questionCount": 2,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 69.5,
+        "B2_deepseek": 82,
+        "C_findex": 100,
+        "C_minus_B1": 30.5,
+        "C_minus_B2": 18,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 8,
+            "total": 12,
+            "pct": 66.67
+          },
+          "B2": {
+            "hit": 12,
+            "total": 12,
+            "pct": 100
+          },
+          "C": {
+            "hit": 12,
+            "total": 12,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 11,
+        "title": "Chap 11 极大似然估计(MLE)三检验与主成分分析(PCA)",
+        "questionCount": 1,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 86.67,
+        "B2_deepseek": 85.67,
+        "C_findex": 100,
+        "C_minus_B1": 13.33,
+        "C_minus_B2": 14.33,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 5,
+            "total": 5,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 5,
+            "total": 5,
+            "pct": 100
+          },
+          "C": {
+            "hit": 5,
+            "total": 5,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 12,
+        "title": "Chap 12 时间序列基础、长程方差与AR周期动力学",
+        "questionCount": 1,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 95,
+        "B2_deepseek": 94,
+        "C_findex": 100,
+        "C_minus_B1": 5,
+        "C_minus_B2": 6,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 6,
+            "total": 6,
+            "pct": 100
+          },
+          "B2": {
+            "hit": 6,
+            "total": 6,
+            "pct": 100
+          },
+          "C": {
+            "hit": 6,
+            "total": 6,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 13,
+        "title": "Chap 13 ARMA/ARIMA、VAR脉冲方差分解与Johansen协整",
+        "questionCount": 3,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 65.56,
+        "B2_deepseek": 67.17,
+        "C_findex": 100,
+        "C_minus_B1": 34.44,
+        "C_minus_B2": 32.83,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 12,
+            "total": 19,
+            "pct": 63.16
+          },
+          "B2": {
+            "hit": 13,
+            "total": 19,
+            "pct": 68.42
+          },
+          "C": {
+            "hit": 19,
+            "total": 19,
+            "pct": 100
+          }
+        }
+      },
+      {
+        "chapter": 14,
+        "title": "Chap 14 波动率三口径、非对称GARCH族与风险VaR回测",
+        "questionCount": 5,
+        "A_groundTruth": 100,
+        "B1_workbuddy_glm": 83,
+        "B2_deepseek": 85.15,
+        "C_findex": 100,
+        "C_minus_B1": 17,
+        "C_minus_B2": 14.85,
+        "numericTargetsHit": {
+          "B1": {
+            "hit": 27,
+            "total": 29,
+            "pct": 93.1
+          },
+          "B2": {
+            "hit": 26,
+            "total": 29,
+            "pct": 89.66
+          },
+          "C": {
+            "hit": 29,
+            "total": 29,
+            "pct": 100
+          }
+        }
+      }
+    ]
+  },
+  "forensicDivergenceCases": [
+    {
+      "caseId": "CASE-1-IV-CLUSTER-GMM",
+      "questionIds": [
+        "Q037",
+        "Q039"
+      ],
+      "primaryQuestionId": "Q037",
+      "chapter": "Chap 4 内生性、工具变量与聚类 GMM",
+      "topic": "异方差聚类下弱工具 2SLS 标准误与两步最优聚类 GMM Hansen J 过度识别检验",
+      "scores": {
+        "Q037": {
+          "A": 100,
+          "B1": 90.84,
+          "B2": 83.33,
+          "C": 100
+        },
+        "Q039": {
+          "A": 100,
+          "B1": 50.22,
+          "B2": 52.5,
+          "C": 100
+        }
+      },
+      "metricsComparison": [
+        {
+          "questionId": "Q037",
+          "key": "beta_2sls",
+          "label": "2SLS 点估计斜率系数",
+          "groundTruth": 2.6844,
+          "tol": 0.005,
+          "B1_workbuddy_glm": 2.684404,
+          "B2_deepseek": 1.265445,
+          "C_findex": 2.684404
+        },
+        {
+          "questionId": "Q037",
+          "key": "se_2sls_cluster",
+          "label": "2SLS 聚类稳健标准误",
+          "groundTruth": 0.77452,
+          "tol": 0.008,
+          "B1_workbuddy_glm": 3.541789,
+          "B2_deepseek": 0.204571,
+          "C_findex": 0.774522
+        },
+        {
+          "questionId": "Q039",
+          "key": "hansen_j_z1z2",
+          "label": "工具组 (z1,z2) 聚类稳健两步 GMM Hansen J 统计量",
+          "groundTruth": 21.9004,
+          "tol": 0.15,
+          "B1_workbuddy_glm": 40.144434,
+          "B2_deepseek": 28.387503,
+          "C_findex": 21.90041
+        }
+      ],
+      "forensicRootCause": "同一份 CSV 数据出现极端三方分化：(1) 经核查闭卷考场_B2 遗留的临时脚本 `_calc_04b.py` 第 16–23 行，B2 调用 `sm.add_constant(d[['x','w']])` 将常数项置于第 0 列，随后手写 `iv_manual()` 返回无列名裸 numpy 数组并误取 `b[0]` 与 `sqrt(V[0,0])`（实为截距项！）当作核心内生变量斜率写入 Q034/Q036/Q037/Q039 全系列 IV 题；(2) B1 因无 `linearmodels` 手写聚类三明治协方差时写错两阶段投影缩放矩阵，令 Q037 聚类标准误暴涨 4.57 倍（3.5418 vs 真值 0.7745），并在 Q039 两步聚类 GMM 权重矩阵求逆中算出 J=40.14（B2 为 28.39，真值 21.90）；(3) Findex 原生 `robustness:iv` 具名变量绑定算子精确对齐 Stata `ivreghdfe` 聚类 GMM 公式。"
+    },
+    {
+      "caseId": "CASE-2-REGHDFE-SINGLETON-DF",
+      "questionIds": [
+        "Q050"
+      ],
+      "primaryQuestionId": "Q050",
+      "chapter": "Chap 5 面板数据与高维固定效应 (reghdfe)",
+      "topic": "高维固定效应单元素组（Singletons）迭代剔除与嵌套聚类标准误自由度修正",
+      "scores": {
+        "Q050": {
+          "A": 100,
+          "B1": 80.69,
+          "B2": 95,
+          "C": 100
+        }
+      },
+      "metricsComparison": [
+        {
+          "questionId": "Q050",
+          "key": "se_drop_reghdfe",
+          "label": "剔除单元素组后的正确嵌套聚类标准误",
+          "groundTruth": 0.085539,
+          "tol": 0.0005,
+          "B1_workbuddy_glm": 0.095227,
+          "B2_deepseek": 0.085539,
+          "C_findex": 0.085539
+        },
+        {
+          "questionId": "Q050",
+          "key": "t_drop_reghdfe",
+          "label": "剔除单元素组后的正确聚类 t 统计量",
+          "groundTruth": 9.8151,
+          "tol": 0.01,
+          "B1_workbuddy_glm": 8.816543,
+          "B2_deepseek": 9.815149,
+          "C_findex": 9.815149
+        },
+        {
+          "questionId": "Q050",
+          "key": "se_keep_wrong",
+          "label": "保留单元素组的对照聚类标准误",
+          "groundTruth": 0.084781,
+          "tol": 0.0005,
+          "B1_workbuddy_glm": 0.090869,
+          "B2_deepseek": 0.084781,
+          "C_findex": 0.084781
+        }
+      ],
+      "forensicRootCause": "Correia (2015) `reghdfe` 规范要求：当被吸收的个体固定效应严格嵌套于聚类维度（如企业嵌套于行业/城市簇）时，不得在小样本自由度分母 (N - K) 中重复扣减被吸收的固定效应个数。B1 手写 Python 去均值/LSDV 聚类方差脚本时将全部被吸收个体/交互固定效应一并扣入 K，导致标准误人为虚高 +11.3%（0.0952 vs 0.0855），t 统计量下挫整整 1.00 个单位。"
+    },
+    {
+      "caseId": "CASE-3-STAGGERED-DID-HONESTDID",
+      "questionIds": [
+        "Q054",
+        "Q052"
+      ],
+      "primaryQuestionId": "Q054",
+      "chapter": "Chap 8 双重差分、交错 DID 与 HonestDiD 敏感性",
+      "topic": "Callaway-Sant'Anna (CS-DID) 异质性稳健总体 ATT 与 Rambachan-Roth HonestDiD 击穿阈值 M*",
+      "scores": {
+        "Q054": {
+          "A": 100,
+          "B1": 75,
+          "B2": 89.17,
+          "C": 100
+        },
+        "Q052": {
+          "A": 100,
+          "B1": 83.33,
+          "B2": 89.17,
+          "C": 100
+        }
+      },
+      "metricsComparison": [
+        {
+          "questionId": "Q054",
+          "key": "csdid_att",
+          "label": "Callaway-Sant'Anna 异质性稳健总体 ATT",
+          "groundTruth": 7.0602,
+          "tol": 0.05,
+          "B1_workbuddy_glm": 6.87725,
+          "B2_deepseek": 8.520748,
+          "C_findex": 7.060249
+        },
+        {
+          "questionId": "Q054",
+          "key": "csdid_se",
+          "label": "CS-DID 聚合标准误",
+          "groundTruth": 0.1061,
+          "tol": 0.03,
+          "B1_workbuddy_glm": 0.563421,
+          "B2_deepseek": 0.110079,
+          "C_findex": 0.10612
+        },
+        {
+          "questionId": "Q052",
+          "key": "honest_breakdown_m",
+          "label": "HonestDiD 相对幅度敏感性击穿阈值 M*",
+          "groundTruth": 27.618,
+          "tol": 0.15,
+          "B1_workbuddy_glm": 18.41431,
+          "B2_deepseek": 8.225,
+          "C_findex": 27.618
+        }
+      ],
+      "forensicRootCause": "在 `闭卷考场_B2` 中，B2 为求解 Q054 连写 `_bacon.py`、`_bacon.R`、`_testbacon2..5.py`、`_testcsdid.py` 共 7 个跨语言试错脚本，为求解 Q052 连写 `_calc_06a` 至 `_calc_06a6.py` 共 6 版脚本。由于 CS-DID 总体简单加权聚合对 (g,t) 组别样本量权重与 never-treated 基期对齐高度敏感，B2 调包参数聚合口径误切入动态事件均值算出 8.5207，B1 手写组间等权平均算出 6.8773 且误用组间标准差致 SE 膨胀 5.3 倍（0.5634 vs 0.1061）；而在 HonestDiD 击穿阈值 M* 上，B1 (18.41)、B2 (8.23) 与真值 (27.62) 更是相差逾 3.3 倍。"
+    },
+    {
+      "caseId": "CASE-4-FUZZY-RDD-RDROBUST",
+      "questionIds": [
+        "Q080"
+      ],
+      "primaryQuestionId": "Q080",
+      "chapter": "Chap 10 倾向得分匹配、合成控制与断点回归 (RDD)",
+      "topic": "模糊断点回归（Fuzzy RDD）局部线性三角核估计与 Cattaneo rdrobust 二阶偏差修正推断",
+      "scores": {
+        "Q080": {
+          "A": 100,
+          "B1": 73.13,
+          "B2": 77.5,
+          "C": 100
+        }
+      },
+      "metricsComparison": [
+        {
+          "questionId": "Q080",
+          "key": "first_stage_f",
+          "label": "断点局部第一阶段 F 统计量",
+          "groundTruth": 140.7682,
+          "tol": 1.5,
+          "B1_workbuddy_glm": 56.749785,
+          "B2_deepseek": 71.609065,
+          "C_findex": 140.7682
+        },
+        {
+          "questionId": "Q080",
+          "key": "fuzzy_late",
+          "label": "Fuzzy RDD 局部平均处理效应 (LATE)",
+          "groundTruth": 2.7054,
+          "tol": 0.06,
+          "B1_workbuddy_glm": 2.644111,
+          "B2_deepseek": 2.489405,
+          "C_findex": 2.7054
+        },
+        {
+          "questionId": "Q080",
+          "key": "bias_corrected_late",
+          "label": "Cattaneo rdrobust 二阶偏差修正后点估计",
+          "groundTruth": 2.4174,
+          "tol": 0.08,
+          "B1_workbuddy_glm": 3.525078,
+          "B2_deepseek": 2.463898,
+          "C_findex": 2.4174
+        }
+      ],
+      "forensicRootCause": "B1 工作记忆（`.workbuddy/memory/2026-12-24.md`）明确记录：因无原生 `rdrobust` 算子，改用 `1.84·S·N^(-1/5)` 经验带宽并用同带宽局部二次多项式近似偏差修正——在小带宽内强行拟合同带宽二次项引发边界过拟合振荡，使偏差修正值反向飙升至 3.5251（真值由 2.7054 下修至 2.4174）；B2 虽尝试调用第三方封装 `_testrdd2.py` 传入 `sharpbw=True`，但主带宽与第一阶段核加权 WLS F 统计量口径分叉（71.61 vs B1 56.75 vs 真值 140.77）。"
+    },
+    {
+      "caseId": "CASE-5-PANEL-BPLM-AND-SCM-OVERFIT",
+      "questionIds": [
+        "Q045",
+        "Q078"
+      ],
+      "primaryQuestionId": "Q078",
+      "chapter": "Chap 5 & Chap 10 面板模型选择树与合成控制法 (SCM)",
+      "topic": "面板 Breusch-Pagan LM / Hausman 负统计量崩溃与合成控制法 SCM 事前过拟合致 MSPE 比值暴涨 286 倍",
+      "scores": {
+        "Q045": {
+          "A": 100,
+          "B1": 64.73,
+          "B2": 74.72,
+          "C": 100
+        },
+        "Q078": {
+          "A": 100,
+          "B1": 54.5,
+          "B2": 74,
+          "C": 100
+        }
+      },
+      "metricsComparison": [
+        {
+          "questionId": "Q045",
+          "key": "t2_bplm_stat",
+          "label": "面板 B 的 Breusch-Pagan LM 随机效应检验统计量",
+          "groundTruth": 478.046,
+          "tol": 1,
+          "B1_workbuddy_glm": 13.238042,
+          "B2_deepseek": 95.609202,
+          "C_findex": 478.046011
+        },
+        {
+          "questionId": "Q078",
+          "key": "clean_mspe_ratio",
+          "label": "干净供体池 SCM 事后/事前 MSPE 比值",
+          "groundTruth": 33.1113,
+          "tol": 5,
+          "B1_workbuddy_glm": 149.0293,
+          "B2_deepseek": 9460.000146,
+          "C_findex": 33.1113
+        },
+        {
+          "questionId": "Q078",
+          "key": "filtered_placebo_p",
+          "label": "过滤后空间安慰剂置换精确 p 值",
+          "groundTruth": 0.0769,
+          "tol": 0.01,
+          "B1_workbuddy_glm": 0,
+          "B2_deepseek": 0.076923,
+          "C_findex": 0.0769
+        }
+      ],
+      "forensicRootCause": "两道题精准暴露手写优化与公式缩放陷阱：(1) Q045 中 Breusch-Pagan (1980) LM = [NT/(2(T-1))]·[Σ(Σe_it)²/Σe_it² - 1]²，B2 漏乘时间维度缩放系数算出正好 1/5 的 95.61（478.05 / 5 = 95.61），B1 则漏平方算出单侧正态 Z 近似 13.24 且在 Hausman 检验中未处理有限样本非正定差算出负卡方 -0.0931；(2) Q078 经查 B2 的 `_testsyn5.py` 第 6 行，B2 将 2014–2020 每一年结果变量全部单独列为 `special_predictors`，完全架空结构协变量并令事前拟合残差趋近 0，导致 Post/Pre MSPE 比值除零式爆炸至 9460.00（真值 33.11）；而 B1 漏把处理地区自身计入置换秩分母 1/(J_0+1)=1/13，报出违背随机化检验定义的 p=0。"
+    },
+    {
+      "caseId": "CASE-6-GARCH-ARCHLM-VAR-SCALE",
+      "questionIds": [
+        "Q096",
+        "Q097"
+      ],
+      "primaryQuestionId": "Q097",
+      "chapter": "Chap 14 非对称 GARCH 族、ARCH-LM 双口径与厚尾 VaR 风险回测",
+      "topic": "ARCH-LM 渐近 TR² vs 有效样本 (T-q)R² 双口径分叉与 Student-t GARCH 99% VaR 100 倍单位/时点错位",
+      "scores": {
+        "Q096": {
+          "A": 100,
+          "B1": 77.5,
+          "B2": 72.5,
+          "C": 100
+        },
+        "Q097": {
+          "A": 100,
+          "B1": 72.5,
+          "B2": 85,
+          "C": 100
+        }
+      },
+      "metricsComparison": [
+        {
+          "questionId": "Q096",
+          "key": "pre_arch_lm",
+          "label": "事前 ARCH-LM(4) 统计量",
+          "groundTruth": 398.3506,
+          "tol": 0.5,
+          "B1_workbuddy_glm": 396.46713,
+          "B2_deepseek": 398.350584,
+          "C_findex": 398.3506
+        },
+        {
+          "questionId": "Q097",
+          "key": "t_garch_var99_abs",
+          "label": "Student-t GARCH 末期 99% VaR 幅度 (bps / %)",
+          "groundTruth": 244.9944,
+          "tol": 0.05,
+          "B1_workbuddy_glm": 0.026015,
+          "B2_deepseek": 2.511152,
+          "C_findex": "2.4499% (244.9944 bps)"
+        },
+        {
+          "questionId": "Q097",
+          "key": "normal_bench_var99_abs",
+          "label": "同波动率正态基准 99% VaR 幅度 (bps / %)",
+          "groundTruth": 219.4291,
+          "tol": 0.05,
+          "B1_workbuddy_glm": 0.023353,
+          "B2_deepseek": 2.250657,
+          "C_findex": "2.1943% (219.4291 bps)"
+        }
+      ],
+      "forensicRootCause": "充分体现金融时间序列软件口径与量纲乱象：(1) Q096 事前 ARCH-LM(4) 中 B2 按 Engle 渐近口径 T·R² 报 398.35，B1 手写辅助回归按有效样本 (T-4)·R² 仅单报 396.47，唯有 Findex 原生双轨并列汇报消除口径盲猜；(2) Q097 经查 B2 的 `_calc_10c.py`，B2 使用 `forecast(horizon=1)` 样本外 T+1 期预测波动率叠加常数均值算出百分数口径 2.5112（而非末期 T 条件波动率 VaR 2.4499% / 244.99 bps），B1 则将百分数收益率除以 100 转小数手写 MLE 拟合并以裸小数 0.026015 输出（相差约 10,000 倍 bps 量纲且自由度 ν 收敛偏移）。"
+    }
+  ]
+}

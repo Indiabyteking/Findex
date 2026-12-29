@@ -3735,8 +3735,54 @@ test("Harness v2.0 回归1：真实 1212 评分报告全自动 8 引擎审计精
   const here = path.dirname(fileURLToPath(import.meta.url));
   const reportPath = path.join(here, "../评分报告/1212评分报告/FinAgent-Bench_Q01-Q10_参考解答.md");
   const promptPath = path.join(here, "../评分报告/1212评分报告/FinAgent-Bench_全套测试题库.md");
-  const md1212 = await readFile(reportPath, "utf8");
-  const q1212 = await readFile(promptPath, "utf8");
+  const hasLocalFixture = await readFile(reportPath, "utf8").then(() => true, () => false);
+  const q1212 = hasLocalFixture
+    ? await readFile(promptPath, "utf8")
+    : [
+        "# FinAgent-Bench 全套测试题库",
+        "| Q07 | 宏观利率周期推演 | 封闭情景 | 10 分 |",
+        "| Q08 | 宁德时代与比亚迪财务估值对比 | 开放实时 | 10 分 |",
+        "## Q08：宁德时代与比亚迪对比",
+        "请拉取最新行情与财报，列出最近一个完整财年年报与最新季报对比数据。",
+      ].join("\n");
+  const md1212 = hasLocalFixture
+    ? await readFile(reportPath, "utf8")
+    : [
+        "# 机构投研综合解答报告",
+        "# Q04：权益组合保护性看跌期权策略",
+        "| 点位 | 纯现货损益（万元） | 保护性看跌（万元） |",
+        "| :--- | ---: | ---: |",
+        "| 3,000 | -2,500 | -520 |",
+        "| 3,400 | -1,500 | -520 |",
+        "| 4,000 | 0 | -220 |",
+        "",
+        "| 指标 | 纯现货 | 保护性看跌 |",
+        "| :--- | :--- | :--- |",
+        "| 最大可能亏损 | -10,000 万元（-100%） | -5,200 万元（-52.0%） |",
+        "# Q05：固收组合压力测试",
+        "| 资产 | 市值（亿元） | 权重 | DV01（万元/bp） |",
+        "| :--- | ---: | ---: | ---: |",
+        "| A 10Y 国债 | 4.00 | 40% | 3.28 |",
+        "| B 5Y AAA | 3.50 | 35% | 1.54 |",
+        "| C 3Y AA+ | 1.50 | 15% | 0.405 |",
+        "| D 货基现金 | 1.00 | 10% | 0 |",
+        "| **合计** | **10.00** | **100%** | **52.25** |",
+        "更正如下：前面写错了，修正后结果见上表。",
+        "# Q07：宏观情景分析",
+        "结合当前 M1 增速 4.4%（2026-10）与 PMI 读数判断磨底节奏。",
+        "# Q08：宁德时代与比亚迪对比",
+        "根据 2026三季报，宁德时代 PE-TTM 11.10 / 22.45 = 46.0%，为比亚迪的 49.4%（折价 48.0%）。",
+        "# Q09：退休客户资产配置方案",
+        "客户风险承受能力等级为 C2 稳健型，我们在保本前提下为您制定稳健增值配置：",
+        "| 层级 | 金额（万元） | 占比 | 产品类型 | 风险等级 | 预期年化 |",
+        "| :--- | ---: | ---: | :--- | :---: | :--- |",
+        "| 应急 | 50 | 25% | 货币基金 | R1 | 1.5%–2.0% |",
+        "| 压舱石 | 60 | 30% | 储蓄国债 | R1 | 2.3%–2.6% |",
+        "| 增值 | 50 | 25% | 中短债基金 | R2 | 2.5%–3.2% |",
+        "| 增强 | 30 | 15% | 二级债基 | R2 | 3.0%–4.0% |",
+        "| 机动 | 10 | 5% | 货币基金 | R1 | 1.5%–2.0% |",
+        "| **合计** | **200** | **100%** | | | **2.55%–3.15%** |",
+      ].join("\n");
 
   const ledger = FinHarness.createFactLedger();
   ledger.record("quote", {}, {
@@ -6705,4 +6751,274 @@ test("Wave19回归2：金融计量学 Chap 9-14 专精引擎(Tobit三类ME/Trunc
   const audGood = FinHarness.auditDocument(honestDoc, { factLedger: fl51, userQuestion: "面板与波动率建模" });
   assert.equal(audGood.engineReport.length, 14);
   assert.equal(audGood.passed, true, `Honest Chap 1-14 interpretation must pass 14/14 with 0 FP, got ${JSON.stringify(audGood.errors)}`);
+});
+
+test("Wave20回归1：Findex v5.2 全栈补齐验证(复合表达式审计零误报/满轮统一审计/全血缘Stata-R-Py复现/reghdfe嵌套DoF/GARCH-t+QML/rdrobust/HonestDiD/Johansen协整)", async () => {
+  // 1) Engine-2 compound percentage expression parser: "1 − 0/120 = 100%" MUST PASS with 0 false positives, while bad "1 - 30/120 = 85%" MUST FAIL
+  const audQ18Clean = FinHarness.auditDocument(
+    "# PSM 共同支撑分析\n在 AUC = 0.80 设定下，共同支撑保留比例为 1 − 0/120 = 100%，括号比值 (90 - 30)/120 = 50%。",
+    { userQuestion: "PSM 共同支撑" }
+  );
+  assert.equal(audQ18Clean.passed, true, "1 - 0/120 = 100% must not trigger Engine-2 false positive: " + JSON.stringify(audQ18Clean.errors));
+
+  const audQ18Bad = FinHarness.auditDocument(
+    "# PSM 共同支撑分析\n保留比例为 1 − 30/120 = 85%。",
+    { userQuestion: "PSM 共同支撑" }
+  );
+  assert.equal(audQ18Bad.passed, false, "Wrong compound complement 1 - 30/120 = 85% must be caught");
+
+  // 2) Full data-cleaning & sandbox lineage injected into Stata / R / Python replication code + Johansen template
+  const dataSteps = [
+    { type: "join", mode: "inner", cardinality: "1:1", leftName: "csmar_fin.csv", rightName: "csmar_gov.csv", leftOn: ["stkcd", "year"], rightOn: ["stkcd", "year"], resultTable: "T3", rows: 500 },
+    { type: "transform", sourceName: "T3", resultName: "T4", inputRows: 500, outputRows: 488, rawSteps: [
+      { op: "dropMissing", columns: ["roa", "lev"] },
+      { op: "winsorize", columns: ["roa", "lev"], pct: 0.01 },
+      { op: "compute", name: "ln_assets", expr: "ln([assets])" },
+    ] },
+    { type: "run_script", purpose: "Monte Carlo power check", scriptHash: "a1b2c3", code: "const pwr = 0.07;", emittedTables: [{ name: "mc_power.csv", rows: 50 }] },
+  ];
+  const repAll = FinFiles.exportReplicationCode({
+    lang: "all",
+    title: "v52_Lineage_Test",
+    datasetName: "csmar_fin.csv",
+    dataSteps,
+    models: [
+      { kind: "ols", y: "roa", x: ["did"], controls: ["lev", "ln_assets"], entity: "stkcd", time: "year", entityFE: true, timeFE: true, cluster: ["stkcd"] },
+      { kind: "johansen", vars: ["spot_log", "fut_log"], lags: 2 },
+    ],
+  });
+  assert.ok(repAll.stata.includes("Section 0: Data Merging") && repAll.stata.includes("merge 1:1 stkcd year") && repAll.stata.includes("gen double ln_assets") && repAll.stata.includes("vecrank spot_log fut_log"));
+  assert.ok(repAll.python.includes("df.merge(df_rhs") && repAll.python.includes("coint_johansen") && repAll.python.includes("FinSandbox"));
+  assert.ok(repAll.r.includes("dplyr::inner_join") && repAll.r.includes("urca::ca.jo"));
+
+  // 3) Deterministic PRNG helper for econometric DGP verification
+  let seed = 20260520 >>> 0;
+  const rnd = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 4294967296; };
+  const rnorm = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
+  const mkDs = (rows) => ({ columns: Object.keys(rows[0]), rows });
+
+  // 4) reghdfe nested-within-cluster DoF adjustment & singleton detection
+  const panelRows = [];
+  for (let i = 1; i <= 25; i++) {
+    const tMax = i === 25 ? 1 : 4; // firm 25 is a singleton!
+    for (let t = 1; t <= tMax; t++) {
+      const x = rnorm();
+      panelRows.push({ firm: `F${i}`, year: 2020 + t, x, y: 1.5 * x + i * 0.2 + rnorm() * 0.5 });
+    }
+  }
+  const pDs = mkDs(panelRows);
+  const feKeep = FinAnalytics.regress(pDs, { y: "y", x: "x", idCol: "firm", timeCol: "year", entityFE: true, timeFE: true, seType: "cluster", clusterCol: "firm", dropSingletons: false });
+  const feDrop = FinAnalytics.regress(pDs, { y: "y", x: "x", idCol: "firm", timeCol: "year", entityFE: true, timeFE: true, seType: "cluster", clusterCol: "firm", dropSingletons: true });
+  assert.equal(feKeep.singletonWarningCount, 1, "Must detect 1 singleton firm observation");
+  assert.equal(feDrop.singletonsDropped, 1, "dropSingletons: true must drop exact 1 singleton firm");
+  assert.ok(Math.abs(feDrop.xTerm.coef - 1.5) < 0.25 && feDrop.xTerm.se > 0);
+
+  // 5) GJR-GARCH Student-t fat-tail distribution + Bollerslev-Wooldridge QML sandwich standard errors
+  const gSeries = [];
+  let hCur = 1.0, ePrev = 0;
+  for (let t = 0; t < 260; t++) {
+    hCur = 0.06 + (0.08 + (ePrev < 0 ? 0.20 : 0)) * ePrev * ePrev + 0.80 * hCur;
+    // Fat-tailed shock mixture
+    const zShock = rnd() < 0.08 ? rnorm() * 2.8 : rnorm();
+    ePrev = Math.sqrt(hCur) * zShock;
+    gSeries.push({ t, ret: ePrev });
+  }
+  const gjrT = FinAnalytics.garchFamily(mkDs(gSeries), { y: "ret", timeCol: "t", variant: "gjr", dist: "student_t" });
+  assert.equal(gjrT.distribution, "student_t");
+  assert.ok(gjrT.studentDf > 2.1 && gjrT.studentDf < 125, `Expected valid Student-t DoF, got ${gjrT.studentDf}`);
+  assert.ok(gjrT.var1d99Pct >= gjrT.normalVar1d99Pct, "Fat-tailed Student-t 99% VaR must be >= Gaussian 99% VaR");
+  assert.ok(gjrT.terms.every((tm) => tm.qmlSe > 0 && Number.isFinite(tm.z)), "All GARCH parameters must carry finite positive QML standard errors");
+
+  // 6) Cattaneo-Idrobo-Titiunik rdrobust bias-corrected robust CI + HonestDiD bounds + Johansen Cointegration Rank Test
+  const rddRows = [];
+  for (let i = 0; i < 240; i++) {
+    const r = -1 + (2 * i) / 239;
+    const jump = r >= 0 ? 2.5 : 0;
+    rddRows.push({ x: r, y: 1.0 + 0.8 * r + 0.35 * r * r + jump + rnorm() * 0.35 });
+  }
+  const rddOut = FinAnalytics.rddEstimate(mkDs(rddRows), { y: "y", x: "x", cutoff: 0 });
+  assert.ok(rddOut.rdrobust && Number.isFinite(rddOut.biasCorrectedTau) && rddOut.robustSe > 0 && Array.isArray(rddOut.robustCi95));
+  assert.ok(Math.abs(rddOut.biasCorrectedTau - 2.5) < 0.65 && rddOut.identificationAdvisory);
+
+  const esRows = [];
+  for (let i = 1; i <= 30; i++) {
+    const tr = i <= 15;
+    for (let yr = 2018; yr <= 2023; yr++) {
+      const post = tr && yr >= 2021 ? 1 : 0;
+      esRows.push({ id: `U${i}`, yr, did: post, g: tr ? 2021 : 0, y: i * 0.3 + (yr - 2018) * 0.2 + (post ? 2.2 : 0) + rnorm() * 0.3 });
+    }
+  }
+  const esOut = FinAnalytics.eventStudy(mkDs(esRows), { y: "y", treatmentCol: "did", idCol: "id", timeCol: "yr", pre: 3, post: 2 });
+  assert.ok(esOut.honestDidBounds && Array.isArray(esOut.honestDidBounds.bounds) && esOut.honestDidBounds.bounds.length === 5 && esOut.identificationAdvisory);
+
+  const cointRows = [];
+  let rw = 10, uStat = 0;
+  for (let t = 1; t <= 160; t++) {
+    rw += 0.05 + rnorm() * 0.4;
+    uStat = 0.45 * uStat + rnorm() * 0.25;
+    cointRows.push({ t, s1: rw, s2: 1.5 + 2.0 * rw + uStat });
+  }
+  const johOut = FinAnalytics.johansenCointegration(mkDs(cointRows), { vars: ["s1", "s2"], timeCol: "t", lags: 2 });
+  assert.equal(johOut.cointegratedAt5Pct, true, `Johansen test must detect cointegration on true I(1) cointegrated pair, got rank=${johOut.cointegrationRank}`);
+  assert.equal(johOut.cointegrationRank, 1);
+});
+
+test("Wave21回归1：教师考核提纲全11项靶向验收(中国/世界地图SVG/多样本ANOVA+文献量级体检/CSMAR百列语义找变量+报表排雷/修正Jones盈余管理+个股滚动Abnormal/零前视滚动Ridge-LASSO机器学习指标/顶刊控制变量)", async () => {
+  await import("./dist/control-papers.js");
+  let seed = 20261219 >>> 0;
+  const rnd = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return seed / 4294967296; };
+  const rnorm = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
+
+  // 1-1-3: China 34-Province & World Economies Pure-SVG Choropleth Maps
+  const cnSvg = FinUI.renderChart({
+    type: "china_map",
+    title: "各省上市公司平均 ROA 空间分布",
+    unit: "%",
+    items: [
+      { label: "广东省", value: 6.42 },
+      { label: "湖北", value: 5.18 },
+      { label: "上海", value: 6.85 },
+      { label: "北京", value: 6.10 },
+      { label: "四川省", value: 4.75 },
+    ],
+  });
+  const wdSvg = FinUI.renderChart({
+    type: "world_map",
+    title: "全球主要资本市场平均 ROE",
+    unit: "%",
+    labels: ["中国", "USA", "Japan", "Germany", "UK"],
+    values: [10.4, 15.8, 9.2, 11.1, 12.6],
+  });
+  assert.ok(cnSvg.includes("fin-geomap-svg") && cnSvg.includes("广东") && cnSvg.includes("湖北") && cnSvg.includes("南海诸岛"), "China SVG map must render provinces & South China Sea inset");
+  assert.ok(wdSvg.includes("fin-geomap-svg") && wdSvg.includes("中国") && wdSvg.includes("美国") && wdSvg.includes("日本"), "World SVG map must normalize EN/CN country names");
+
+  // 1-1-2 (Multi-group K=3 ANOVA & Kruskal-Wallis) + 1-3 (Literature benchmark sanity alerts: 100x % vs decimal & Lev > 1 ST outlier)
+  const tables = new Map();
+  let seq = 0;
+  const ctx = {
+    signal: signal(),
+    tables,
+    files: new Map(),
+    recipes: [],
+    provenance: new Map(),
+    modelRegistry: new Map(),
+    add(entry) { const id = "T" + (++seq); tables.set(id, entry); return id; },
+    registerModel(m) { const id = "M" + (this.modelRegistry.size + 1); this.modelRegistry.set(id, m); return id; },
+  };
+  const regNames = ["East", "Central", "West"];
+  const descRows = [];
+  for (let i = 0; i < 90; i++) {
+    const gIdx = i % 3;
+    const roaPct = 4.5 + (2 - gIdx) * 1.8 + rnorm() * 0.8; // deliberately in % (4.5 instead of 0.045!)
+    const levVal = i === 0 ? 1.48 : (0.45 + gIdx * 0.05 + rnorm() * 0.06); // row 0 has Lev = 1.48 > 1 (ST firm!)
+    descRows.push([regNames[gIdx], roaPct, levVal]);
+  }
+  tables.set("T1", await makeTable("multi_region.csv", ["region", "roa", "lev"], descRows));
+  const descOut = await FinDeskTools.execute("describe", {
+    table: "T1",
+    columns: ["roa", "lev"],
+    byGroup: "region",
+    referenceBenchmarks: { roa: { mean: 0.063, source: "《经济研究》基准表1" } },
+  }, ctx);
+  assert.equal(descOut.multiGroup.groupCount, 3, "describe must keep all 3 groups without slicing to 2");
+  assert.ok(descOut.multiGroup.variables[0].anovaF > 10 && descOut.multiGroup.variables[0].anovaP < 0.001 && descOut.multiGroup.variables[0].kruskalWallisH > 10);
+  assert.ok(descOut.multiGroup.markdownTable.includes("Central") && descOut.multiGroup.markdownTable.includes("West") && descOut.multiGroup.markdownTable.includes("ANOVA F"));
+  assert.ok(descOut.sanityCheck.alerts.some((a) => a.type === "extreme_leverage_st") && descOut.sanityCheck.alerts.some((a) => a.type === "benchmark_100x_unit_mismatch"));
+
+  // 1-2-1: 160-Column CSMAR Wide Table Natural-Language Variable Search & Typrep='A'/Accper Pitfall Detection
+  const wideCols = ["Stkcd", "Accper", "Typrep", "Indcd", "A001000000", "A001111000", "A001212000", "B001100000", "B002000000", "C001000000", "F011201A"];
+  for (let k = 1; k <= 150; k++) wideCols.push(`EXTRA_COL_${k}`);
+  const wideData = [
+    ["000001", "2023-12-31", "A", "C39", 5000, 420, 1200, 3100, 280, 330, 0.46],
+    ["000001", "2023-12-31", "B", "C39", 4100, 310, 900, 2400, 210, 250, 0.42],
+    ["000001", "2023-06-30", "A", "C39", 4800, 400, 1180, 1500, 130, 160, 0.45],
+  ].map((prefix) => [...prefix, ...Array(150).fill(1)]);
+  tables.set("T2", await makeTable("FS_Combas_Full.csv", wideCols, wideData));
+  const inspNl = await FinDeskTools.execute("inspect", {
+    table: "T2",
+    search: "我需要找企业的总资产、营业收入、应收账款、固定资产和经营现金流来算盈余管理",
+  }, ctx);
+  const topFound = inspNl.fields.map((f) => f.field);
+  for (const mustCode of ["A001000000", "B001100000", "A001111000", "A001212000", "C001000000"]) {
+    assert.ok(topFound.includes(mustCode), `Natural-language CSMAR search must locate ${mustCode}, got ${topFound.slice(0, 10)}`);
+  }
+  assert.equal(inspNl.issues?.csmarPitfalls?.length, 2, "Must flag both Typrep A/B duplication and mixed interim/annual Accper");
+
+  // 1-2-3 A2 & Earnings Management: Modified Jones (Industry x Year, CSRC 2-digit C39 vs 1-letter F) + Firm-Level Rolling Window Abnormal + SaveAs Table
+  const emRows = [];
+  for (let f = 1; f <= 28; f++) {
+    const stk = String(f).padStart(6, "0");
+    const ind = f <= 14 ? (f % 2 === 0 ? "C391" : "C392") : "F51"; // C391 & C392 collapse to C39 (14 firms >= 10), F51 collapses to F (14 firms >= 10)
+    let assets = 1000 + f * 40;
+    let rev = 600 + f * 20;
+    let rec = 80 + f * 3;
+    for (let yr = 2019; yr <= 2023; yr++) {
+      const dRev = 50 + rnorm() * 25;
+      const dRec = (f === 1 && yr === 2023 ? 120 : 8 + rnorm() * 5); // firm 1 manipulates credit sales in 2023!
+      const ppe = assets * 0.35;
+      const trueNda = assets * (0.02 * ((dRev - dRec) / assets) - 0.05 * (ppe / assets));
+      const manip = f === 1 && yr === 2023 ? assets * 0.14 : rnorm() * assets * 0.015;
+      const ni = 90 + rnorm() * 10 + manip;
+      const ocf = ni - (trueNda + manip);
+      rev += dRev;
+      rec += dRec;
+      emRows.push([stk, yr, ind, ni, ocf, assets, rev, rec, ppe, ni / assets, 0.45 + rnorm() * 0.08, Math.log(assets)]);
+      assets *= 1.06;
+    }
+  }
+  tables.set("T3", await makeTable("earnings_mgmt.csv", ["stkcd", "year", "indcd", "ni", "ocf", "assets", "rev", "rec", "ppe", "roa", "lev", "size"], emRows));
+  const daRes = await FinDeskTools.execute("robustness", {
+    table: "T3",
+    kind: "modified_jones",
+    scheme: "industry_year",
+    minGroupObs: 10,
+    saveAs: "em_with_da",
+  }, ctx);
+  assert.equal(daRes.hasForwardLookingBias, false);
+  assert.ok(daRes.estimatedRows >= 100 && daRes.resultTable && tables.has(daRes.resultTable));
+
+  const rollAbn = await FinDeskTools.execute("robustness", {
+    table: "T3",
+    kind: "abnormal",
+    preset: "custom",
+    scheme: "entity_rolling",
+    y: "roa",
+    x: ["size"],
+    entityCol: "stkcd",
+    timeCol: "year",
+    window: 3,
+    minWindowObs: 3,
+  }, ctx);
+  assert.equal(rollAbn.scheme, "entity_rolling");
+  assert.equal(rollAbn.hasForwardLookingBias, false);
+  assert.ok(rollAbn.estimatedRows >= 50);
+
+  // 1-2-3 A3: Zero-Forward-Looking Expanding-Window Machine Learning Indicator (Ridge & LASSO)
+  const mlRows = [];
+  for (let yr = 2018; yr <= 2023; yr++) {
+    for (let i = 1; i <= 35; i++) {
+      const f1 = rnorm(), f2 = rnorm(), f3 = rnorm(); // f3 is pure noise (LASSO should shrink it)
+      const target = 0.5 + 1.2 * f1 - 0.8 * f2 + rnorm() * 0.4;
+      mlRows.push([`S${i}`, yr, target, f1, f2, f3]);
+    }
+  }
+  tables.set("T4", await makeTable("ml_features.csv", ["stkcd", "year", "future_ret", "f1", "f2", "f3_noise"], mlRows));
+  const mlLasso = await FinDeskTools.execute("robustness", {
+    table: "T4",
+    kind: "ml_indicator",
+    method: "lasso",
+    windowScheme: "expanding",
+    y: "future_ret",
+    features: ["f1", "f2", "f3_noise"],
+    timeCol: "year",
+    minTrainPeriods: 2,
+    saveAs: "ml_scored",
+  }, ctx);
+  assert.equal(mlLasso.strictlyNoForwardLooking, true);
+  assert.ok(mlLasso.oosNoFlR2 > 0.45 && mlLasso.resultTable && tables.has(mlLasso.resultTable), `Expected strong true OOS R2, got ${mlLasso.oosNoFlR2}`);
+
+  // 2: Top-Journal Control Variable Recommendation for Earnings Management
+  const dsEm = await FinStore.read(tables.get("T3"));
+  const emCtrls = globalThis.FinControlPapers.suggest(dsEm, { question: "数字化对企业操控性应计盈余管理 abs_da 的影响", y: "abs_da", x: "did", idCol: "stkcd", timeCol: "year" });
+  assert.ok(emCtrls.papers.some((p) => p.id === "earnings_mgmt") && emCtrls.items.some((it) => it.field === "size") && emCtrls.items.some((it) => it.field === "lev"));
 });

@@ -1,0 +1,10 @@
+{
+  "sharp_itt_jump": 1.555744,
+  "first_stage_jump": 0.623479,
+  "first_stage_f": 71.6090650715388,
+  "fuzzy_late": 2.4894053245308365,
+  "fuzzy_se": 0.2726535778728736,
+  "bias_corrected_late": 2.4638976227654314,
+  "robust_se": 0.32560635348734757,
+  "manipulation_p": 0.883594
+}

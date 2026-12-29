@@ -1,0 +1,11 @@
+{
+  "n_keep_singletons": 260,
+  "singletons_dropped": 52,
+  "n_drop_singletons": 208,
+  "beta_x": 0.8395768499734657,
+  "abs_beta_diff": 0.0,
+  "se_keep_wrong": 0.08478077196335469,
+  "t_keep_wrong": 9.902915844365726,
+  "se_drop_reghdfe": 0.08553887612762608,
+  "t_drop_reghdfe": 9.815149414878876
+}

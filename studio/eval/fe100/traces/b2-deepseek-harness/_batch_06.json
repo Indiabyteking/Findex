@@ -1,0 +1,350 @@
+[
+  {
+    "id": "Q051",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "经典 DID 反事实潜在结果分解、非平行趋势偏误与重复截面构成变化陷阱",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【经典 DID 反事实分解与重复截面构成陷阱 · Chap 5】设二期双重差分框架 $t \\in \\{0,1\\}$，$D_i \\in \\{0,1\\}$ 为处理组指示变量，个体潜在结果为 $(Y_{it}(1), Y_{it}(0))$。\n1. 从观测期望算子出发，严格将总体样本双重差分算子 $\\Delta_{\\text{DID}} = (E[Y_{i1}|D_i=1] - E[Y_{i0}|D_i=1]) - (E[Y_{i1}|D_i=0] - E[Y_{i0}|D_i=0])$ 分解为「处理组平均处理效应 $\\text{ATT} = E[Y_{i1}(1)-Y_{i1}(0)|D_i=1]$」与「平行趋势违背偏误项」之和；并指出当数据为**重复横截面（Repeated Cross-Sections）**而非追踪平衡面板时，组内样本构成变化（Compositional Shift）为何即使个体层面平行趋势成立也会污染 $\\Delta_{\\text{DID}}$。\n2. 精确解析算例：某城市绿色信贷补贴于 $t=1$ 在试点区（$D=1$）实施，非试点区（$D=0$）未实施。区内企业分为高技术与传统两类，无政策时传统企业产出均值由 $t=0$ 的 $10.0$ 升至 $t=1$ 的 $12.0$，高技术企业在任一时期无政策产出均比同区传统企业恒高 $8.0$。已知：$t=0$ 时两区高技术企业占比均为 $40\\%$；$t=1$ 时非试点区高技术占比仍为 $40\\%$，但试点区因补贴吸引新企业迁入使高技术占比升至 $65\\%$；此外试点区原有企业还受到独立基建配套拉动产生 $+1.20$ 的额外非平行趋势增长，补贴对试点区企业的真实 $\\text{ATT} = 3.50$。请精确计算（保留 4 位小数，括号内为标准指标 key）：\n   - 试点区事前均值（`yt_pre`）与事后观测均值（`yt_post`）；\n   - 重复截面构成变化偏误（`composition_bias`）；\n   - 朴素重复截面 DID 估计值（`naive_did`）及其相对真实 ATT 的总偏误百分比（`bias_pct`，按百分数数值报告，如 50.0000 表示 50%）；\n3. 说明追踪平衡面板个体固定效应（Firm FE）与事前安慰剂时期检验（In-time Placebo）分别能消除或诊断上述哪一类偏误。",
+    "expectedMetricKeys": [
+      {
+        "key": "yt_pre",
+        "label": "试点区事前均值"
+      },
+      {
+        "key": "yt_post",
+        "label": "试点区事后均值"
+      },
+      {
+        "key": "composition_bias",
+        "label": "构成变化偏误"
+      },
+      {
+        "key": "naive_did",
+        "label": "朴素DID估计值"
+      },
+      {
+        "key": "bias_pct",
+        "label": "总偏误百分比(%)"
+      }
+    ]
+  },
+  {
+    "id": "Q052",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "双向固定效应 DID、动态事件研究联合平行趋势 Wald F 检验与 HonestDiD 敏感性击穿阈值",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q052_did_honest.csv",
+        "relativePath": "datasets/Q052_did_honest.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q052_did_honest.csv"
+      }
+    ],
+    "prompt": "【动态事件研究联合平行趋势检验与 HonestDiD 敏感性分析 · Chap 5】数据集 `studio/eval/fe100/datasets/Q052_did_honest.csv` 记录了 120 家上市企业 2017–2025 年平衡面板（共 1080 行），字段包括：`firm_id`（企业编码）、`year`（年份）、`treat`（试点组静态哑变量，不随时间变化）、`post`（2022 年及以后为 1）、`D`（时变政策处理变量 `treat × post`）、`x1`（控制变量）与 `y`（企业全要素生产率）。请完成以下实证分析：\n1. 估计控制 `x1`、企业固定效应与年份固定效应、标准误聚类到 `firm_id` 的静态双向固定效应 DID 模型，报告 `D` 的回归系数（`did_att`）与聚类稳健标准误（`did_cluster_se`）。\n2. 以相对事件期 `ref = -1`（2021 年）为基期，设定窗口 `pre = 4, post = 3` 且端点归并（`binEndpoints = true`），控制 `x1` 与双向固定效应（聚类到 `firm_id`）运行动态事件研究：\n   - **关键参数陷阱辨析**：说明为何调用事件研究工具时，处理指示列严禁误传静态分组列 `treat`，而必须传入时变处理状态列 `D`！\n   - 报告处理前各期系数联合为零的平行趋势联合 Wald F 统计量（`pre_wald_f`）、对应 p 值（`pre_wald_p`）以及当期（`relTime = 0`）动态效应系数（`es_t0_coef`）。\n3. 基于 Rambachan & Roth (2023) HonestDiD 相对幅度（Relative Magnitudes $\\Delta^{RM}(\\bar{M})$）敏感性分析，报告使目标期正效应置信区间首次包含 0 的击穿阈值 $M^*$（`honest_breakdown_m`），并解释经济学稳健性含义。",
+    "expectedMetricKeys": [
+      {
+        "key": "did_att",
+        "label": "静态TWFE DID处理效应"
+      },
+      {
+        "key": "did_cluster_se",
+        "label": "DID企业聚类标准误"
+      },
+      {
+        "key": "pre_wald_f",
+        "label": "事前平行趋势联合Wald F"
+      },
+      {
+        "key": "pre_wald_p",
+        "label": "事前平行趋势联合检验p值"
+      },
+      {
+        "key": "es_t0_coef",
+        "label": "事件当期(t=0)动态效应"
+      },
+      {
+        "key": "honest_breakdown_m",
+        "label": "HonestDiD相对幅度击穿阈值M*"
+      }
+    ]
+  },
+  {
+    "id": "Q053",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "交错 DID 异质性/动态处理效应负权重定理与 Goodman-Bacon 禁用对照符号反转证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【交错 DID 负权重与 TWFE 符号反转精确证明 · Chap 5】考虑三期平衡面板 $t \\in \\{1,2,3\\}$，包含两个规模相等的个体队列：早处理组 $E$（于 $t=2$ 进入政策，$D_{E} = (0,1,1)$）与晚处理组 $L$（于 $t=3$ 进入政策，$D_{L} = (0,0,1)$）。无干扰项且无政策潜在结果严格满足平行趋势 $Y_{it}(0) = \\alpha_i + \\lambda_t$，观测结果 $Y_{it} = Y_{it}(0) + \\tau_{it} D_{it}$。\n1. 对静态双向固定效应回归 $Y_{it} = \\alpha_i + \\lambda_t + \\beta_{\\text{TWFE}} D_{it} + e_{it}$，利用 Frisch-Waugh-Lovell 双重去均值公式 $\\tilde{D}_{it} = D_{it} - \\bar{D}_i - \\bar{D}_t + \\bar{D}$ 精确求出早处理组在第 3 期的处理效应 $\\tau_{E,3}$ 所获得的线性权重 $w_{E,3} = \\tilde{D}_{E,3} / \\sum_{i,t}\\tilde{D}_{it}^2$（`weight_e3`），证明所有处理单元权重之和为 1 但 $w_{E,3} < 0$。\n2. 设政策效应随持续时间单调递增且**每一期每一组真实效应均严格为正**：首期冲击效应 $\\tau_{E,2} = \\tau_{L,3} = +2.0$，早处理组第 2 年累积斜坡效应 $\\tau_{E,3} = +10.0$。请精确计算（保留 4 位小数）：\n   - 所有已处理个体-时期单元的真实简单平均处理效应 $\\text{ATT}_{\\text{true}}$（`true_att`）；\n   - Goodman-Bacon (2021) 分解中「晚处理组 $L$ 以已处理组 $E$ 为禁用对照（$t \\in \\{2,3\\}$ 子窗口）」的 $2\\times 2$ DID 估计值（`forbidden_2x2_did`）及其 Bacon 权重（`forbidden_bacon_weight`）；\n   - 静态双向固定效应估计值 $\\hat{\\beta}_{\\text{TWFE}}$（`twfe_beta`），解释为何所有个体真实处理效应恒正，TWFE 却给出严格负值！\n3. 说明 Callaway & Sant'Anna (2021) 组别-时期平均处理效应 $ATT(g,t)$ 如何从对照组构造源头彻底根除该负权重污染。",
+    "expectedMetricKeys": [
+      {
+        "key": "weight_e3",
+        "label": "早处理组第3期TWFE权重"
+      },
+      {
+        "key": "true_att",
+        "label": "真实处理单元平均ATT"
+      },
+      {
+        "key": "forbidden_2x2_did",
+        "label": "禁用对照2x2子估计值"
+      },
+      {
+        "key": "forbidden_bacon_weight",
+        "label": "禁用对照Bacon权重"
+      },
+      {
+        "key": "twfe_beta",
+        "label": "静态TWFE偏误估计值"
+      }
+    ]
+  },
+  {
+    "id": "Q054",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "交错政策冲击 Goodman-Bacon 精确分解与 Callaway-Sant'Anna 异质性稳健估计实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q054_staggered_did.csv",
+        "relativePath": "datasets/Q054_staggered_did.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q054_staggered_did.csv"
+      }
+    ],
+    "prompt": "【交错 DID 负权重诊断与 CS-DID 稳健修复实战 · Chap 5】数据集 `studio/eval/fe100/datasets/Q054_staggered_did.csv` 包含 90 家企业在 2018–2025 年间的平衡面板（720 行）：早试点批次于 2020 年进入政策（`first_treat = 2020`），晚试点批次于 2024 年进入（`first_treat = 2024`），从未试点企业 `first_treat = 0`，`D` 为 0/1 处理状态，`y` 为企业绿色专利产出指数。所有受处理企业的真实效应均严格为正，且早试点组随时间推移呈现强劲动态递增效应。请调用交错 DID 工具完成：\n1. 执行静态双向固定效应回归与 Goodman-Bacon (2021) $2\\times 2$ 精确分解：报告静态 TWFE 系数（`twfe_beta`）、「处理组 vs 从未处理组」子实验加权平均效应（`bacon_never_beta`）、「晚处理 vs 已处理（禁用对照）」子实验权重占比百分数（`forbidden_weight_pct`，如 25.12 表示 25.12%）及其对应的禁用子实验平均估计值（`forbidden_avg_beta`）。\n2. 采用 Callaway & Sant'Anna (2021) 双重稳健估计器（以从未受处理组 `nevertreated` 为干净对照，聚类到 `firm_id`）估计总体平均处理效应（`csdid_att`）及其标准误（`csdid_se`）。\n3. 量化对比 `twfe_beta` 与 `csdid_att`，从动态处理效应爬坡机制解释为何静态 TWFE 严重向下低估甚至扭曲真实政策效应。",
+    "expectedMetricKeys": [
+      {
+        "key": "twfe_beta",
+        "label": "静态TWFE估计系数"
+      },
+      {
+        "key": "bacon_never_beta",
+        "label": "处理vs从未处理组平均效应"
+      },
+      {
+        "key": "forbidden_weight_pct",
+        "label": "禁用对照权重占比(%)"
+      },
+      {
+        "key": "forbidden_avg_beta",
+        "label": "禁用对照2x2平均估计值"
+      },
+      {
+        "key": "csdid_att",
+        "label": "CS-DID稳健总体ATT"
+      },
+      {
+        "key": "csdid_se",
+        "label": "CS-DID标准误"
+      }
+    ]
+  },
+  {
+    "id": "Q055",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "Sun & Abraham (2021) 动态事件研究跨期污染定理与虚假事前趋势拒绝陷阱",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【交错事件研究跨期污染与虚假事前趋势陷阱 · Chap 5】在多批次交错政策面板中，研究者常直接运行传统动态双向固定效应（TWFE）事件研究回归：\n$$Y_{it} = \\alpha_i + \\lambda_t + \\sum_{\\ell \\neq -1} \\mu_\\ell D_{it}^\\ell + \\varepsilon_{it}$$\n其中 $D_{it}^\\ell = \\mathbf{1}[t - E_i = \\ell]$ 为相对事件期哑变量（端点做归并处理）。\n1. 依据 Sun & Abraham (2021 *Journal of Econometrics*) 定理，从代数机理上阐明为何即使所有队列事前严格满足平行趋势且无预期效应（$\\forall e,\\ \\ell < 0: CATT_{e,\\ell} = 0$），传统动态 TWFE 的事前先导项系数 $\\hat{\\mu}_{-2}$ 仍可能显著异于零（即**事后异质性处理效应跨期泄漏污染事前检验**）！\n2. 精确解析核算：设面板含早试点队列 $e_1$（$n_1 = 120$ 家）、晚试点队列 $e_2$（$n_2 = 80$ 家）及充足的从未试点队列 $U$，真实事前效应恒为 $CATT_{e,-2} = 0$。受事后端点归并与跨批次动态异质性影响，传统 TWFE 对先导项 $\\mu_{-2}$ 的期望值满足 $E[\\hat{\\mu}_{-2}^{\\text{TWFE}}] = \\sum_{e,\\ell < -1} \\omega_{e,\\ell}^{-2} CATT_{e,\\ell} - 0.25\\,(CATT_{e_1,+2} - CATT_{e_1,+1})$。已知早队列事后第 1 期效应 $CATT_{e_1,+1} = 2.0$、第 2 期跃升至 $CATT_{e_1,+2} = 8.0$，两队列当期（$\\ell = 0$）真实效应分别为 $CATT_{e_1,0} = 2.0$ 与 $CATT_{e_2,0} = 4.5$，且 $\\hat{\\mu}_{-2}^{\\text{TWFE}}$ 的标准误为 $0.45$。请精确计算（保留 4 位小数）：\n   - 传统动态 TWFE 事前先导项系数期望值（`twfe_pre_bias`）及其绝对 $t$ 统计量（`twfe_pre_abs_t`）；\n   - Sun & Abraham 交互加权（Interaction-Weighted, IW）估计器赋予早队列 $e_1$ 的队列份额权重（`iw_weight_e1`）、IW 事前 $\\ell=-2$ 期估计值（`iw_pre_m2`）以及 IW 当期 $\\ell=0$ 聚合处理效应（`iw_att_l0`）。\n3. 若审稿人仅凭传统 TWFE 的 `twfe_pre_abs_t > 1.96` 就判定“该研究违背平行趋势假设并拒稿”，请给出严谨的方法论反驳与标准三步稳健实证流程。",
+    "expectedMetricKeys": [
+      {
+        "key": "twfe_pre_bias",
+        "label": "传统TWFE事前先导项偏误期望"
+      },
+      {
+        "key": "twfe_pre_abs_t",
+        "label": "传统TWFE事前虚假绝对t值"
+      },
+      {
+        "key": "iw_weight_e1",
+        "label": "Sun-Abraham早队列份额权重"
+      },
+      {
+        "key": "iw_pre_m2",
+        "label": "Sun-Abraham事前l=-2期估计值"
+      },
+      {
+        "key": "iw_att_l0",
+        "label": "Sun-Abraham当期l=0聚合效应"
+      }
+    ]
+  },
+  {
+    "id": "Q056",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "内生政策试点 IV+DID 联合识别：静态工具变量吸收陷阱与时变交互 2SLS 实证",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q056_iv_did.csv",
+        "relativePath": "datasets/Q056_iv_did.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q056_iv_did.csv"
+      }
+    ],
+    "prompt": "【内生政策试点 IV+DID 联合识别实战 · Chap 4 & Chap 5】在地方金融改革试点评估中，中央往往挑选潜在增长动能更强的城市优先试点（内生试点选择违背普通 DID 平行趋势）。数据集 `studio/eval/fe100/datasets/Q056_iv_did.csv` 包含 150 个城市 2020–2025 年面板（900 行）：`city_id`、`year`、`post`（2023 年起为 1）、`z_static`（不随时间变化的历史地理外生适宜度指标 $Z_i$）、`z_post`（交互项 $Z_i \\times \\text{Post}_t$）、`D`（时变试点处理状态）、`x_ctrl`（时变控制变量）与 `y`（城市数字金融指数）。所有模型均控制 `x_ctrl`、城市固定效应（`city_id`）与年份固定效应（`year`），并将标准误聚类在 `city_id` 层面。请完成：\n1. **识别陷阱剖析**：从矩阵秩角度严格解释，为何在控制城市固定效应的面板 2SLS 中，直接把历史外生变量 `z_static`（$Z_i$）作为 `D` 的排除性工具变量会导致第一阶段完全失效？必须如何构造合法工具变量及其核心排他性假设是什么？\n2. 估计普通双向固定效应 DID 模型，报告存在内生试点选择时的 `D` 系数（`naive_twfe_coef`）。\n3. 以时变交互项 `z_post` 为排除性工具变量执行双向固定效应聚类 2SLS（IV-DID），精确报告：\n   - 第一阶段排除性工具变量 F 统计量（`first_stage_f`）；\n   - 约简型（Reduced-Form，`y` 对 `z_post`）回归系数（`reduced_form_coef`）；\n   - 第二阶段 IV-DID 处理效应估计值（`iv_did_coef`）及其聚类标准误（`iv_did_se`）；\n   - Durbin-Wu-Hausman（DWH）内生性检验 p 值（`dwh_p`），判断普通 TWFE 是否存在显著正向自选择偏误。",
+    "expectedMetricKeys": [
+      {
+        "key": "naive_twfe_coef",
+        "label": "普通TWFE有偏系数"
+      },
+      {
+        "key": "first_stage_f",
+        "label": "第一阶段F统计量"
+      },
+      {
+        "key": "reduced_form_coef",
+        "label": "约简型回归系数"
+      },
+      {
+        "key": "iv_did_coef",
+        "label": "IV-DID第二阶段系数"
+      },
+      {
+        "key": "iv_did_se",
+        "label": "IV-DID聚类标准误"
+      },
+      {
+        "key": "dwh_p",
+        "label": "DWH内生性检验p值"
+      }
+    ]
+  },
+  {
+    "id": "Q057",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "模糊双重差分（Fuzzy DID / Wald-DID）局部平均处理效应识别与存量处理效应时变陷阱",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【Fuzzy DID（Wald-DID）识别边界与时变处理效应偏误证明 · Chap 4 & Chap 5】在许多金融准自然实验中，政策仅使重点组（$G=1$）的处理覆盖率上升幅度显著大于非重点组（$G=0$），即两组在政策前后均存在部分受处理个体（Fuzzy DID，de Chaisemartin & D'Haultfœuille 2018 *ReStud*）。研究者常构造 Wald-DID 估计量：\n$$W_{\\text{DID}} = \\frac{(E[Y_{1}|G=1] - E[Y_{0}|G=1]) - (E[Y_{1}|G=0] - E[Y_{0}|G=0])}{(E[D_{1}|G=1] - E[D_{0}|G=1]) - (E[D_{1}|G=0] - E[D_{0}|G=0])} = \\frac{DID_Y}{DID_D}$$\n1. 推导当两组事前均已有部分存量受处理个体（$P(D_0=1|G=g) > 0$）且**处理效应随时间演化**（存量个体在 $t=0$ 的效应为 $\\tau_0$，在 $t=1$ 变为 $\\tau_1 \\neq \\tau_0$）时，为何即使无处理潜结果 $Y_t(0)$ 与有处理潜结果满足单调性，$W_{\\text{DID}}$ 仍会偏离新转化依从者（Switchers）的真实局部平均处理效应 $\\text{LATE}$？指出保证 $W_{\\text{DID}}$ 无偏所需的「处理效应时间平稳假设（Time-Invariance）」或「对照组处理率不变假设」。\n2. 精确解析算例：设 $Y_t(0)$ 在两组间的共同时间增幅均为 $+1.50$；重点组（$G=1$）处理率由 $t=0$ 的 $20\\%$ 升至 $t=1$ 的 $70\\%$，非重点组（$G=0$）处理率由 $t=0$ 的 $10\\%$ 升至 $t=1$ 的 $30\\%$（两组均无退出处理的逆向个体）。新转化个体在 $t=1$ 的真实 $\\text{LATE} = 4.0000$，但两组在 $t=0$ 已受处理的存量个体其处理效应从 $t=0$ 的 $\\tau_0 = 2.0$ 增长至 $t=1$ 的 $\\tau_1 = 5.0$。请精确计算（保留 4 位小数）：\n   - 第一阶段处理率双差分分母 $DID_D$（`did_d`）；\n   - 结果变量约简型双差分分子 $DID_Y$（`did_y`）；\n   - 朴素 Wald-DID 估计值 $W_{\\text{DID}}$（`wald_did`）及其偏离真实新转化者 $\\text{LATE}$ 的精确偏误（`wald_did_bias`）。",
+    "expectedMetricKeys": [
+      {
+        "key": "did_d",
+        "label": "第一阶段处理率双差分DID_D"
+      },
+      {
+        "key": "did_y",
+        "label": "约简型结果双差分DID_Y"
+      },
+      {
+        "key": "wald_did",
+        "label": "朴素Wald-DID估计值"
+      },
+      {
+        "key": "wald_did_bias",
+        "label": "Wald-DID精确偏误"
+      }
+    ]
+  },
+  {
+    "id": "Q058",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "少聚簇政策评估（Few-Cluster Trap）假阳性与 Fisher 整簇随机化置换推断（ritest）实战",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q058_ritest_did.csv",
+        "relativePath": "datasets/Q058_ritest_did.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q058_ritest_did.csv"
+      }
+    ],
+    "prompt": "【少聚簇政策冲击假阳性与 Fisher 整簇置换推断实战 · Chap 5】省级试点政策在 `prov_id` 层级整省分配（共 12 个省份聚簇，其中仅 3 个试点省自 2024 年起 `D = 1`），数据集 `studio/eval/fe100/datasets/Q058_ritest_did.csv` 记录了 12 省 × 15 家企业 × 4 年（2022–2025，共 720 行）面板：`prov_id`、`firm_id`、`year`、`D` 与 `y`。在控制企业固定效应（`firm_id`）与年份固定效应（`year`）的双向固定效应回归下完成以下推断对比：\n1. 报告 `D` 的点估计值（`did_coef`）、未聚类的个体异方差稳健 White HC1 标准误（`hc1_se`）及其对应 p 值（`hc1_p`），以及按政策分配层级 `prov_id` 聚类的标准误（`prov_cluster_se`）。\n2. 执行按 `prov_id` 整簇置换（500 次随机重排，种子 `seed = 202604`）的 Fisher 随机化推断（`ritest`），报告精确双侧置换 p 值（`ri_two_sided_p`）。\n3. **推断陷阱诊断**：解释为何当政策在省级分配且总省数仅 $G=12$（处理省 $G_1=3$）时，既不能使用个体/企业级 HC1 标准误（Moulton 簇内共同冲击膨胀），也不能盲目信赖大样本渐近聚类标准误，而必须以整簇层级的 Fisher 随机化推断（或 Wild Cluster Bootstrap）作为核心判据！",
+    "expectedMetricKeys": [
+      {
+        "key": "did_coef",
+        "label": "双向FE点估计值"
+      },
+      {
+        "key": "hc1_se",
+        "label": "未聚类HC1标准误"
+      },
+      {
+        "key": "hc1_p",
+        "label": "未聚类HC1检验p值"
+      },
+      {
+        "key": "prov_cluster_se",
+        "label": "省级聚类标准误"
+      },
+      {
+        "key": "ri_two_sided_p",
+        "label": "Fisher整簇置换双侧p值"
+      }
+    ]
+  },
+  {
+    "id": "Q059",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "聚簇政策设计统计功效、设计效应（DEFF）、最小可检测效应（MDE）与簇内扩容瓶颈证明",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【聚簇实验统计功效 MDE 与簇内样本扩容渐近下界证明 · Chap 5】某普惠金融政策评估在 $G = 40$ 个县域（聚簇）层面平衡随机分配（20 个试点县、20 个对照县，处理占比 $P = 0.50$），每个县抽样调查 $m = 25$ 家小微企业（总样本 $N = G m = 1000$）。结果变量标准差 $\\sigma_Y = 2.0$，县域簇内相关系数 $\\text{ICC} = \\rho = 0.15$，引入基线协变量后可吸收残差方差比例 $R^2 = 0.36$。设定双侧显著性水平 $\\alpha = 0.05$、目标统计功效 $1 - \\beta = 0.80$。\n1. 推导聚簇分配下的方差膨胀设计效应 $\\text{DEFF} = 1 + (m - 1)\\rho$（`deff`）、总体有效独立样本量 $N_{\\text{eff}} = N / \\text{DEFF}$（`n_effective`），以及处理效应估计量的标准误 $\\text{SE}(\\hat{\\tau}) = \\sqrt{\\frac{\\sigma_Y^2 (1 - R^2) \\cdot \\text{DEFF}}{N \\cdot P(1-P)}}$（`cluster_se`）与 80% 功效下的最小可检测效应 $\\text{MDE}$（`mde_80`）。\n2. **研究设计致命误区证明**：某团队发现目标真实政策效应仅为 $\\tau^* = 0.35 < \\text{MDE}$，决定保持试点与对照共 $G = 40$ 个县不变，但耗巨资把每县抽样企业数从 $m = 25$ 扩充至无穷大（$m \\to \\infty$）。请严格证明当 $G$ 固定而 $m \\to \\infty$ 时，$\\text{SE}(\\hat{\\tau})$ 收敛于一个严格大于零的渐近下界 $\\text{SE}_{\\min}$（`se_asymptotic_floor`），并判断仅靠增加每县企业数能否将 MDE 压低至 $0.35$ 以下（给出唯一正确的扩容方向）。",
+    "expectedMetricKeys": [
+      {
+        "key": "deff",
+        "label": "聚簇设计效应DEFF"
+      },
+      {
+        "key": "n_effective",
+        "label": "有效独立样本量N_eff"
+      },
+      {
+        "key": "cluster_se",
+        "label": "聚簇标准误SE"
+      },
+      {
+        "key": "mde_80",
+        "label": "80%功效最小可检测效应MDE"
+      },
+      {
+        "key": "se_asymptotic_floor",
+        "label": "m趋于无穷时的SE渐近下界"
+      }
+    ]
+  },
+  {
+    "id": "Q060",
+    "chapter": 5,
+    "chapterTitle": "Chap 5 面板数据模型与双向固定效应选择树",
+    "topic": "地区宏观共同冲击与行业周期混淆下的双重 DID 失效及三重差分（DDD）饱和识别",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q060_ddd_spillover.csv",
+        "relativePath": "datasets/Q060_ddd_spillover.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q060_ddd_spillover.csv"
+      }
+    ],
+    "prompt": "【双重混淆击穿普通 DID 与三重差分（DDD）识别实战 · Chap 5】某科技金融专项政策于 2024 年起（`post = 1`）仅针对试点地区（`zone = 1`）内的特定高技术行业（`elig = 1`）发放贴息。数据集 `studio/eval/fe100/datasets/Q060_ddd_spillover.csv` 包含 80 个地区 × 2 类行业单元（`unit_id`）× 4 年（2022–2025，共 640 行），字段为：`region_id`、`unit_id`、`year`、`zone`、`elig`、`post`、`zone_post`（`zone × post`）、`elig_post`（`elig × post`）、`ddd`（`zone × elig × post`）与研发投资 `y`。所有回归均将标准误聚类到地区层面 `region_id`。请完成：\n1. **跨地区同行业 DID（仅保留 `elig = 1` 子样本）**：控制 `unit_id` 与 `year` 双向固定效应，估计 `zone_post` 的系数（`did_cross_region`），诊断为何当试点地区同期还配套了普惠型地区基建刺激时该 DID 严重有偏。\n2. **试点区内跨行业 DID（仅保留 `zone = 1` 子样本）**：控制 `unit_id` 与 `year` 双向固定效应，估计 `elig_post` 的系数（`did_within_zone`），诊断为何当全国高技术行业同期遭遇宏观周期下行时该 DID 同样有偏。\n3. **全样本三重差分（DDD）**：在全样本控制 `unit_id` 固定效应、`year` 固定效应及全部可识别二阶交互项（`zone_post`、`elig_post`），估计 `ddd` 的净因果效应（`ddd_att`）、地区聚类标准误（`ddd_se`）以及回归中捕获的地区特定时变冲击 `zone_post` 系数（`zone_shock_coef`）；并解释为何静态二阶项 `zone × elig` 在该模型中无需显式纳入（若强行纳入会发生什么）。",
+    "expectedMetricKeys": [
+      {
+        "key": "did_cross_region",
+        "label": "跨地区同行业DID系数"
+      },
+      {
+        "key": "did_within_zone",
+        "label": "试点区内跨行业DID系数"
+      },
+      {
+        "key": "ddd_att",
+        "label": "三重差分DDD净效应"
+      },
+      {
+        "key": "ddd_se",
+        "label": "DDD地区聚类标准误"
+      },
+      {
+        "key": "zone_shock_coef",
+        "label": "试点区共同冲击zone_post系数"
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "adf_rate_stat": -2.7065722642455095,
+  "adf_rate_stat_auto": -4.172034160334917,
+  "spurious_ols_t": 25.787194297663056,
+  "spurious_dw": 0.14035083195145814,
+  "spurious_eg_tau": -2.027870729042638,
+  "coint_longrun_beta": 1.8082800419827931,
+  "true_eg_tau": -8.347502700295305,
+  "ecm_adj_speed": -0.7006815633444374
+}

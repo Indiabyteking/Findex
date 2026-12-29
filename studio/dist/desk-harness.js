@@ -2166,10 +2166,59 @@
         }
       }
 
-      // Explicit inline division-to-percentage check: "11.10 / 22.45 = 49.4%" or "A/B = X%"
-      const divRx = /(?:^|[^0-9./])(\d+(?:,\d{3})*(?:\.\d+)?)\s*[/÷]\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:=|≈)\s*(\d+(?:\.\d+)?)%/g;
+      // Explicit inline division-to-percentage & composite complement check:
+      // Supports "1 - 0/120 = 100%", "100% - 30/120 = 75%", "(A ± B)/C = X%", and standalone "A/B = X%"
+      // without falsely slicing the tail of a prefix binary expression like "1 - 0/120 = 100%".
+      const compDivRx = /(?:^|[^0-9./])(1|100%?)\s*-\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*[/÷]\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:=|≈)\s*(-?\d+(?:\.\d+)?)%/g;
+      let cm;
+      const coveredSpans = [];
+      while ((cm = compDivRx.exec(cleanLn)) !== null) {
+        const a = Number(cm[2].replace(/,/g, "")), b = Number(cm[3].replace(/,/g, "")), pct = Number(cm[4]);
+        coveredSpans.push([cm.index, cm.index + cm[0].length]);
+        if (b > 0 && finite(a) && finite(pct)) {
+          const truePct = 100 - (a / b) * 100;
+          if (Math.abs(truePct - pct) > Math.max(0.25, Math.abs(truePct) * 0.015)) {
+            addErr(
+              "internal_consistency",
+              curSec,
+              `第 ${i + 1} 行复合比例算式结果有误：${cm[1]} - ${cm[2]} / ${cm[3]} = ${truePct.toFixed(2)}%，但正文写为 ${pct}%。`,
+              `用 calculate 工具复核并用 write_file(mode:"patch") 修正该算式结果。`,
+              { line: i + 1, quote: clip(cm[0].trim(), 80) }
+            );
+          }
+        }
+      }
+
+      const parenDivRx = /[（(]\s*(-?\d+(?:,\d{3})*(?:\.\d+)?)\s*([+-])\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*[）)]\s*[/÷]\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:=|≈)\s*(-?\d+(?:\.\d+)?)%/g;
+      let pm;
+      while ((pm = parenDivRx.exec(cleanLn)) !== null) {
+        const a = Number(pm[1].replace(/,/g, "")), op = pm[2], b = Number(pm[3].replace(/,/g, "")), c = Number(pm[4].replace(/,/g, "")), pct = Number(pm[5]);
+        coveredSpans.push([pm.index, pm.index + pm[0].length]);
+        if (c > 0 && finite(a) && finite(b) && finite(pct)) {
+          const numVal = op === "-" ? (a - b) : (a + b);
+          const truePct = (numVal / c) * 100;
+          if (Math.abs(truePct - pct) > Math.max(0.25, Math.abs(truePct) * 0.015)) {
+            addErr(
+              "internal_consistency",
+              curSec,
+              `第 ${i + 1} 行括号比例算式结果有误：(${pm[1]} ${op} ${pm[3]}) / ${pm[4]} = ${truePct.toFixed(2)}%，但正文写为 ${pct}%。`,
+              `用 calculate 工具复核并用 write_file(mode:"patch") 修正该算式结果。`,
+              { line: i + 1, quote: clip(pm[0].trim(), 80) }
+            );
+          }
+        }
+      }
+
+      const divRx = /(?:^|[^0-9./])(\d+(?:,\d{3})*(?:\.\d+)?)\s*[/÷]\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:=|≈)\s*(-?\d+(?:\.\d+)?)%/g;
       let vm;
       while ((vm = divRx.exec(cleanLn)) !== null) {
+        const hitStart = vm.index;
+        const hitEnd = vm.index + vm[0].length;
+        if (coveredSpans.some(([s, e]) => hitStart >= s && hitEnd <= e)) continue;
+        // Skip if preceded immediately by an arithmetic binary operator (+, -, *, ×, ^) indicating a larger compound expression
+        const numOffsetInMatch = vm[0].search(/\d/);
+        const prefixSlice = cleanLn.slice(0, vm.index + Math.max(0, numOffsetInMatch));
+        if (/[+\-*×^]\s*$/.test(prefixSlice)) continue;
         const a = Number(vm[1].replace(/,/g, "")), b = Number(vm[2].replace(/,/g, "")), pct = Number(vm[3]);
         if (b > 0 && finite(a) && finite(pct)) {
           const truePct = (a / b) * 100;

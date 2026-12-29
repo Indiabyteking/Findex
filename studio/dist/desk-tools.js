@@ -30,16 +30,16 @@
     calculate:"精确算术计算(支持 expressions 批量最多256项)。{expression?,expressions?:[算式或{label,expression}]}，支持+ - * / ^ % ()与ln/log/log10/exp/sqrt/abs/min/max/round/normcdf/normpdf/norminv/pi/e。",
     run_script:"【隔离沙盒JS计算引擎】零依赖纯JS隔离沙盒(Node vm / 浏览器无网CSP Worker，超时强杀)，解决任意模板外金融建模、定制回测、复杂现金流瀑布与数据加工。内置只读 tables(T1..Tn)、params、df(filter/select/mutate/groupBy/agg/join/sort/describe/pivot/rolling)、stats(mean/sd/corr/quantile/ols/tTest/normCdf/invNormCdf)、fin(npv/irr/xirr/pmt/pv/fv/bsPrice/bondPrice/bondYtm/cagr/sharpe/maxDrawdown)、mat(transpose/mul/inv/solve/chol/dot)、rng(seed)、emitTable(name,rows)、emitChart(spec)、emitFact(key,val,unit?,note?)、print(...)。{code:JS函数体(须return可序列化结果),purpose:计算目的,tables?:['T1'],params?:{},seed?:42,timeoutMs?:200至10000(默认4000),allowTableEmit?:bool}。",
     finance:"全谱系40项金融确定性核算引擎(杜绝心算，支持 kind 或 model)。{kind:threeStatement|capitalStructure|capitalBudgeting|realOptions|monteCarlo|footballField|comps|debtSizing|sotp|workingCapital|eva|dcf|wacc|lbo|accounting|forensic|multiples|portfolio|brinson|credit|bond|bondPortfolio|yieldCurve|convertible|abs|option|greeksHedge|hedge|strategy|snowball|ma|fx|bank|reit|realEstate|peWaterfall|actuarial|pension|suitability|risk|dupont,...参数}。核心高频：threeStatement(三表循环利息自动配平)、capitalStructure(Hamada/APV/Miles-Ezzell/回购)、capitalBudgeting(NPV/IRR/MIRR/PI/EAA/交叉率)、realOptions(CRR二叉树)、monteCarlo(gbm/portfolio/dcf/option/snowball)、footballField(估值区间汇总+核心重叠区+forest图)、comps(可比公司EV核验+排除负倍数+回归隐含倍数+footballFieldRanges)、convertible(Tsiveriotis-Fernandes CRR可转债+债底/平价/Greeks+TSM/If-Converted稀释股数)、debtSizing(逐条契约债务容量/瓶颈/5年清偿)、sotp(集团分部加总+总部拖累+集团折价)、workingCapital(DSO/DIO/DPO/CCC/ABL借贷基数/流动性跑道)、eva(NOPAT/ROIC-WACC/EVA/MVA+精确五因素杜邦)、ma(增厚摊薄+PPA商誉DTL+贡献度+多期协同)、dcf/wacc/lbo/forensic(Beneish M-Score)/credit(Altman Z/Z'/Z''-EM+Merton)/option/bond/bondPortfolio/abs/suitability。(复杂参数配方按需调用 skill 查看)。",
-    inspect:"全面检查表结构、标签、数据类型、有效/缺失数、唯一值、样例、分位数及质量提示。{table:T1,columns?:[列名],search?:片段,offset?:0,limit?:1至80(默认35),sampleRows?:0至8(默认3)}。",
+    inspect:"全面检查表结构、标签、数据类型、分位数及质量提示；内置CSMAR(国泰安)/Wind/Compustat核心字段词典与Typrep/Accper报表排雷，支持在百列超宽表中用自然语言描述(search/query，如'总资产 营业收入 应收账款 经营现金流 ROA')精准检索对应变量代码。{table:T1,columns?:[列名],search?|query?:自然语言描述或字段片段,offset?:0,limit?:1至80(默认35),sampleRows?:0至8(默认3)}。",
     summarize:"分组、筛选、聚合和导出。{table:T1,group?:列名或[列名],field?:数值列,metric:count|mean|sum|min|max|median|sd|nunique,where?,sort?:asc|desc,limit?:1至60,saveAs?:结果表名,note?}。",
-    describe:"表1描述性统计(N/缺失/均值/标准差/分位数/偏度/峰度/Jarque-Bera正态检验)、相关系数矩阵、VIF与分组t检验(精确Welch/等方差pooled t与单样本t)。{table:T1,columns?:[字段],where?,completeOnly?:bool,winsorPct?:0至0.1,correlations?:bool,vif?:bool,byGroup?:分组字段,equalVar?:bool,oneSampleMean?:number,jarqueBera?:bool}。",
+    describe:"表1描述性统计(N/缺失/均值/标准差/分位数/偏度/峰度/Jarque-Bera正态检验)、双样本Welch/Pooled t检验、多样本(K>=3)并列均值对照表+单因素ANOVA F检验+Kruskal-Wallis秩检验(multiGroup)、以及对照A股/顶刊文献基准的量级与异常值体检(sanityCheck/referenceBenchmarks)。{table:T1,columns?:[字段],where?,completeOnly?:bool,winsorPct?:0至0.1,correlations?:bool,vif?:bool,byGroup?:分组字段(支持2组或多组对照),equalVar?:bool,oneSampleMean?:number,referenceBenchmarks?:{字段:{mean,sd?,source?}}}。",
     join:"实际合并两张或多张附件表。成对参数：{left:T1,right:T2,leftOn:[左键],rightOn:[右键],mode?:left|inner|right|outer,normalize?:exact|integer|stock6|digits|lower|upper|trim,duplicate?:error|first|last,conflict?:left|right|suffix|error,selectRight?:[右表列],dropRightKeys?:bool,dryRun?:bool,name?,stage?,role?,note?}；亦支持{tables:[T1,T2],mode?,keys?,rename?,duplicate?,name?}。",
     transform:"组合清洗、筛选、去重、缩尾与变量构造，生成新表并记录逐步样本衰减。{table:T1,name?,stage?,role?,note?,steps:[{op:dropColumns|keepColumns|rename|filter|dropMissing|deduplicate|fillMissing|winsorize|trim|formatKey|replace|recode|compute|panelOp|sort,...}]}。",
     panel:"核查面板粒度、键重复、时期范围、处理比例、进入批次及处理逆转。{table:T1,id:个体字段,time:期间字段,treatment?:处理字段}。",
     estimate:"线性/面板/广义线性/受限因变量/分位数/生存/动态GMM/Bartik/ARIMA回归(model:'ols'|'re'|'fd'|'logit'|'probit'|'ppml'|'tobit'|'truncreg'|'mlogit'|'quantile'|'cox'|'gmm'|'bartik'|'arima'|'arma'|'ar'|'ma'；支持双向/高维/交互FE、单/双向聚类、weights、dropSingletons、hc1/hac/classical、缩尾，自动登记 M1..Mk 供 reg_table 制表)。{table:T1,y,x?:字段或[数组],model?,variant?:'system'|'difference',lower?:0,upper?,baseOutcome?,lags?,p?,d?,q?,maxInstrumentLag?,collapse?,twoStep?,timeDummies?,taus?:[...],event?|status?,controls?:[...],entity?,time?,extraFE?:[...],cluster?:字段或[c1,c2],seType?,weights?,dropSingletons?,hacLags?,winsorPct?,where?}。",
     compare:"在相同完整样本上运行基准/加控制项/主规格(含FE)对比并生成复核文件。参数同 estimate。",
-    timeseries:"时间序列回归、单变量ACF/PACF、ARIMA、不对称GARCH族、DCC-MGARCH、波动三元组与VAR。{table?:T1,kind?:'ols'|'acf_pacf'|'arima'|'garch_family'|'dcc_garch'|'vol_triplet'|'var',y?,x?:[因子列],vars?:[多序列],time?,variant?:'gjr'|'tarch'|'egarch'|'garch_m'|'igarch',p?,d?,q?,lags?,horizon?,maxLag?,hacLags?,lbLags?:6,archLags?:4,periodsPerYear?:12|252,includeAdf?:bool,grangerX?,grangerLags?:2,includeGarch?:bool,cointegrate?:bool,where?}。",
-    robustness:"实证稳健性、因果识别、面板模型检验(Hausman/BP-LM/xtsum)、OLS诊断(White/RESET/U型/Gu-Kelly-Xiu OOS-R²)、PCA、MLE三检验(Wald/LR/LM)、动态VAR、随机化推断(ri)与功效检验(power)。{table?:T1(power/mle_triple可省略),kind:eventStudy|csdid|sunab|bacon|rdd|synth|oster|psm|ebalance|iv|bartik|hausman|bplm|xtsum|white_reset|ushape|oos_r2|pca|mle_triple|lag|heterogeneity|mediation|placebo|var|ri|power|garch|cointegration|tsDiagnostics,y?,x?,treat?|treatment?,vars?:[...],columns?:[...],lags?,horizon?,nPerms?:300,seed?:42,n?,clusters?,clusterSize?,icc?,r2?,treatShare?,alpha?,power?,mde?,outcomeSd?,saveAs?,controls?,covariates?,entity?,time?,extraFE?,cluster?,seType?,winsorPct?,iv?,method?,where?}。",
+    timeseries:"时间序列回归、单变量ACF/PACF、ARIMA、不对称GARCH族、DCC-MGARCH、波动三元组与VAR(含ARCH-LM双口径：教科书渐近口径lmStatTR2=T·R²与有效样本口径lmStat=(T-q)·R²)。{table?:T1,kind?:'ols'|'ts_diagnostics'|'acf_pacf'|'arima'|'garch_family'|'dcc_garch'|'vol_triplet'|'var',y?,x?:[因子列],vars?:[多序列],time?,variant?:'gjr'|'tarch'|'egarch'|'garch_m'|'igarch',p?,d?,q?,lags?,horizon?,maxLag?,hacLags?,lbLags?:6,archLags?:4,periodsPerYear?:12|252,includeAdf?:bool,grangerX?,grangerLags?:2,includeGarch?:bool,cointegrate?:bool,where?}。",
+    robustness:"实证稳健性、因果识别、面板检验(Hausman/BP-LM/xtsum)、无前视偏差Abnormal/盈余管理残差(abnormal/modified_jones/kothari_jones：支持industry_year分行业年与entity_rolling个股滚动窗口)与滚动机器学习指标构建(ml_indicator：expanding/rolling严格防FL前视泄露 Ridge/LASSO)、OLS诊断(White/RESET/U型/Gu-Kelly-Xiu OOS-R²)、PCA、Johansen多变量协整(johansen)、随机化推断(ri)与功效(power)。{table?:T1,kind:eventStudy|csdid|sunab|bacon|rdd|synth|oster|psm|ebalance|iv|bartik|hausman|bplm|xtsum|abnormal|modified_jones|kothari_jones|ml_indicator|white_reset|ushape|oos_r2|pca|mle_triple|lag|heterogeneity|mediation|placebo|var|ri|power|garch|cointegration|johansen|tsDiagnostics,preset?:'modified_jones'|'kothari_jones'|'custom',scheme?:'industry_year'|'entity_rolling'|'pooled',window?:12,minGroupObs?:10,features?:[...],windowScheme?:'expanding'|'rolling',saveAs?:产出新表名,...}。",
     asset_pricing:"实证资产定价(Fama-MacBeth含Petersen偏误诊断/组合排序/GRS/FF 2×3因子构造construct_factors)、事件研究(支持constantMean/marketModel/FF3、Cowan符号检验/Corrado/逐日AAR与saveEventsAs导出CAR表)、组合优化(portfolio_opt/black_litterman)、零息曲线(yield_curve)与Brinson/多因子归因(factor_attribution)。{table?:T1,kind:famaMacBeth|portfolioSort|grs|marketEventStudy|construct_factors|portfolio_opt|black_litterman|yield_curve|factor_attribution,model?:'marketModel'|'constantMean'|'ff3',saveAs?,saveEventsAs?,...}。",
     reg_table:"将回归/compare/GMM/资产定价结果排版为期刊三线表(Markdown+booktabs LaTeX)，或导出核验复现代码(kind:'replication',lang:'stata'|'r'|'python'|'all')。{kind?:'table'|'replication',lang?,datasetName?,models?:['M1','M2'],title?,style?:'aer'|'jf'|'erj_cn'|'academic'|'standard',seFormat?:'se'|'t',digits?:3,showControls?:bool,keepVars?,feRows?,notes?,output?:'markdown'|'latex'|'both'}。",
     excerpt:"读取附件文本(table:'T1')、交付文件(file:'F1')或虚拟归档输出(output:'$out_1')的片段/搜索匹配/目录大纲。{table?,file?,output?:虚拟句柄如'$out_1',search?|pattern?:关键词或正则,startLine?:1,endLine?:120,start?,end?,offset?,maxChars?,outline?:bool}。",
@@ -203,9 +203,132 @@
   }
   const roundSig=(n,d=6)=>finite(n)?Number(n.toPrecision(d)):n;
 
+  // Built-in CSMAR / Wind / Compustat Canonical Field Dictionary for Wide-Table Natural-Language Variable Discovery
+  const CSMAR_FIELD_DICT = Object.freeze({
+    stkcd: "证券代码 (Stock Code 6位主键)",
+    secucode: "证券代码 (Security Code)",
+    trddt: "交易日期 (Trading Date)",
+    trdmnt: "交易月份 (Trading Month)",
+    accper: "会计期间 (Accounting Period, 年报取12-31)",
+    typrep: "报表类型 (Statement Type: A=合并报表, B=母公司报表)",
+    indcd: "行业代码 (CSRC Industry Code)",
+    nnindcd: "证监会2012版行业代码 (制造业取前2-3位, 其余取门类1位)",
+    indnme: "行业名称 (Industry Name)",
+    province: "所属省份 (Province)",
+    city: "所属城市 (City)",
+    a001000000: "资产总计 / 总资产 (Total Assets)",
+    a001100000: "流动资产合计 (Current Assets)",
+    a001101000: "货币资金 / 现金及等价物 (Cash & Equivalents)",
+    a001107000: "交易性金融资产 (Trading Financial Assets)",
+    a001111000: "应收账款净额 (Accounts Receivable)",
+    a001123000: "存货净额 (Inventory)",
+    a001212000: "固定资产净额 (Net PPE / Fixed Assets)",
+    a001213000: "在建工程净额 (Construction in Progress)",
+    a001218000: "无形资产净额 (Intangible Assets)",
+    a001220000: "商誉净额 (Goodwill)",
+    a002000000: "负债合计 / 总负债 (Total Liabilities)",
+    a002100000: "流动负债合计 (Current Liabilities)",
+    a002101000: "短期借款 (Short-Term Debt)",
+    a002108000: "应付账款 (Accounts Payable)",
+    a002201000: "长期借款 (Long-Term Loans)",
+    a002203000: "应付债券 (Bonds Payable)",
+    a003000000: "所有者权益合计 / 净资产 (Total Shareholders Equity)",
+    a003100000: "归属于母公司所有者权益合计 (Parent Equity)",
+    b001100000: "营业总收入 (Total Operating Revenue)",
+    b001101000: "营业收入 / 主营收入 (Operating Revenue / Sales)",
+    b001200000: "营业总成本 (Total Operating Cost)",
+    b001201000: "营业成本 (Cost of Goods Sold / COGS)",
+    b001209000: "销售费用 (Selling Expenses)",
+    b001210000: "管理费用 (Administrative Expenses)",
+    b001211000: "财务费用 (Financial Expenses)",
+    b001216000: "研发费用 (R&D Expenses)",
+    b001300000: "营业利润 (Operating Profit)",
+    b001000000: "利润总额 (Total Profit / EBT)",
+    b002000000: "净利润 / 盈余 (Net Income / Earnings)",
+    b002000101: "归属于母公司所有者的净利润 (Net Profit Attributable to Parent)",
+    c001000000: "经营活动产生的现金流量净额 / 经营现金流 (Operating Cash Flow / OCF)",
+    c002000000: "投资活动产生的现金流量净额 (Investing Cash Flow)",
+    c002006000: "购建固定资产无形资产和其他长期资产支付的现金 / 资本支出 (CapEx)",
+    c003000000: "筹资活动产生的现金流量净额 (Financing Cash Flow)",
+    f011201a: "资产负债率 / 财务杠杆 (Leverage = Total Liabilities / Total Assets)",
+    f050201b: "总资产净利润率 ROA(A) (Return on Assets)",
+    f050202b: "总资产净利润率 ROA(B) (平均资产口径 ROA)",
+    f050501b: "净资产收益率 ROE (Return on Equity)",
+    f080601a: "营业收入增长率 (Revenue Growth Rate)",
+    f100901a: "托宾Q值 Tobin's Q (Market Value / Total Assets)",
+    f100801a: "账面市值比 BM (Book-to-Market Ratio)",
+    mretwd: "考虑现金红利再投资的月个股回报率 (Monthly Stock Return)",
+    dretwd: "考虑现金红利再投资的日个股回报率 (Daily Stock Return)",
+    msmvosd: "月个股流通市值 (Tradable Market Cap, 千元)",
+    msmvtll: "月个股总市值 (Total Market Cap, 千元)",
+    shrcr1: "第一大股东持股比例 Top1 (Largest Shareholder Ownership %)",
+    soe: "产权性质 / 是否国有企业 (State-Owned Enterprise Dummy)",
+  });
+
+  function extractSemanticTokens(rawQuery) {
+    const q = String(rawQuery || "").trim().toLowerCase();
+    if (!q) return [];
+    const tokens = new Set();
+    // Split on whitespace, punctuation, and common Chinese filler words
+    const cleaned = q.replace(/(?:我需要|我想找|请帮我找|查找|检索|寻找|用来|计算|构建|企业的?|公司的?|变量|字段|指标|数据|代码|对应|以及|或者|和|与|的)/g, " ");
+    for (const part of cleaned.split(/[\s,，、;；/|()（）]+/).filter(Boolean)) {
+      tokens.add(part);
+    }
+    const SYNONYMS = [
+      [/总资产|资产规模|资产总计|total\s*assets|\bsize\b/, ["a001000000", "资产总计", "总资产", "size", "assets"]],
+      [/营业收入|营收|主营收入|销售收入|\brevenue\b|\bsales\b/, ["b001100000", "b001101000", "营业总收入", "营业收入", "rev", "sales"]],
+      [/净利润|净利|盈余|\bnet\s*income\b|\bearnings\b/, ["b002000000", "b002000101", "净利润", "netprofit", "ni"]],
+      [/经营现金流|经营活动现金|\bocf\b|\bcfo\b/, ["c001000000", "经营活动产生的现金流量净额", "经营现金流", "ocf", "cfo"]],
+      [/应收账款|\breceivable/, ["a001111000", "应收账款", "rec", "ar"]],
+      [/固定资产|\bppe\b/, ["a001212000", "固定资产", "ppe", "fixed"]],
+      [/存货|\binventory\b/, ["a001123000", "存货", "inv"]],
+      [/资本支出|资本开支|\bcapex\b/, ["c002006000", "购建固定资产", "capex"]],
+      [/研发|\br&?d\b/, ["b001216000", "研发", "rd"]],
+      [/负债率|杠杆|总负债|\blev\b|\bleverage\b/, ["f011201a", "a002000000", "资产负债率", "负债合计", "lev"]],
+      [/资产回报率|总资产净利率|\broa\b/, ["f050201b", "f050202b", "总资产净利润率", "roa"]],
+      [/净资产收益率|\broe\b/, ["f050501b", "净资产收益率", "roe"]],
+      [/托宾\s*q|tobin/, ["f100901a", "托宾q", "tobin"]],
+      [/销售费用|管理费用|酌量费用/, ["b001209000", "b001210000", "销售费用", "管理费用"]],
+      [/营业成本|\bcogs\b/, ["b001201000", "营业成本", "cogs"]],
+      [/股票代码|证券代码|\bstkcd\b/, ["stkcd", "secucode", "证券代码"]],
+      [/会计期间|年份|年度|\baccper\b/, ["accper", "year", "会计期间"]],
+      [/报表类型|合并报表|\btyprep\b/, ["typrep", "报表类型"]],
+      [/行业|\bindcd\b/, ["indcd", "nnindcd", "industry", "行业"]],
+      [/省份|地区|城市/, ["province", "city", "region", "省份", "地区"]],
+    ];
+    for (const [rx, expands] of SYNONYMS) {
+      if (rx.test(q)) for (const ex of expands) tokens.add(ex);
+    }
+    return [...tokens].filter((tk) => tk.length >= 2);
+  }
+
   async function inspect(a,ctx){
     const t=tableOf(ctx,a.table);
-    const matches=t.columns.filter(c=>!a.search||[c,t.meta?.labels?.[c]].some(v=>v?.toLowerCase().includes(String(a.search).toLowerCase())));
+    const rawSearch=String(a.search??a.query??a.columnSearch??"").trim();
+    const resolveDictLabel=(colName)=>t.meta?.labels?.[colName]||CSMAR_FIELD_DICT[String(colName||"").trim().toLowerCase()]||"";
+    let matches=t.columns;
+    let semanticRanking=null;
+    if(rawSearch){
+      const qLow=rawSearch.toLowerCase();
+      const tokens=extractSemanticTokens(rawSearch);
+      const scored=[];
+      for(const c of t.columns){
+        const cLow=c.toLowerCase();
+        const lbl=resolveDictLabel(c).toLowerCase();
+        let score=0;
+        if(cLow===qLow)score+=100;
+        else if(cLow.includes(qLow)||lbl.includes(qLow))score+=50;
+        for(const tk of tokens){
+          if(cLow===tk)score+=40;
+          else if(cLow.includes(tk))score+=18;
+          if(lbl.includes(tk))score+=22;
+        }
+        if(score>0)scored.push({col:c,score,label:resolveDictLabel(c)});
+      }
+      scored.sort((x,y)=>y.score-x.score);
+      matches=scored.map(s=>s.col);
+      semanticRanking=scored.slice(0,25);
+    }
     const offset=Math.max(0,Math.trunc(Number(a.offset)||0));
     const limit=Math.min(80,Math.max(1,Math.trunc(Number(a.limit)||35)));
     const cols=a.columns||matches.slice(offset,offset+limit);
@@ -213,14 +336,24 @@
     const wantSampleRows=Math.min(8,Math.max(0,a.sampleRows==null?3:Math.trunc(Number(a.sampleRows))));
     const stride=t.rowCount>100000?Math.ceil(t.rowCount/80000):1;
     const fields=cols.map(c=>({
-      field:c,label:t.meta?.labels?.[c]||"",i:indexOf(t,c),
+      field:c,label:resolveDictLabel(c),i:indexOf(t,c),
       valid:0,numeric:0,ints:0,zeroPad:0,dates:0,sum:0,sumSq:0,min:Infinity,max:-Infinity,
       samples:[],uniq:new Map(),uniqOverflow:false,nums:[],head:[]
     }));
+    const typrepCol=t.columns.find(c=>/^typrep$/i.test(c));
+    const accperCol=t.columns.find(c=>/^accper$/i.test(c));
+    const typrepIdx=typrepCol?indexOf(t,typrepCol):-1;
+    const accperIdx=accperCol?indexOf(t,accperCol):-1;
+    const typrepSet=new Set(),accperSuffixes=new Set();
     const sampleRows=[];
     const sampleCols=fields.slice(0,25);
     let rowIdx=0;
     await scan(t,ctx.signal,row=>{
+      if(typrepIdx>=0&&!FinData.isMissing(row[typrepIdx])&&typrepSet.size<8)typrepSet.add(String(row[typrepIdx]).trim().toUpperCase());
+      if(accperIdx>=0&&!FinData.isMissing(row[accperIdx])&&accperSuffixes.size<12){
+        const md=String(row[accperIdx]).trim().slice(5,10);
+        if(md)accperSuffixes.add(md);
+      }
       if(sampleRows.length<wantSampleRows){
         const obj={};
         for(const f of sampleCols)obj[f.field]=String(row[f.i]??"").trim().slice(0,40);
@@ -308,9 +441,18 @@
     if(constantCols.length)issues.constant=constantCols;
     if(possibleDuplicates.length)issues.possibleDuplicates=possibleDuplicates;
     if(extremeOutliers.length)issues.extremeOutliers=extremeOutliers.slice(0,15);
+    const csmarPitfalls=[];
+    if(typrepSet.has("A")&&typrepSet.has("B")){
+      csmarPitfalls.push("检测到 CSMAR 报表类型字段 Typrep 同时包含 A(合并报表) 与 B(母公司报表)，直接合并或回归会导致同一企业-年度观测重复翻倍！请先调用 transform 筛选 Typrep == 'A'。");
+    }
+    if(accperSuffixes.size>1&&(accperSuffixes.has("03-31")||accperSuffixes.has("06-30")||accperSuffixes.has("09-30")||accperSuffixes.has("01-01"))){
+      csmarPitfalls.push(`检测到 CSMAR 会计期间字段 Accper 混有非年报时点（${[...accperSuffixes].sort().join(", ")}），年度面板实证请先筛选 Accper 以 '12-31' 结尾的年报记录并提取四位年份！`);
+    }
+    if(csmarPitfalls.length)issues.csmarPitfalls=csmarPitfalls;
 
     return {
       table:a.table,name:t.name,rows:t.rowCount,columnCount:t.columns.length,
+      ...(rawSearch?{matchedColumnCount:matches.length,semanticMatches:semanticRanking}:{}),
       nextOffset:!a.columns&&offset+limit<matches.length?offset+limit:null,
       fields:outFields,
       ...(Object.keys(issues).length?{issues}:{}),
@@ -418,6 +560,13 @@
         kind:"join",stage:a.stage||"01 数据合并",role:a.role||"intermediate",
         parents:[pairLeftId,pairRightId],cols:res.entry.columns.length,provenance:prov
       });
+      if(Array.isArray(ctx?.recipes)){
+        ctx.recipes.push({
+          type:"join",mode:res.stats.mode||a.mode||"left",cardinality:res.stats.cardinality||"1:1",
+          leftTable:pairLeftId,leftName:leftEntry.name,rightTable:pairRightId,rightName:rightEntry.name,
+          leftOn,rightOn:rOn,resultTable:handle,rows:res.entry.rowCount
+        });
+      }
       return {resultTable:handle,name:res.entry.name,rows:res.entry.rowCount,columns:res.entry.columns.length,...res.stats};
     }
 
@@ -458,6 +607,13 @@
       ctx.signal.throwIfAborted();const saved=await FinStore.commit(p.entry);
       const prov=String(a.note||`${mode} 合并 ${a.tables.join(" + ")}（键 ${keys.join("×")}，产出 ${saved.rowCount.toLocaleString()} 行）`);
       const handle=ctx.add(saved,{kind:"join",stage:a.stage||"01 数据合并",role:a.role||"intermediate",parents:[...a.tables],cols:saved.columns.length,provenance:prov});
+      if(Array.isArray(ctx?.recipes)){
+        ctx.recipes.push({
+          type:"join",mode,cardinality:"1:1",
+          tables:a.tables.map((id,idx)=>({id,name:entries[idx]?.name||id})),
+          keys,resultTable:handle,rows:saved.rowCount
+        });
+      }
       return {resultTable:handle,name:saved.name,rows:saved.rowCount,columns:saved.columns.length,keys,mode,conflicts:p.stats.conflicts,conflictRule:a.conflict==="right"?"非空冲突保留右表":"非空冲突保留主表",joins:p.stats.joins};
     }
     finally{await FinStore.remove(p.entry.id,{draftOnly:true});}
@@ -473,6 +629,13 @@
       kind:"transform",stage:a.stage||"02 清洗与变量构造",role:a.role||"primary",
       parents:[a.table],cols:res.entry.columns.length,provenance:prov
     });
+    if(Array.isArray(ctx?.recipes)){
+      ctx.recipes.push({
+        type:"transform",sourceTable:a.table,sourceName:entry.name,resultTable:handle,resultName:res.entry.name,
+        rawSteps:Array.isArray(a.steps)?a.steps:[],steps:res.summary.steps||[],
+        inputRows:res.summary.inputRows,outputRows:res.summary.outputRows
+      });
+    }
     return {resultTable:handle,...res.summary};
   }
 
@@ -6026,6 +6189,7 @@
         title:String(a.title||String(nm||"").replace(/\.(do|r|py)$/i,"")||"Findex Replication Script"),
         datasetName,
         models,
+        dataSteps:Array.isArray(ctx?.recipes)?ctx.recipes:[],
         ledger:ctx?.factLedger||null
       });
       const code=typeof rep==="string"
@@ -6486,7 +6650,7 @@
     if(a.table){
       const tEntry=tableOf(ctx,a.table);
       const raw=await FinStore.read(tEntry,{signal:ctx.signal});
-      const objRows=raw.rows.map(r=>{const o={};for(let i=0;i<raw.columns.length;i++)o[raw.columns[i]]=r[i];return o;});
+      const objRows=raw.rows.map(r=>Array.isArray(r)?Object.fromEntries(raw.columns.map((c,i)=>[c,r[i]])):{...r});
       return {inputName:tEntry.name,ds:{columns:[...raw.columns],rows:objRows},objRows};
     }
     return {inputName:"inline",ds:null,objRows:null};
@@ -6574,6 +6738,17 @@
             });
             if(reg)registeredTables.push(reg);
           }
+        }
+        if(sbRes.ok&&Array.isArray(ctx?.recipes)){
+          ctx.recipes.push({
+            type:"run_script",
+            purpose:String(a.purpose||"").slice(0,180),
+            scriptHash:sbRes.scriptHash,
+            tables:Array.isArray(a.tables)?a.tables:[],
+            code:String(a.code||"").slice(0,3200),
+            emittedTables:registeredTables.map(t=>({id:t.id,name:t.name,rows:t.rows,cols:t.cols,columns:t.columns})),
+            emittedFacts:sbRes.emittedFacts||null
+          });
         }
         return {
           ok:sbRes.ok,
@@ -6673,7 +6848,7 @@
       }
       case "filings":{
         if(!FinMarket?.filings)throw Error("官方公告与 SEC 财报检索模块 FinMarket.filings 不可用。");
-        return await FinMarket.filings({
+        const rFil=await FinMarket.filings({
           symbol:a.symbol,query:a.query,market:a.market||"all",
           category:a.category||a.type||"all",from:a.from,to:a.to,
           count:a.count??8,
@@ -6681,22 +6856,34 @@
           url:a.url||a.extractSection?.url,
           extractSection:a.extractSection
         });
+        if(typeof location!=="undefined"&&location.protocol==="file:"&&!(rFil?.items?.length||rFil?.filings?.length)){
+          return {...(rFil||{}),offlineGatewayHint:"当前为 file:// 纯离线单文件模式（浏览器同源策略限制直连交易所公告接口）；如需免密拉取实时公告请在源码目录运行 npm start 启动本机网关 (http://127.0.0.1:4173)。"};
+        }
+        return rFil;
       }
       case "consensus":{
         if(!FinMarket?.analystConsensus)throw Error("分析师一致预期与研报模块 FinMarket.analystConsensus 不可用。");
-        return await FinMarket.analystConsensus({
+        const rCon=await FinMarket.analystConsensus({
           symbol:a.symbol,scope:a.scope||a.include||"stock",
           count:a.count??8,reportInfoCode:a.reportInfoCode
         });
+        if(typeof location!=="undefined"&&location.protocol==="file:"&&!rCon?.targetPrice&&!rCon?.recentReports?.length){
+          return {...(rCon||{}),offlineGatewayHint:"当前为 file:// 纯离线单文件模式；如需实时拉取卖方一致预期与研报请在源码目录运行 npm start 启动本机网关。"};
+        }
+        return rCon;
       }
       case "yield_curves":case "yield_curve":{
         if(!FinMarket?.yieldCurves)throw Error("实时收益率曲线模块 FinMarket.yieldCurves 不可用。");
-        return await FinMarket.yieldCurves({
+        const rYc=await FinMarket.yieldCurves({
           market:a.market||"both",
           includeCredit:a.includeCredit!==false,
           includeMoneyMarket:a.includeMoneyMarket!==false,
           days:a.days??5
         });
+        if(typeof location!=="undefined"&&location.protocol==="file:"&&!rYc?.us?.tenors?.length&&!rYc?.cn?.tenors?.length&&!rYc?.instruments?.length){
+          return {...(rYc||{}),offlineGatewayHint:"当前为 file:// 纯离线单文件模式；如需实时拉取中美主权及信用收益率曲线请在源码目录运行 npm start 启动本机网关。"};
+        }
+        return rYc;
       }
       case "fetch_url":{
         if(!FinMarket?.fetchUrl)throw Error("网页抓取模块不可用。");
@@ -7078,8 +7265,17 @@
         registerModelIfRaw(ctx,rawEstMdl||"ols",a,stdRes);
         return stdRes;
       }
-      case "timeseries":{
+      case "timeseries":case "ts_diagnostics":{
         const rawTsKind=String(a.kind||a.mode||"").trim().toLowerCase();
+        const decorateArchDual=out=>{
+          if(!out||typeof out!=="object")return out;
+          const alm=out.archLm||out.preArchLm;
+          if(alm&&alm.lmStatTR2!=null&&alm.stat!=null&&!out.archLmSummary){
+            const qLag=alm.lags??alm.df??4;
+            out.archLmSummary=`Engle ARCH-LM(${qLag}): 教科书渐近口径 T·R² = ${Number(alm.lmStatTR2).toFixed(4)} (p = ${Number(alm.pValueTR2).toExponential(3)}, T = ${alm.nTotal}); 辅助回归有效样本口径 (T-q)·R² = ${Number(alm.stat).toFixed(4)} (p = ${Number(alm.p).toExponential(3)}, T-q = ${alm.nEffective??alm.nEff})`;
+          }
+          return out;
+        };
         const tsAlias={
           acf_pacf:"acf_pacf",acf:"acf_pacf",pacf:"acf_pacf",correlogram:"acf_pacf",
           arima:"arima",arma:"arima",ar:"arima",ma:"arima",box_jenkins:"arima",
@@ -7135,7 +7331,7 @@
             if(!FA?.garchFamily)throw Error("GARCH 族引擎 FinAnalytics.garchFamily 未加载。");
             const variant=a.variant||(rawTsKind==="garchm"?"garch_m":(["gjr","tarch","egarch","garch_m","igarch"].includes(rawTsKind)?rawTsKind:"gjr"));
             const raw=FA.garchFamily(src,{...a,y:a.y||a.col,timeCol:a.timeCol||a.time,variant});
-            const out={kind:"garch_family",variant,input:inputName,model:variant,...raw};
+            const out=decorateArchDual({kind:"garch_family",variant,input:inputName,model:variant,...raw});
             registerModelIfRaw(ctx,variant,a,out);
             return out;
           }
@@ -7148,7 +7344,7 @@
             return {kind:"vol_triplet",input:inputName,...FA.volTriplet(ds||objRows,{...a,timeCol:a.timeCol||a.time})};
           }
         }
-        return FinEmpirical.timeseries(tableOf(ctx,a.table),a,ctx);
+        return decorateArchDual(await FinEmpirical.timeseries(tableOf(ctx,a.table),a,ctx));
       }
       case "robustness":{
         const rKind=String(a.kind||"").toLowerCase().trim();
@@ -7198,9 +7394,49 @@
           ushape:"ushape",u_shape:"ushape",lind_mehlum:"ushape",
           oos_r2:"oos_r2",oosr2:"oos_r2",gu_kelly_xiu:"oos_r2",vi:"oos_r2",
           pca:"pca",principal_components:"pca",kmo:"pca",bartlett:"pca",
-          bartik:"bartik",bartik_iv:"bartik",shift_share:"bartik",ssaggregate:"bartik"
+          bartik:"bartik",bartik_iv:"bartik",shift_share:"bartik",ssaggregate:"bartik",
+          abnormal:"abnormal",abnormal_metric:"abnormal",earnings_management:"abnormal",discretionary_accruals:"abnormal",modified_jones:"abnormal",kothari_jones:"abnormal",da:"abnormal",
+          ml_indicator:"ml_indicator",ml_index:"ml_indicator",no_fl_ml:"ml_indicator",ridge_oos:"ml_indicator",lasso_oos:"ml_indicator"
         };
         const canonRob=robAlias[rKind];
+        if(canonRob==="abnormal"||canonRob==="ml_indicator"){
+          const FA=globalThis.FinAnalytics;
+          const {inputName,ds,objRows}=await loadObjRows(a,ctx);
+          if(!objRows||!objRows.length)throw Error(`robustness(kind:'${canonRob}') 需要有效的 table 或 rows 数据。`);
+          const shouldSave=Boolean(a.saveAs);
+          let raw;
+          if(canonRob==="abnormal"){
+            if(!FA?.estimateAbnormalMetric)throw Error("Abnormal/盈余管理引擎 FinAnalytics.estimateAbnormalMetric 未加载。");
+            const preset=a.preset||(["modified_jones","kothari_jones"].includes(rKind)?rKind:(["earnings_management","discretionary_accruals","da"].includes(rKind)?"modified_jones":"custom"));
+            raw=FA.estimateAbnormalMetric(ds||objRows,{
+              ...a,
+              preset,
+              entityCol:a.entityCol||a.entity||a.id||a.idCol,
+              timeCol:a.timeCol||a.time,
+              industryCol:a.industryCol||a.industry,
+              includeAugmentedRows:shouldSave
+            });
+          }else{
+            if(!FA?.buildMlIndicatorNoFL)throw Error("无前视偏差机器学习指标引擎 FinAnalytics.buildMlIndicatorNoFL 未加载。");
+            raw=FA.buildMlIndicatorNoFL(ds||objRows,{
+              ...a,
+              features:a.features||a.x||a.columns||a.vars,
+              timeCol:a.timeCol||a.time,
+              includeAugmentedRows:shouldSave
+            });
+          }
+          const {augmentedRows,outColumns,...cleanOut}=raw;
+          let res={kind:canonRob,input:inputName,...cleanOut};
+          if(shouldSave&&Array.isArray(augmentedRows)&&augmentedRows.length&&Array.isArray(outColumns)){
+            const matrixRows=augmentedRows.map(r=>outColumns.map(c=>r[c]));
+            const reg=await registerWorkspaceTable(ctx,String(a.saveAs),outColumns,matrixRows,{
+              kind:canonRob,stage:a.stage||"02 衍生指标构造",role:"primary",
+              parents:a.table?[a.table]:[],provenance:`${cleanOut.model} -> ${cleanOut.outputColumn} (零前视偏差)`
+            });
+            if(reg)res={...res,resultTable:reg.id,registeredTable:reg};
+          }
+          return res;
+        }
         if(canonRob){
           let res=null;
           if(a.table&&FinEmpirical?.robustness){
@@ -7402,6 +7638,7 @@
             title:String(a.title||"Findex Empirical Replication Package"),
             datasetName,
             models:resolvedModels,
+            dataSteps:Array.isArray(ctx?.recipes)?ctx.recipes:[],
             ledger:ctx?.factLedger||null
           });
           return {

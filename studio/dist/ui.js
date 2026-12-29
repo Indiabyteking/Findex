@@ -861,7 +861,231 @@
     return `<svg class="spark-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
 
-  /* ---------- Unified 6-Type Institutional Chart Renderer ---------- */
+  /* ---------- Pure-SVG Zero-Dependency China (34 Provinces) & World Choropleth/Geo Map Renderer ---------- */
+  const CHINA_PROVINCES = [
+    { id: "HLJ", name: "黑龙江", aliases: ["黑龙江省", "heilongjiang", "hlj"], gx: 9.2, gy: 0.6 },
+    { id: "JL", name: "吉林", aliases: ["吉林省", "jilin", "jl"], gx: 9.1, gy: 1.6 },
+    { id: "LN", name: "辽宁", aliases: ["辽宁省", "liaoning", "ln"], gx: 8.4, gy: 2.5 },
+    { id: "NM", name: "内蒙古", aliases: ["内蒙古自治区", "内蒙", "innermongolia", "neimenggu"], gx: 6.3, gy: 1.8 },
+    { id: "BJ", name: "北京", aliases: ["北京市", "beijing", "bj"], gx: 7.4, gy: 2.6 },
+    { id: "TJ", name: "天津", aliases: ["天津市", "tianjin", "tj"], gx: 8.1, gy: 3.1 },
+    { id: "HE", name: "河北", aliases: ["河北省", "hebei"], gx: 7.2, gy: 3.3 },
+    { id: "SX", name: "山西", aliases: ["山西省", "shanxi"], gx: 6.3, gy: 3.5 },
+    { id: "SD", name: "山东", aliases: ["山东省", "shandong", "sd"], gx: 8.0, gy: 3.9 },
+    { id: "HA", name: "河南", aliases: ["河南省", "henan"], gx: 7.0, gy: 4.4 },
+    { id: "SN", name: "陕西", aliases: ["陕西省", "shaanxi"], gx: 5.8, gy: 4.4 },
+    { id: "NX", name: "宁夏", aliases: ["宁夏回族自治区", "ningxia"], gx: 5.1, gy: 3.6 },
+    { id: "GS", name: "甘肃", aliases: ["甘肃省", "gansu"], gx: 4.1, gy: 3.5 },
+    { id: "QH", name: "青海", aliases: ["青海省", "qinghai"], gx: 3.2, gy: 4.3 },
+    { id: "XJ", name: "新疆", aliases: ["新疆维吾尔自治区", "xinjiang", "xj"], gx: 1.6, gy: 2.6 },
+    { id: "XZ", name: "西藏", aliases: ["西藏自治区", "tibet", "xizang"], gx: 1.9, gy: 5.1 },
+    { id: "JS", name: "江苏", aliases: ["江苏省", "jiangsu", "js"], gx: 8.4, gy: 4.7 },
+    { id: "SH", name: "上海", aliases: ["上海市", "shanghai", "sh"], gx: 9.2, gy: 5.0 },
+    { id: "AH", name: "安徽", aliases: ["安徽省", "anhui", "ah"], gx: 7.7, gy: 5.0 },
+    { id: "HB", name: "湖北", aliases: ["湖北省", "hubei", "hb"], gx: 6.8, gy: 5.2 },
+    { id: "SC", name: "四川", aliases: ["四川省", "sichuan", "sc"], gx: 4.5, gy: 5.3 },
+    { id: "CQ", name: "重庆", aliases: ["重庆市", "chongqing", "cq"], gx: 5.6, gy: 5.4 },
+    { id: "ZJ", name: "浙江", aliases: ["浙江省", "zhejiang", "zj"], gx: 8.6, gy: 5.7 },
+    { id: "JX", name: "江西", aliases: ["江西省", "jiangxi", "jx"], gx: 7.7, gy: 6.0 },
+    { id: "HN", name: "湖南", aliases: ["湖南省", "hunan", "hn"], gx: 6.7, gy: 6.1 },
+    { id: "GZ", name: "贵州", aliases: ["贵州省", "guizhou", "gz"], gx: 5.6, gy: 6.3 },
+    { id: "YN", name: "云南", aliases: ["云南省", "yunnan", "yn"], gx: 4.4, gy: 6.7 },
+    { id: "FJ", name: "福建", aliases: ["福建省", "fujian", "fj"], gx: 8.4, gy: 6.6 },
+    { id: "GD", name: "广东", aliases: ["广东省", "guangdong", "gd"], gx: 7.3, gy: 7.1 },
+    { id: "GX", name: "广西", aliases: ["广西壮族自治区", "guangxi", "gx"], gx: 6.2, gy: 7.1 },
+    { id: "HI", name: "海南", aliases: ["海南省", "hainan"], gx: 6.6, gy: 8.1 },
+    { id: "HK", name: "香港", aliases: ["香港特别行政区", "hongkong", "hk"], gx: 7.9, gy: 7.7 },
+    { id: "MO", name: "澳门", aliases: ["澳门特别行政区", "macau", "macao", "mo"], gx: 7.1, gy: 7.8 },
+    { id: "TW", name: "台湾", aliases: ["台湾省", "taiwan", "tw"], gx: 9.2, gy: 6.9 },
+  ];
+
+  const WORLD_ECONOMIES = [
+    { id: "USA", name: "美国", aliases: ["us", "usa", "unitedstates", "america"], lon: -98, lat: 39 },
+    { id: "CAN", name: "加拿大", aliases: ["ca", "can", "canada"], lon: -106, lat: 56 },
+    { id: "MEX", name: "墨西哥", aliases: ["mx", "mex", "mexico"], lon: -102, lat: 23 },
+    { id: "BRA", name: "巴西", aliases: ["br", "bra", "brazil"], lon: -52, lat: -10 },
+    { id: "ARG", name: "阿根廷", aliases: ["ar", "arg", "argentina"], lon: -64, lat: -34 },
+    { id: "CHL", name: "智利", aliases: ["cl", "chl", "chile"], lon: -71, lat: -33 },
+    { id: "GBR", name: "英国", aliases: ["uk", "gb", "gbr", "unitedkingdom", "britain"], lon: -2, lat: 54 },
+    { id: "FRA", name: "法国", aliases: ["fr", "fra", "france"], lon: 2, lat: 46 },
+    { id: "DEU", name: "德国", aliases: ["de", "deu", "germany"], lon: 10, lat: 51 },
+    { id: "CHE", name: "瑞士", aliases: ["ch", "che", "switzerland"], lon: 8, lat: 47 },
+    { id: "ITA", name: "意大利", aliases: ["it", "ita", "italy"], lon: 12, lat: 42 },
+    { id: "ESP", name: "西班牙", aliases: ["es", "esp", "spain"], lon: -4, lat: 40 },
+    { id: "NLD", name: "荷兰", aliases: ["nl", "nld", "netherlands"], lon: 5, lat: 52 },
+    { id: "SWE", name: "瑞典", aliases: ["se", "swe", "sweden"], lon: 15, lat: 62 },
+    { id: "NOR", name: "挪威", aliases: ["no", "nor", "norway"], lon: 9, lat: 61 },
+    { id: "POL", name: "波兰", aliases: ["pl", "pol", "poland"], lon: 19, lat: 52 },
+    { id: "RUS", name: "俄罗斯", aliases: ["ru", "rus", "russia"], lon: 95, lat: 61 },
+    { id: "TUR", name: "土耳其", aliases: ["tr", "tur", "turkey", "turkiye"], lon: 35, lat: 39 },
+    { id: "SAU", name: "沙特", aliases: ["sa", "sau", "saudiarabia", "沙特阿拉伯"], lon: 45, lat: 24 },
+    { id: "ARE", name: "阿联酋", aliases: ["ae", "are", "uae"], lon: 54, lat: 24 },
+    { id: "ZAF", name: "南非", aliases: ["za", "zaf", "southafrica"], lon: 24, lat: -29 },
+    { id: "NGA", name: "尼日利亚", aliases: ["ng", "nga", "nigeria"], lon: 8, lat: 9 },
+    { id: "EGY", name: "埃及", aliases: ["eg", "egy", "egypt"], lon: 30, lat: 27 },
+    { id: "IND", name: "印度", aliases: ["in", "ind", "india"], lon: 78, lat: 21 },
+    { id: "CHN", name: "中国", aliases: ["cn", "chn", "china", "prc", "中国大陆"], lon: 104, lat: 35 },
+    { id: "JPN", name: "日本", aliases: ["jp", "jpn", "japan"], lon: 138, lat: 36 },
+    { id: "KOR", name: "韩国", aliases: ["kr", "kor", "korea", "southkorea"], lon: 128, lat: 36 },
+    { id: "SGP", name: "新加坡", aliases: ["sg", "sgp", "singapore"], lon: 104, lat: 1.3 },
+    { id: "VNM", name: "越南", aliases: ["vn", "vnm", "vietnam"], lon: 108, lat: 16 },
+    { id: "THA", name: "泰国", aliases: ["th", "tha", "thailand"], lon: 101, lat: 15 },
+    { id: "MYS", name: "马来西亚", aliases: ["my", "mys", "malaysia"], lon: 102, lat: 4 },
+    { id: "IDN", name: "印尼", aliases: ["id", "idn", "indonesia", "印度尼西亚"], lon: 118, lat: -2 },
+    { id: "AUS", name: "澳大利亚", aliases: ["au", "aus", "australia", "澳洲"], lon: 134, lat: -25 },
+    { id: "NZL", name: "新西兰", aliases: ["nz", "nzl", "newzealand"], lon: 174, lat: -41 },
+  ];
+
+  function plotGeoMap(entries, { scope = "auto", unit = "", digits = null } = {}) {
+    const cleanKey = (s) => String(s || "").trim().toLowerCase().replace(/[\s._-]+/g, "").replace(/(省|市|自治区|特别行政区|壮族|回族|维吾尔)$/g, "");
+    const normEntries = entries
+      .map((e) => ({ rawName: String(e.label ?? e.name ?? e.region ?? "").trim(), key: cleanKey(e.label ?? e.name ?? e.region), value: Number(e.value) }))
+      .filter((e) => e.rawName && Number.isFinite(e.value));
+    if (!normEntries.length) return "";
+
+    const matchProvince = (k, raw) => CHINA_PROVINCES.find((p) => cleanKey(p.name) === k || p.id.toLowerCase() === k || p.aliases.some((a) => cleanKey(a) === k) || raw.includes(p.name));
+    const matchCountry = (k, raw) => WORLD_ECONOMIES.find((c) => cleanKey(c.name) === k || c.id.toLowerCase() === k || c.aliases.some((a) => cleanKey(a) === k) || raw.includes(c.name));
+
+    let mode = scope;
+    if (mode !== "china" && mode !== "world") {
+      const cnHits = normEntries.filter((e) => Boolean(matchProvince(e.key, e.rawName))).length;
+      const wdHits = normEntries.filter((e) => Boolean(matchCountry(e.key, e.rawName))).length;
+      mode = cnHits >= wdHits && cnHits > 0 ? "china" : "world";
+    }
+
+    const vals = normEntries.map((e) => e.value);
+    const vMin = Math.min(...vals), vMax = Math.max(...vals);
+    const vSpan = vMax - vMin || 1;
+    const dUse = digits != null ? digits : (Math.abs(vMax) >= 100 ? 1 : Math.abs(vMax) >= 1 ? 2 : 4);
+    const fmtV = (v) => `${Number(v).toFixed(dUse)}${unit}`;
+    const rampColor = (t) => {
+      // 5-stop scholarly pine-emerald ramp (#E6EFEA -> #9FC5B2 -> #559478 -> #26644B -> #143829)
+      const stops = [[230, 239, 234], [159, 197, 178], [85, 148, 120], [38, 100, 75], [20, 56, 41]];
+      const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(x));
+      const f = x - i;
+      const c0 = stops[i], c1 = stops[i + 1];
+      const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+      const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+      const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+      return `rgb(${r},${g},${b})`;
+    };
+
+    const W = 720, H = 372;
+    const gradId = "fin-geo-grad-" + Math.random().toString(36).slice(2, 8);
+    let bodySvg = "";
+    const matchedSummary = [];
+
+    if (mode === "china") {
+      const valByProv = new Map();
+      for (const e of normEntries) {
+        const p = matchProvince(e.key, e.rawName);
+        if (p) valByProv.set(p.id, e.value);
+      }
+      // Subtle China territorial boundary silhouette backdrop
+      bodySvg += `<path d="M74,98 L165,70 L282,92 L396,52 L462,36 L496,76 L458,136 L472,212 L442,278 L372,316 L282,312 L214,292 L116,244 L76,182 Z" fill="var(--desk-tint)" stroke="var(--desk-line)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.65"/>`;
+      const cellW = 41, cellH = 32;
+      for (const p of CHINA_PROVINCES) {
+        const cx = 36 + p.gx * 45;
+        const cy = 22 + p.gy * 36;
+        const hasV = valByProv.has(p.id);
+        const val = hasV ? valByProv.get(p.id) : null;
+        const t = hasV ? (val - vMin) / vSpan : 0;
+        const fill = hasV ? rampColor(t) : "var(--desk-sidebar)";
+        const stroke = hasV ? "rgba(20,56,41,0.45)" : "var(--desk-line)";
+        const textCol = hasV && t > 0.52 ? "#FAF8F2" : "var(--desk-ink)";
+        if (hasV) matchedSummary.push({ name: p.name, value: val });
+        bodySvg += `<g class="fin-geo-cell">
+          <title>${esc(p.name)}：${hasV ? esc(fmtV(val)) : "无样本"}</title>
+          <rect x="${(cx - cellW / 2).toFixed(1)}" y="${(cy - cellH / 2).toFixed(1)}" width="${cellW}" height="${cellH}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${hasV ? "1.2" : "0.9"}"/>
+          <text x="${cx.toFixed(1)}" y="${(cy - (hasV ? 2.5 : -3.5)).toFixed(1)}" text-anchor="middle" font-size="10.2" font-weight="600" fill="${textCol}">${esc(p.name.slice(0, 3))}</text>
+          ${hasV ? `<text x="${cx.toFixed(1)}" y="${(cy + 10.5).toFixed(1)}" text-anchor="middle" font-size="8.6" font-family="var(--font-mono)" fill="${textCol}">${esc(Number(val).toFixed(Math.min(2, dUse)))}</text>` : ""}
+        </g>`;
+      }
+      // South China Sea Nine-Dash Inset Box
+      bodySvg += `<g transform="translate(458,278)">
+        <rect x="0" y="0" width="54" height="66" rx="4" fill="var(--desk-paper)" stroke="var(--desk-line)" stroke-width="1"/>
+        <path d="M12,16 C20,24 28,20 38,14 M16,38 C24,44 34,40 40,32 M22,54 L32,50" fill="none" stroke="var(--desk-dim)" stroke-width="1" stroke-dasharray="2 2"/>
+        <text x="27" y="61" text-anchor="middle" font-size="7.5" fill="var(--desk-dim)">南海诸岛</text>
+      </g>`;
+    } else {
+      // World Robinson-style equirectangular map frame + 6 continent silhouettes
+      const mapX = 22, mapY = 24, mapW = 496, mapH = 286;
+      const proj = (lon, lat) => [
+        mapX + ((lon + 180) / 360) * mapW,
+        mapY + ((82 - lat) / 146) * mapH,
+      ];
+      bodySvg += `<rect x="${mapX}" y="${mapY}" width="${mapW}" height="${mapH}" rx="10" fill="var(--desk-tint)" stroke="var(--desk-line)" stroke-width="1"/>`;
+      // Graticule lines (equator & tropics & prime meridian)
+      const [, eqY] = proj(0, 0);
+      const [pmX] = proj(0, 0);
+      bodySvg += `<line x1="${mapX}" y1="${eqY.toFixed(1)}" x2="${mapX + mapW}" y2="${eqY.toFixed(1)}" stroke="var(--desk-line)" stroke-dasharray="3 3" stroke-width="0.8"/>`;
+      bodySvg += `<line x1="${pmX.toFixed(1)}" y1="${mapY}" x2="${pmX.toFixed(1)}" y2="${mapY + mapH}" stroke="var(--desk-line)" stroke-dasharray="3 3" stroke-width="0.8"/>`;
+      // Simplified continent landmass polygons
+      const continents = [
+        "M55,65 L148,56 L176,112 L138,162 L106,158 L76,118 Z", // North America
+        "M146,178 L192,192 L182,276 L154,294 L140,232 Z",       // South America
+        "M244,64 L312,58 L322,110 L252,118 Z",                  // Europe
+        "M246,126 L318,128 L332,202 L298,262 L266,244 L242,172 Z", // Africa
+        "M316,56 L472,60 L486,144 L416,184 L356,166 L322,114 Z", // Eurasia
+        "M426,218 L484,216 L488,268 L432,270 Z",                // Oceania
+      ];
+      for (const d of continents) {
+        bodySvg += `<path d="${d}" fill="var(--desk-sidebar)" stroke="var(--desk-line)" stroke-width="1"/>`;
+      }
+      for (const e of normEntries) {
+        const c = matchCountry(e.key, e.rawName);
+        const lon = c ? c.lon : (Number.isFinite(Number(e.lon)) ? Number(e.lon) : null);
+        const lat = c ? c.lat : (Number.isFinite(Number(e.lat)) ? Number(e.lat) : null);
+        const dispName = c ? c.name : e.rawName;
+        matchedSummary.push({ name: dispName, value: e.value });
+        if (lon == null || lat == null) continue;
+        const [px, py] = proj(lon, lat);
+        const t = (e.value - vMin) / vSpan;
+        const rad = 7.5 + 8.5 * t;
+        const fill = rampColor(t);
+        bodySvg += `<g class="fin-geo-node">
+          <title>${esc(dispName)}：${esc(fmtV(e.value))}</title>
+          <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${rad.toFixed(1)}" fill="${fill}" fill-opacity="0.88" stroke="#FAF8F2" stroke-width="1.3"/>
+          <text x="${px.toFixed(1)}" y="${(py - rad - 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--desk-ink)">${esc(dispName)}</text>
+        </g>`;
+      }
+    }
+
+    // Continuous Colorbar Legend + Top-8 Ranking Sidebar on the right (x = 534..706)
+    const ranked = matchedSummary.slice().sort((a, b) => b.value - a.value).slice(0, 9);
+    const rankSvg = ranked.map((it, idx) => {
+      const ry = 56 + idx * 27;
+      const t = (it.value - vMin) / vSpan;
+      const barW = Math.max(6, Math.round(t * 72));
+      return `<g transform="translate(540,${ry})">
+        <text x="0" y="11" font-size="10.2" font-weight="600" fill="var(--desk-ink)">${idx + 1}. ${esc(it.name.slice(0, 5))}</text>
+        <rect x="64" y="2" width="${barW}" height="10" rx="3" fill="${rampColor(t)}"/>
+        <text x="168" y="11" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--desk-dim)">${esc(fmtV(it.value))}</text>
+      </g>`;
+    }).join("");
+
+    return `<svg class="fin-chart-svg fin-geomap-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mode === "china" ? "中国区域分布统计地图" : "全球分布统计地图"}">
+      <defs>
+        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgb(230,239,234)"/>
+          <stop offset="50%" stop-color="rgb(85,148,120)"/>
+          <stop offset="100%" stop-color="rgb(20,56,41)"/>
+        </linearGradient>
+      </defs>
+      ${bodySvg}
+      <line x1="528" y1="22" x2="528" y2="${H - 22}" stroke="var(--desk-line)" stroke-width="1"/>
+      <text x="540" y="38" font-size="11" font-weight="700" fill="var(--desk-pine)">${mode === "china" ? "省级分布 Top 排行" : "国家/地区分布排行"} (${matchedSummary.length})</text>
+      ${rankSvg}
+      <g transform="translate(36,${H - 30})">
+        <text x="0" y="10" font-size="9.8" font-family="var(--font-mono)" fill="var(--desk-dim)">Min ${esc(fmtV(vMin))}</text>
+        <rect x="88" y="1" width="160" height="10" rx="5" fill="url(#${gradId})" stroke="var(--desk-line)" stroke-width="0.8"/>
+        <text x="256" y="10" font-size="9.8" font-family="var(--font-mono)" fill="var(--desk-dim)">Max ${esc(fmtV(vMax))}</text>
+      </g>
+    </svg>`;
+  }
+
+  /* ---------- Unified 8-Type Institutional Chart & Spatial Map Renderer ---------- */
   const renderChart = (spec) => {
     if (!spec || typeof spec !== "object") return "";
     const renderTexLocal = (tex, disp) =>
@@ -880,7 +1104,13 @@
                 ? "scatter"
                 : rawType === "spider" || rawType === "polygon"
                   ? "radar"
-                  : rawType;
+                  : ["china_map", "chinamap", "cn_map", "china-map"].includes(rawType)
+                    ? "china_map"
+                    : ["world_map", "worldmap", "global_map", "world-map"].includes(rawType)
+                      ? "world_map"
+                      : ["map", "choropleth", "geo", "geomap"].includes(rawType)
+                        ? "map"
+                        : rawType;
     const unit = typeof spec.unit === "string" ? spec.unit : "";
     let svg = "";
     let legend = "";
@@ -974,6 +1204,20 @@
             .map((s) => `<span><i style="background:${esc(s.color)}"></i>${esc(s.name)}</span>`)
             .join("")}</div>`;
         }
+      }
+    } else if (type === "china_map" || type === "world_map" || type === "map") {
+      const geoItems = Array.isArray(spec.items) && spec.items.length
+        ? spec.items
+        : Array.isArray(spec.regions) && spec.regions.length
+          ? spec.regions
+          : Array.isArray(spec.labels) && Array.isArray(spec.series?.[0]?.values)
+            ? spec.labels.map((lb, idx) => ({ label: String(lb), value: Number(spec.series[0].values[idx]) }))
+            : Array.isArray(spec.labels) && Array.isArray(spec.values)
+              ? spec.labels.map((lb, idx) => ({ label: String(lb), value: Number(spec.values[idx]) }))
+              : [];
+      const scope = type === "china_map" ? "china" : type === "world_map" ? "world" : String(spec.scope || "auto").toLowerCase();
+      if (geoItems.length) {
+        svg = plotGeoMap(geoItems, { scope, unit, digits: spec.digits ?? null });
       }
     } else if (Array.isArray(spec.labels) && Array.isArray(spec.series) && spec.series.length) {
       const series = spec.series

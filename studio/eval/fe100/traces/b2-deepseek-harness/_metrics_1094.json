@@ -1,0 +1,9 @@
+{
+  "arch_lm_stat": 27.0,
+  "arch_inf_lag4_w": 0.05103,
+  "garch_persistence": 0.97,
+  "uncond_ann_vol_pct": 28.9827534924,
+  "vol_half_life_days": 6.578813479,
+  "var_forecast_h15": 0.000899124774,
+  "ann_vol_forecast_h15_pct": 47.600361658
+}

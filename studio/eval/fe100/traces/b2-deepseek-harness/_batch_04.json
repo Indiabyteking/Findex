@@ -1,0 +1,320 @@
+[
+  {
+    "id": "Q031",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "六大内生性来源全景剖析、联立供需结构识别（邹至庄2010）与样本选择 Heckman 边界",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【六大内生性来源与工具变量可解边界理论题 · Chap 4】第四章 P3–15 系统归纳了违背严格外生性假设 $E[\\varepsilon \\mid X] = 0$ 的六大内生性来源。请完成以下深度辨析与推导：\n1. 完整列出第四章讲授的**六大内生性来源**，并证明一般内生性下 OLS 边际期望导数为何失效（$\\frac{\\partial E(Y|X)}{\\partial X} = \\beta + \\frac{\\partial E(\\varepsilon|X)}{\\partial X} \\neq \\beta$）。\n2. 区分「普通单方程反向因果」与「联立方程均衡（Simultaneous Equations，以第四章 P8–10 邹至庄、牛霖琳 2010《金融研究》中国城市住房供需模型为例）」：在需求方程 $Q_t^d = \\alpha_0 + \\alpha_1 P_t + \\alpha_2 Y_t + u_t^d$（$\\alpha_1 < 0$）与供给方程 $Q_t^s = \\beta_0 + \\beta_1 P_t + \\beta_2 C_t + u_t^s$（$\\beta_1 > 0$，其中 $Y_t$ 为外生居民收入，$C_t$ 为外生建安土地成本）市场出清 $Q_t^d = Q_t^s = Q_t$ 下，为什么直接将观测成交量 $Q_t$ 对成交价 $P_t$ 做 OLS 既估不出需求弹性也估不出供给弹性？若要一致识别**需求价格系数 $\\alpha_1$**，应选用 $Y_t$ 还是 $C_t$ 作为 $P_t$ 的工具变量？请给出严格排他性解释。\n3. 为什么对于第五类（含序列自相关误差项的动态滞后因变量 $Y_{t-1}$）与第六类（非随机样本选择 / 幸存者截断偏误，如仅观测到发放贷款的违约率或仅观测到在职妇女工资）存在本质差异：标准外生线性 IV 能够解决哪几类内生性，而为何面对因变量观测截断（第六类）必须采用 **Heckman (1979) 两步样本选择模型（引入逆米尔斯比率 IMR）**而非直接对原解释变量做线性 2SLS？",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q032",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "双变量经典测量误差衰减 vs 多元回归测量误差衰减加剧与无误差变量污染方向不定定理",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【经典测量误差衰减与多元跨变量污染严格证明题 · Chap 4】第四章 P11–13 强调了一个极易被实证研究者误解的定理：「双变量回归中经典测量误差必然导致斜率向零衰减，但在多元回归中不仅衰减程度加剧，连精确测量无误差的控制变量也会被污染且偏误方向不定！」设总体零均值多元线性模型为：\n$$y = \\beta_1 x_1^* + \\beta_2 x_2 + u$$\n其中真实变量 $x_1^*$ 无法直接观测，仅能观测到含经典测量误差的代理变量 $x_1 = x_1^* + e$（满足 $E[e]=0, \\text{Var}(e)=\\sigma_e^2$，且 $e$ 与 $(x_1^*, x_2, u)$ 全部相互独立），而 $x_2$ 观测完全精确无任何误差，满足 $\\text{Var}(x_1^*)=\\sigma_1^2,\\; \\text{Var}(x_2)=\\sigma_2^2,\\; \\text{Corr}(x_1^*, x_2)=\\rho \\neq 0$，$E[u \\mid x_1^*, x_2]=0$。请完成以下严格推导与精确计算：\n1. 利用矩阵求逆公式 $\\operatorname{plim}\\begin{pmatrix}\\hat{\\beta}_1 \\\\ \\hat{\\beta}_2\\end{pmatrix} = [\\Sigma_{XX}]^{-1} \\Sigma_{Xy}$ 严格推导出多元 OLS 估计量 $\\operatorname{plim}\\,\\hat{\\beta}_1$ 与 $\\operatorname{plim}\\,\\hat{\\beta}_2$ 的闭式表达式；证明为何只要 $\\rho \\neq 0$，多元回归中 $x_1$ 的衰减因子 $\\frac{(1-\\rho^2)\\sigma_1^2}{(1-\\rho^2)\\sigma_1^2 + \\sigma_e^2}$ 严格小于无相关双变量衰减因子 $\\frac{\\sigma_1^2}{\\sigma_1^2 + \\sigma_e^2}$，并指出无误差变量系数 $\\hat{\\beta}_2$ 渐近偏误的符号由什么决定。\n2. 代入参数真值 $\\beta_1 = 2.0,\\; \\beta_2 = 1.0,\\; \\sigma_1^2 = 1.0,\\; \\sigma_2^2 = 1.0,\\; \\sigma_e^2 = 0.36$：精确计算（a）当 $\\rho = 0$ 时的双变量信噪衰减因子（键名 `bivariate_attenuation_factor`）；（b）当 $\\rho = +0.60$ 时多元回归的衰减因子（键名 `multivar_attenuation_factor`）、$\\operatorname{plim}\\,\\hat{\\beta}_1$（键名 `plim_beta1_multiv`）以及精确无误变量 $x_2$ 的概率极限 $\\operatorname{plim}\\,\\hat{\\beta}_2$（键名 `plim_beta2_pos_rho`）；（c）若其他参数不变仅相关性反号为 $\\rho = -0.60$，此时 $\\operatorname{plim}\\,\\hat{\\beta}_2$ 变为多少（键名 `plim_beta2_neg_rho`）？\n3. 在企业投资回归 $I_{it}/K_{it-1} = \\beta_1 Q_{it} + \\beta_2 \\text{CF}_{it}/K_{it-1} + u_{it}$ 中（托宾 $Q$ 存在严重股票市场噪音测量误差，而经营现金流 $\\text{CF}$ 精确测量且与真实投资机会 $Q^*$ 正相关 $\\rho > 0, \\beta_1 > 0$），运用上述定理说明经典「投资-现金流敏感性（$\\hat{\\beta}_2 > 0$）」为何可能纯粹是托宾 $Q$ 测量误差转嫁造成的虚假显著幻觉！",
+    "expectedMetricKeys": [
+      {
+        "key": "bivariate_attenuation_factor",
+        "label": "双变量信噪衰减比例因子"
+      },
+      {
+        "key": "multivar_attenuation_factor",
+        "label": "ρ=0.6时多元衰减比例因子"
+      },
+      {
+        "key": "plim_beta1_multiv",
+        "label": "多元OLS的β1概率极限"
+      },
+      {
+        "key": "plim_beta2_pos_rho",
+        "label": "ρ=+0.6时无误差变量β2概率极限"
+      },
+      {
+        "key": "plim_beta2_neg_rho",
+        "label": "ρ=-0.6时无误差变量β2概率极限"
+      }
+    ]
+  },
+  {
+    "id": "Q033",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "禁忌回归（The Forbidden Regression）非一致性证明与 Wooldridge 非线性拟合值作工具变量一致性定理",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【工具变量禁忌回归与二元内生处理识别理论题 · Chap 4】在公司金融实证中（如谢红军、吕雪 2022《经济研究》或研究企业「是否设立数字化委员会 / 是否聘请四大审计」二元内生决策 $D_i \\in \\{0, 1\\}$ 对绩效 $y_i$ 的影响）：结构方程为 $y_i = \\beta_0 + \\beta_1 D_i + \\gamma' W_i + u_i$，其中 $W_i$ 为外生控制变量，$Z_i$ 为满足 $E[u_i \\mid Z_i, W_i] = 0$ 的有效外生工具变量。由于 $D_i$ 是 $0/1$ 二元变量，许多初学者认为第一阶段不能用线性回归，于是先用 Probit（或 Logit）估计 $\\hat{p}_i = \\Phi(Z_i'\\hat{\\pi}_1 + W_i'\\hat{\\pi}_2)$，然后将非线性拟合概率 $\\hat{p}_i$ **直接替代 $D_i$ 放入第二阶段做普通 OLS 回归** $y_i \\sim 1 + \\hat{p}_i + W_i$（即第四章 P27 严厉警示的 **The Forbidden Regression，禁忌回归**）。请给出严格数学证明：\n1. 将结构方程改写为 $y_i = \\beta_0 + \\beta_1 \\hat{p}_i + \\gamma' W_i + \\bigl[u_i + \\beta_1 (D_i - \\hat{p}_i)\\bigr]$。严格证明：在标准线性 2SLS 中，为何第一阶段线性投影残差 $\\hat{v}_i = D_i - \\hat{D}_{i,\\text{OLS}}$ 与 $(\\hat{D}_{i,\\text{OLS}}, W_i)$ 在代数上严格正交，而第一阶段 Probit 非线性残差 $(D_i - \\hat{p}_i)$ 在 Probit 分布假设存在任何微小函数形式误设（$E[D_i \\mid Z_i, W_i] \\neq \\Phi(Z_i'\\pi_1 + W_i'\\pi_2)$）时，与 $\\hat{p}_i$ 及外生控制变量 $W_i$ **均不正交**，从而导致禁忌回归的 $\\hat{\\beta}_1$ 与 $\\hat{\\gamma}$ 同时不一致！\n2. 证明另外一种常见禁忌变体——在结构方程含内生二次项 $y_i = \\beta_0 + \\beta_1 X_i + \\beta_2 X_i^2 + u_i$ 时，仅对 $X_i$ 做第一阶段拟合得 $\\hat{X}_i$，然后把平方 $(\\hat{X}_i)^2$ 直接代入第二阶段 OLS——为何同样是严重不一致的禁忌回归（对比 $E[X_i^2 \\mid Z_i]$ 与 $(E[X_i \\mid Z_i])^2$）？正确的 2SLS 做法是什么？\n3. 严格证明 **Wooldridge (2010) Procedure 18.1 三步工具法**（第一步跑 Probit 得到 $\\hat{p}_i$；第二步**不是把 $\\hat{p}_i$ 直接当解释变量做 OLS，而是将 $\\hat{p}_i$ 作为 $D_i$ 的排除性工具变量，对原始 $D_i$ 执行标准线性 2SLS**）：为什么即使第一步 Probit 模型完全误设，该估计量依然 **100% 渐近一致**，且在 Probit 近似正确时渐近效率优于直接用 $Z_i$ 做线性 2SLS？",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q034",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "禁忌回归（Probit 拟合概率直代 OLS）偏误 vs 标准线性 2SLS 与 Wooldridge 18.1 工具法实算对比",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q034_forbidden_reg.csv",
+        "relativePath": "datasets/Q034_forbidden_reg.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q034_forbidden_reg.csv"
+      }
+    ],
+    "prompt": "【二元内生变量禁忌回归 vs Wooldridge 工具法实证对比题 · Chap 4】请读取数据集 `studio/eval/fe100/datasets/Q034_forbidden_reg.csv`（$N = 900$ 家企业截面数据，字段含：企业绩效 `y`、二元内生数字化转型决策 `D` 0/1、外生工具变量 `z`、外生控制变量 `w`，以及第一阶段由非线性 `Probit(D ~ z)` 算出的拟合概率 `p_hat_probit`）。请依次估计以下四种模型（统一使用 HC1 异方差稳健标准误）并报告精确指标（括号内为标准键名 key）：\n1. **有偏基准 OLS**：直接回归 $\\text{y} \\sim \\text{D} + \\text{w}$，报告 `D` 的 OLS 系数（`beta_ols`）。\n2. **禁忌回归（The Forbidden Regression）**：错误地将第一阶段非线性 Probit 拟合概率 `p_hat_probit` 直接替代 `D` 放入第二阶段做普通 OLS $\\text{y} \\sim \\text{p\\_hat\\_probit} + \\text{w}$，报告 `p_hat_probit` 的系数（`beta_forbidden`）及此时控制变量 `w` 的系数（`gamma_w_forbidden`）。\n3. **标准线性 2SLS**：以 `z` 作为 `D` 的排除性工具变量，对原始 `D`（控制 `w`）执行线性 2SLS，报告 `D` 的 2SLS 系数（`beta_2sls_linear`）及其 HC1 标准误（`se_2sls_linear`）。\n4. **Wooldridge Procedure 18.1 两阶段工具法**：将同一个存在设定遗漏/非线性误设的 `p_hat_probit` 改为 `D` 的排除性工具变量，对原始 `D`（控制 `w`）执行标准线性 2SLS，报告 `D` 的系数（`beta_wooldridge_iv`）及其 HC1 标准误（`se_wooldridge_iv`）。\n5. 对比四种估计结果说明：为何同样面对存在第一阶段误设（仅对 `z` 做 Probit 且真实响应含依从上限）的 `p_hat_probit`，将其直接代入第二阶段 OLS 的禁忌回归使 `D` 与外生控制变量 `w` 双双严重偏误，而将其作为排除性工具变量跑线性 2SLS（Wooldridge 法）却能完全免疫第一阶段误设并保持渐近一致？",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_ols",
+        "label": "有偏OLS中D的系数"
+      },
+      {
+        "key": "beta_forbidden",
+        "label": "禁忌回归中p_hat_probit的OLS系数"
+      },
+      {
+        "key": "gamma_w_forbidden",
+        "label": "禁忌回归中被污染的w系数"
+      },
+      {
+        "key": "beta_2sls_linear",
+        "label": "标准线性2SLS(IV=z)系数"
+      },
+      {
+        "key": "se_2sls_linear",
+        "label": "标准线性2SLS的HC1标准误"
+      },
+      {
+        "key": "beta_wooldridge_iv",
+        "label": "Wooldridge法2SLS(IV=p_hat)系数"
+      },
+      {
+        "key": "se_wooldridge_iv",
+        "label": "Wooldridge法2SLS的HC1标准误"
+      }
+    ]
+  },
+  {
+    "id": "Q035",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "IV 有限样本有偏性定理、DWH 控制函数内生性检验等价性及无效工具变量下的假阴性反例",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【工具变量有限样本性质与 DWH 内生性检验失灵理论题 · Chap 4】围绕第四章 P18、P28–31 关于 IV 估计量性质与内生性检验（Hausman / Durbin-Wu-Hausman 控制函数法）的核心警示，完成以下严格数学证明：\n1. **外生工具变量下 IV 在有限样本中依然有偏（Finite-Sample Bias of IV）**：设简单模型 $y_i = \\beta x_i + u_i$，工具变量 $z_i$ 满足严格外生 $E[u \\mid Z] = 0$，但解释变量存在内生性 $E[u_i \\mid x_i] \\neq 0$（即第一阶段 $x_i = \\pi z_i + v_i$ 中 $\\operatorname{Cov}(u_i, v_i) = \\sigma_{uv} \\neq 0$）。写出 $\\hat{\\beta}_{\\text{IV}} - \\beta = \\frac{\\sum z_i u_i}{\\sum z_i x_i}$，严格证明为何尽管分子条件期望 $E[\\sum z_i u_i \\mid Z] = 0$，但比率的有限样本期望 $E[\\hat{\\beta}_{\\text{IV}} - \\beta \\mid Z] \\neq 0$（不能将期望算子直接拆进分子分母！），并说明大样本下为何又能保证一致性 $\\operatorname{plim}\\,\\hat{\\beta}_{\\text{IV}} = \\beta$。\n2. **Wooldridge DWH 控制函数回归原理**：写出第一阶段残差代入法 $y_i = \\beta_0 + \\beta_1 x_i + \\gamma' w_i + \\delta \\hat{v}_i + e_i$ 的操作步骤，通过 Frisch-Waugh-Lovell 定理证明该辅助回归中 $x_i$ 的 OLS 估计系数为何在数值上**恒等于 2SLS 估计量 $\\hat{\\beta}_{1,\\text{2SLS}}$**，且检验 $H_0: \\delta = 0$ 等价于检验 $\\operatorname{plim}(\\hat{\\beta}_{\\text{2SLS}} - \\hat{\\beta}_{\\text{OLS}}) = 0$。\n3. **无效工具变量下 DWH 检验彻底失灵的精确代数反例（Ch4 P29 警示）**：设真实存在严重内生性 $\\operatorname{Cov}(x, u) \\neq 0$，但研究者选用的工具变量 $z$ 本身也违背排他性约束（$\\operatorname{Cov}(z, u) \\neq 0$）。推导 $\\operatorname{plim}(\\hat{\\beta}_{\\text{IV}} - \\hat{\\beta}_{\\text{OLS}}) = 0$ 的精确充要条件，构造一组具体协方差数值反例使 OLS 与 IV 同时严重有偏却令 DWH 检验统计量渐近收敛于 0（严重假阴性），并同时指出另一种情况（真实 $x$ 完全外生但 $z$ 内生）下 DWH 如何产生假阳性！",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q036",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "DWH 内生性检验在有效 IV vs 同源污染强相关无效 IV 下的假阴性失灵实证验证",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q036_dwh_trap.csv",
+        "relativePath": "datasets/Q036_dwh_trap.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q036_dwh_trap.csv"
+      }
+    ],
+    "prompt": "【DWH 内生性检验失灵陷阱实证题 · Chap 4】请读取数据集 `studio/eval/fe100/datasets/Q036_dwh_trap.csv`（$N = 800$ 家企业截面数据，字段含：因变量 `y`、内生解释变量 `x`、外生控制变量 `w`，以及两个备选工具变量 `z_valid` 与 `z_contaminated`）。请统一采用 HC1 稳健标准误执行以下估计与检验，并报告精确指标（括号内为标准键名 key）：\n1. 估计基准 OLS 模型 $\\text{y} \\sim \\text{x} + \\text{w}$，报告 `x` 的 OLS 系数（`beta_ols`）。\n2. 以 `z_valid` 作为排除性工具变量执行 2SLS（控制 `w`）及 Durbin-Wu-Hausman（DWH）控制函数内生性检验：报告 `x` 的 2SLS 系数（`beta_2sls_valid`）、第一阶段 $F$ 统计量（`f_stage1_valid`）以及 DWH 内生性检验 $F$ 统计量（`dwh_f_valid`）。\n3. 改以 `z_contaminated` 作为排除性工具变量执行 2SLS（控制 `w`）及 DWH 内生性检验：报告 `x` 的 2SLS 系数（`beta_2sls_bad`）、第一阶段 $F$ 统计量（`f_stage1_bad`）、DWH 内生性检验 $F$ 统计量（`dwh_f_bad`）及其 $p$ 值（`dwh_p_bad`）。\n4. 剖析一个极具迷惑性的审稿现象：使用 `z_contaminated` 时第一阶段 $F$ 统计量极高（远超 100，绝非弱工具变量！），且 DWH 检验给出 $p > 0.25$ 无法拒绝外生性原假设。如果某作者据此声称「DWH 检验不显著证明 `x` 不存在内生性，OLS 估计结果无偏可靠」，错在哪里？",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_ols",
+        "label": "基准OLS中x的系数"
+      },
+      {
+        "key": "beta_2sls_valid",
+        "label": "有效工具z_valid的2SLS系数"
+      },
+      {
+        "key": "f_stage1_valid",
+        "label": "z_valid第一阶段F统计量"
+      },
+      {
+        "key": "dwh_f_valid",
+        "label": "z_valid下DWH内生性检验F值"
+      },
+      {
+        "key": "beta_2sls_bad",
+        "label": "污染工具z_contaminated的2SLS系数"
+      },
+      {
+        "key": "f_stage1_bad",
+        "label": "z_contaminated第一阶段F统计量"
+      },
+      {
+        "key": "dwh_f_bad",
+        "label": "z_contaminated下DWH检验F值"
+      },
+      {
+        "key": "dwh_p_bad",
+        "label": "z_contaminated下DWH检验p值"
+      }
+    ]
+  },
+  {
+    "id": "Q037",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "异方差聚类下的伪强工具陷阱：古典 F vs Olea-Pflueger 有效 F 与 Anderson-Rubin 弱工具稳健置信集",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q037_weak_iv_cluster.csv",
+        "relativePath": "datasets/Q037_weak_iv_cluster.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q037_weak_iv_cluster.csv"
+      }
+    ],
+    "prompt": "【弱工具变量 Olea-Pflueger 有效 F 与 Anderson-Rubin 稳健推断实证题 · Chap 4】请读取数据集 `studio/eval/fe100/datasets/Q037_weak_iv_cluster.csv`（$N = 800$ 家企业嵌套于 $G = 40$ 个地区聚类 `cluster_id`，字段含：因变量 `y`、内生变量 `x`、地区主导工具变量 `z`、外生控制变量 `w`）。某作者忽略地区聚类结构，仅查看普通同方差第一阶段 $F$ 统计量发现 $F > 12 > 10$，便宣称「通过 Stock-Yogo 弱工具变量检验，属于强工具变量」。请执行聚类稳健弱 IV 诊断予以驳斥，并报告以下精确数值（括号内为标准键名 key）：\n1. 在未聚类的经典同方差设定（`seType = 'classical'`）下，第一阶段 $F$ 统计量为多少（`f_stage1_classical`）？\n2. 在正确的按 `cluster_id`（$G = 40$ 个聚类，自由度 $df = 39$）聚类稳健设定下，报告 `x` 的 2SLS 点估计系数（`beta_2sls`）、聚类稳健标准误（`se_2sls_cluster`）、**Olea & Pflueger (2013) 聚类稳健有效 $F$ 统计量**（`effective_f_cluster`），以及检验 $H_0: \\beta_x = 0$ 的 **Anderson-Rubin (1949) 弱工具稳健 $F$ 统计量**（`ar_f_at_zero`）及其 $p$ 值（`ar_p_at_zero`）。\n3. 对照 Stock-Yogo 同方差临界值（$16.38$）与 Olea-Pflueger 有效 $F$ 临界值（$23.11$）及经验红线 $10$，如实判定该模型是否存在严重弱工具变量问题；计算并说明此时聚类稳健 **Anderson-Rubin 95% 置信集**的几何形态（为何不再是常规有界闭区间，或与常规 Wald 区间 $\\hat{\\beta} \\pm t_{0.025,39} \\cdot SE$ 有何本质差异）。",
+    "expectedMetricKeys": [
+      {
+        "key": "f_stage1_classical",
+        "label": "错误同方差第一阶段F统计量"
+      },
+      {
+        "key": "beta_2sls",
+        "label": "2SLS点估计系数"
+      },
+      {
+        "key": "se_2sls_cluster",
+        "label": "2SLS聚类稳健标准误"
+      },
+      {
+        "key": "effective_f_cluster",
+        "label": "Olea-Pflueger聚类稳健有效F统计量"
+      },
+      {
+        "key": "ar_f_at_zero",
+        "label": "Anderson-Rubin在β=0处的F统计量"
+      },
+      {
+        "key": "ar_p_at_zero",
+        "label": "Anderson-Rubin在β=0处的p值"
+      }
+    ]
+  },
+  {
+    "id": "Q038",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "Bound-Jaeger-Baker (1995) 多弱工具过拟合偏误与 Anderson-Rubin 置信集无界 vs 空集(∅)几何定理",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【多弱工具过拟合偏误与 Anderson-Rubin 无界/空集置信集证明题 · Chap 4】结合第四章 P33 引用的 Bound, Jaeger & Baker (1995 *JASA*) 经典文献与弱工具稳健 Anderson-Rubin (AR) 置信集理论，完成以下严格推导与解析计算：\n1. **多弱工具第一阶段过拟合偏误（Many Weak Instruments Bias）**：为什么在第一阶段拼凑大量微弱工具变量（如用地区虚拟变量与各种滞后项交乘凑出几十个弱 IV，令表面第一阶段 $R^2$ 上升），不仅不能改善识别，反而会把 2SLS 点估计严重拉向有偏的 OLS？在正态同方差多工具（工具个数 $K_z \\ge 3$，总集中参数 $\\mu^2 = \\Pi' Z'Z \\Pi / \\sigma_v^2$）渐近框架下，已知 2SLS 相对 OLS 的有限样本相对偏误近似为 $\\frac{\\text{Bias}(\\hat{\\beta}_{\\text{2SLS}})}{\\text{Bias}(\\hat{\\beta}_{\\text{OLS}})} \\approx \\frac{K_z - 2}{\\mu^2 + K_z - 2}$。请精确计算当 $K_z = 22,\\; \\mu^2 = 10$ 时 2SLS 继承 OLS 偏误的比例（键名 `many_weak_rel_bias`）。\n2. **单工具（$K_z = 1$）AR 95% 置信集化为无界集合的充要条件**：设单位正交化单工具 $z$（$z'z = 1$）同方差误差方差已知为 $s^2 = 1.0$，记 $A = z'y,\\; B = z'x$，则检验 $H_0: \\beta = \\beta_0$ 的 AR 统计量满足 $AR(\\beta_0) = \\frac{(A - \\beta_0 B)^2}{s^2} \\le c_{0.95}$（其中 $c_{0.95} = \\chi^2_{0.95}(1) = 3.841459$）。将其整理为关于 $\\beta_0$ 的二次不等式 $a_2 \\beta_0^2 - 2 a_1 \\beta_0 + a_0 \\le 0$，写出二次项系数 $a_2$ 的表达式，证明 **AR 置信集无界当且仅当第一阶段 $F = B^2/s^2 \\le c_{0.95}$**，并代入 $B = 1.5, s^2 = 1.0$ 计算精确的 $a_2$ 值（键名 `ar_quad_a2_coef`）。\n3. **过度识别（$K_z \\ge 2$）下 AR 95% 置信集退化为「空集（$\\emptyset$）」的充要条件与审稿诊断**：当工具变量个数 $K_z = 2 > 1$ 时（$\\chi^2_{0.95}(2) = 5.991465$，键名 `chi2_df2_crit95`），证明 $\\min_{\\beta_0 \\in \\mathbb{R}} AR(\\beta_0)$ 恰好与连续更新 GMM（LIML/CUE）过度识别 $J$ 统计量等价；当两个工具变量排他性严重冲突导致 $\\min_{\\beta_0} AR(\\beta_0) = 9.50 > 5.991465$ 时，AR 95% 置信集是什么？初学者若把空集或极窄假象错当成“参数估计极其精确”，错在哪里？",
+    "expectedMetricKeys": [
+      {
+        "key": "many_weak_rel_bias",
+        "label": "Kz=22,μ²=10时2SLS相对OLS偏误比"
+      },
+      {
+        "key": "ar_quad_a2_coef",
+        "label": "B=1.5时AR不等式二次项系数a2"
+      },
+      {
+        "key": "chi2_df2_crit95",
+        "label": "自由度为2的95%卡方临界值"
+      }
+    ]
+  },
+  {
+    "id": "Q039",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "聚类稳健两步 GMM Hansen J 检验 vs 经典同方差 Sargan nR² 检验及过度识别非唯一指认铁律",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q039_sargan_vs_hansenj.csv",
+        "relativePath": "datasets/Q039_sargan_vs_hansenj.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q039_sargan_vs_hansenj.csv"
+      }
+    ],
+    "prompt": "【过度识别检验 Sargan vs 聚类稳健 Hansen J 实证对比题 · Chap 4】请读取数据集 `studio/eval/fe100/datasets/Q039_sargan_vs_hansenj.csv`（$N = 1000$ 家企业分布于 $G = 50$ 个行业-地区聚类 `cluster_id`，字段含：因变量 `y`、内生解释变量 `x`、外生控制变量 `w` 以及三个候选工具变量 `z1, z2, z3`）。请按 `cluster_id` 聚类分别估计两组过度识别 2SLS 模型（$m = 2$ 个工具变量、$r = 1$ 个内生变量，过度识别自由度 $m - r = 1$），同时对比经典同方差 **Sargan (1958) $nR^2$ 统计量**与**聚类稳健两步最优 GMM Hansen (1982) $J$ 统计量**，报告以下精确指标（括号内为标准键名 key）：\n1. **工具组 A `(z1, z2)`**：报告 `x` 的 2SLS 估计系数（`beta_iv_z1z2`）、经典同方差 Sargan 统计量（`sargan_z1z2`）以及聚类稳健 Hansen $J$ 统计量（`hansen_j_z1z2`）。当两者均在 0.1% 水平强烈拒绝原假设时，能否仅凭统计检验断定「究竟是 `z1` 无效、`z2` 无效，还是两者都无效」？\n2. **工具组 B `(z1, z3)`**：报告 `x` 的 2SLS 估计系数（`beta_iv_z1z3`）、经典同方差 Sargan 统计量（`sargan_z1z3`）及其 $p$ 值（`sargan_p_z1z3`）、以及聚类稳健 Hansen $J$ 统计量（`hansen_j_z1z3`）及其 $p$ 值（`hansen_p_z1z3`）。\n3. 解释为何在工具组 B `(z1, z3)` 上，经典同方差 Sargan $nR^2$ 给出了 $p < 0.005$ 的显著拒绝警报，而聚类稳健 Hansen $J$ 却给出 $p > 0.20$ 完全不拒绝？阐明面板/群组聚类实证中严禁使用同方差 Sargan 替代聚类稳健 Hansen $J$ 的计量原理。",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_iv_z1z2",
+        "label": "工具组(z1,z2)的2SLS系数"
+      },
+      {
+        "key": "sargan_z1z2",
+        "label": "工具组(z1,z2)同方差Sargan统计量"
+      },
+      {
+        "key": "hansen_j_z1z2",
+        "label": "工具组(z1,z2)聚类稳健Hansen J统计量"
+      },
+      {
+        "key": "beta_iv_z1z3",
+        "label": "工具组(z1,z3)的2SLS系数"
+      },
+      {
+        "key": "sargan_z1z3",
+        "label": "工具组(z1,z3)同方差Sargan统计量"
+      },
+      {
+        "key": "sargan_p_z1z3",
+        "label": "工具组(z1,z3)同方差Sargan p值"
+      },
+      {
+        "key": "hansen_j_z1z3",
+        "label": "工具组(z1,z3)聚类稳健Hansen J统计量"
+      },
+      {
+        "key": "hansen_p_z1z3",
+        "label": "工具组(z1,z3)聚类稳健Hansen J p值"
+      }
+    ]
+  },
+  {
+    "id": "Q040",
+    "chapter": 4,
+    "chapterTitle": "Chap 4 内生性、工具变量与Bartik Shift-Share",
+    "topic": "Bartik Shift-Share IV 与 Borusyak-Hull-Jaravel (2021) ssaggregate 冲击层机器精度等价实算",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q040_bartik_cities.csv",
+        "relativePath": "datasets/Q040_bartik_cities.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q040_bartik_cities.csv"
+      },
+      {
+        "name": "Q040_bartik_shocks.csv",
+        "relativePath": "datasets/Q040_bartik_shocks.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q040_bartik_shocks.csv"
+      }
+    ],
+    "prompt": "【Bartik 份额转移工具变量与 BHJ (2021) 冲击层等价定理实证题 · Chap 4】请读取两张关联数据表：\n- T1 `studio/eval/fe100/datasets/Q040_bartik_cities.csv`（$L = 100$ 个地级市截面数据：`city_id` 城市代码、`emp_weight` 基期就业权重 $e_\\ell$、因变量 `y`、内生变量 `x`、城市控制变量 `w_ctrl`，以及基期 16 个行业的就业份额列 `ind_01`–`ind_16`，满足 $\\sum_{n=1}^{16} s_{\\ell n} = 1$）；\n- T2 `studio/eval/fe100/datasets/Q040_bartik_shocks.csv`（$K = 16$ 个行业的全国外生增长冲击 `industry`, `g_shock` $g_n$）。\n请严格按照第四章 P35–38 讲授的 Bartik (1991) 构造与 **Borusyak, Hull & Jaravel (2021 *ReStud*) `ssaggregate` 行业冲击层等价定理**完成双重估计并报告精确数值（括号内为标准键名 key）：\n1. **城市层面加权 2SLS**：构造城市 Bartik 工具变量 $Z_\\ell = \\sum_{n=1}^{16} s_{\\ell n} g_n$，以 `emp_weight` ($e_\\ell$) 为回归权重、控制 `w_ctrl`，用 $Z_\\ell$ 工具化 `x` 估计城市层面加权 2SLS，报告点估计系数 $\\hat{\\beta}_{\\text{location}}$（`beta_location`）与传统城市层面异方差稳健标准误（`se_location_hc1`）。\n2. **BHJ (2021) 行业冲击层聚合 IV 回归**：先对城市层 `y` 与 `x` 关于 `[1, w_ctrl]` 做权重为 $e_\\ell$ 的 Frisch-Waugh-Lovell 加权正交残差化得 $(y_\\ell^\\perp, x_\\ell^\\perp)$，再按公式 $\\bar{v}_n = \\frac{\\sum_{\\ell=1}^{100} e_\\ell s_{\\ell n} v_\\ell^\\perp}{s_n}$ 与行业总暴露权重 $s_n = \\sum_{\\ell=1}^{100} e_\\ell s_{\\ell n}$ 聚合至 $K = 16$ 个行业样本，在行业层以 $s_n$ 为权重用 $g_n$ 工具化 $\\bar{x}_n$ 回归 $\\bar{y}_n$。报告冲击层点估计系数 $\\hat{\\beta}_{\\text{shock}}$（`beta_shock`）、两层面点估计绝对差 $|`beta_location` - `beta_shock`|$（`abs_equiv_diff`）、暴露稳健冲击层 BHJ 标准误（`se_bhj_shock`）、标准误膨胀倍数 `se_bhj_shock / se_location_hc1`（`se_inflation_ratio`）以及基于行业权重赫芬达尔指数倒数 $1 / \\sum (s_n / \\sum s_m)^2$ 计算的有效行业冲击数（`effective_shocks`）。\n3. 解释为何两个不同观测维度（$L=100$ 个城市 vs $K=16$ 个行业）的点估计能达到 $10^{-12}$ 机器精度恒等，以及为何传统城市层面 HC1 标准误在 $K \\ll L$ 时严重低估真实不确定性！",
+    "expectedMetricKeys": [
+      {
+        "key": "beta_location",
+        "label": "城市层面加权2SLS点估计"
+      },
+      {
+        "key": "beta_shock",
+        "label": "BHJ行业冲击层加权IV点估计"
+      },
+      {
+        "key": "abs_equiv_diff",
+        "label": "城市层与冲击层点估计绝对差"
+      },
+      {
+        "key": "se_location_hc1",
+        "label": "传统城市层HC1标准误"
+      },
+      {
+        "key": "se_bhj_shock",
+        "label": "BHJ冲击层暴露稳健标准误"
+      },
+      {
+        "key": "se_inflation_ratio",
+        "label": "BHJ标准误相对城市HC1膨胀比"
+      },
+      {
+        "key": "effective_shocks",
+        "label": "逆HHI有效行业冲击数"
+      }
+    ]
+  }
+]

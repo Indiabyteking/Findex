@@ -1,0 +1,12 @@
+{
+  "naive_spread_diff": 0.5806793096771061,
+  "ps_roc_auc": 0.8171080021300285,
+  "smd_risk_before_pct": 113.43765136417376,
+  "smd_risk_after_pct": 0.7327570271245382,
+  "rubin_b": 0.030149662149457152,
+  "psm_att": -1.2985145555555557,
+  "psm_att_se": 0.1610881861158206,
+  "n_treated_cs": 180,
+  "n_matches": 360,
+  "n_unique_control": 144
+}

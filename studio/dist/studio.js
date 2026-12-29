@@ -604,7 +604,12 @@
 
   function modelButton() {
     const st = API.getStatus();
-    return `<button type="button" class="hud-pill model-choice" data-act="settings" title="模型与 API 设置"><i class="state-lamp ${st.enabled ? "is-on" : ""}"></i><span>${esc(st.enabled ? st.label : "本地模式")}</span>${ic("down", 12)}</button>`;
+    const isOfflineFile = typeof location !== "undefined" && location.protocol === "file:" && !st.proxy;
+    const label = st.enabled ? st.label : (isOfflineFile ? "离线计量模式" : "本地模式");
+    const tip = isOfflineFile
+      ? "纯离线单文件模式：内置 78 项确定性金融计量算子与教学数据集已就绪；配置浏览器端 API Key 即可推理，跨源实时财经网关可运行 npm start 开启"
+      : "模型与 API 设置";
+    return `<button type="button" class="hud-pill model-choice" data-act="settings" title="${esc(tip)}"><i class="state-lamp ${st.enabled ? "is-on" : ""}"></i><span>${esc(label)}</span>${ic("down", 12)}</button>`;
   }
 
   function filesToggleButton() {
@@ -660,6 +665,7 @@
           ${railNavBtn("data", "library", "资料金库", "数据表结构与样本快览")}
           ${railNavBtn("history", "clock", "对话时间轴", "按时间线回顾研究记录")}
           ${railNavBtn("methods", "book", "工作方法", "AERS 计量与金融方法库")}
+          ${railNavBtn("lexicon", "scale", "顶刊词典", "2023年前中文顶刊SVO词典银行与去AI味自检")}
         </nav>
         <section class="recent-block">
           <div class="side-caption"><span>近期研究</span><button type="button" data-act="history" aria-label="全部时间轴" title="全部时间轴">${ic("chevronRight", 14)}</button></div>
@@ -680,7 +686,7 @@
           </div>
           <div class="hud-right desk-top-right">
             <button type="button" class="hud-pill hud-cmdk" data-act="cmdk" title="全局命令面板 (Ctrl+K)" aria-label="全局命令面板">${ic("search", 13)}<span>命令</span><kbd>⌘K</kbd></button>
-            ${view === "thread" ? `<button type="button" class="hud-pill hud-focus ${focusMode ? "is-active" : ""}" data-act="toggle-focus" aria-pressed="${focusMode}" title="专注阅读模式 (Ctrl+Shift+F)">${ic("focus", 14)}<span>${focusMode ? "退出专注" : "专注"}</span></button>` : ""}
+            ${view === "thread" ? `<button type="button" class="hud-pill" data-act="open-session-export" title="导出完整对话记录 (.md/.json) 与标准运行日志 (.log)">${ic("download", 13)}<span>对话+Log</span></button><button type="button" class="hud-pill hud-focus ${focusMode ? "is-active" : ""}" data-act="toggle-focus" aria-pressed="${focusMode}" title="专注阅读模式 (Ctrl+Shift+F)">${ic("focus", 14)}<span>${focusMode ? "退出专注" : "专注"}</span></button>` : ""}
             <span data-files-toggle-slot>${(view === "thread" || (view === "home" && sessionArtifacts(active).length > 0)) ? filesToggleButton() : ""}</span>
             <div data-model>${modelButton()}</div>
           </div>
@@ -793,6 +799,11 @@
       <div class="provenance-card">
         <div class="provenance-card-head"><span>文件来源与流转</span><span class="provenance-badge">${aiOrganized ? "AI 分级整理" : "自动血缘追踪"}</span></div>
         <div>${esc(summaryText)}</div>
+        <div class="file-card-actions" style="margin-top:8px">
+          <button type="button" class="file-mini-btn is-accent" data-act="export-bundle-log" title="一键齐套导出完整对话记录 (.md) 与标准运行日志 (.log)">${ic("download", 12)} 对话 + .log</button>
+          <button type="button" class="file-mini-btn" data-act="export-exec-log" title="仅导出标准结构化运行日志 (.log)">${ic("download", 12)} .log</button>
+          <button type="button" class="file-mini-btn" data-act="export-conv-json" title="导出机器可回放结构化会话 (.json)">${ic("download", 12)} 会话 JSON</button>
+        </div>
       </div>
       ${all.length >= 4 ? `<div class="files-filter-bar">
         <input type="search" data-files-search value="${esc(filesQuery)}" placeholder="筛选文件名、句柄或来源…">
@@ -1373,13 +1384,16 @@
     const title = (active?.title || "Findex_Replication").trim();
     const datasetRef = (active?.refs || []).find(r => r.role === "raw" || r.role === "intermediate") || (active?.refs || [])[0];
     const datasetName = datasetRef?.name || "analysis_panel.dta";
+    const allRecipes = Array.isArray(m?.recipes) ? m.recipes : [];
+    const dataSteps = allRecipes.filter(r => r && ["join", "transform", "run_script"].includes(r.type));
+    const recipeModels = allRecipes.filter(r => r && !["join", "transform", "run_script"].includes(r.type));
     const models = Array.isArray(m?.audit?.certificate?.empiricalModels) && m.audit.certificate.empiricalModels.length
       ? m.audit.certificate.empiricalModels
-      : (Array.isArray(m?.recipes) ? m.recipes : []);
+      : recipeModels;
 
     let code = "";
     if (typeof FinFiles?.exportReplicationCode === "function") {
-      const res = FinFiles.exportReplicationCode({ lang: normLang, title, datasetName, models, ledger: m?.audit?.certificate || null });
+      const res = FinFiles.exportReplicationCode({ lang: normLang, title, datasetName, models, dataSteps, ledger: m?.audit?.certificate || null });
       code = typeof res === "string"
         ? res
         : (res?.[normLang] || res?.code || res?.content || res?.stata || res?.r || res?.python || "");
@@ -1673,6 +1687,7 @@
       <div class="dossier-foot">
         <div class="dossier-foot-primary">
           <button type="button" class="dossier-cert-btn" data-export-cert="${esc(idx)}">${ic("download", 13)}<span>导出审计证书 (.json)</span></button>
+          <button type="button" class="dossier-xlsx-btn" data-act="export-exec-log">${ic("download", 13)}<span>导出运行日志 (.log)</span></button>
           ${canXlsxExport ? `<button type="button" class="dossier-xlsx-btn" data-export-model-xlsx="${esc(idx)}">${ic("table", 13)}<span>导出公式 Excel (.xlsx)</span></button>` : ""}
         </div>
         ${canRepExport ? `<div class="dossier-rep-group" aria-label="导出复现代码">
@@ -1749,7 +1764,7 @@
         ${primaryOut ? `<button data-csv="${esc(primaryOut.entryId)}" class="artifact-link">${ic("table", 15)} ${esc(primaryOut.name)}.csv ${ic("download", 14)}</button>` : ""}
         ${totalProduced > 1 ? `<button type="button" data-act="open-files" class="artifact-link">${ic("folder", 14)} 管理全部 ${totalProduced} 份产物 ${ic("arrow", 12)}</button>` : ""}
         ${m.recipes?.length ? `<button data-recipe="${i}" class="artifact-link">${ic("steps", 15)} 模型复核文件 ${ic("download", 14)}</button>` : ""}
-        <button class="desk-icon" data-copy="${i}" title="复制回答" aria-label="复制回答">${ic("copy", 15)}</button><button class="desk-icon" data-note="${i}" title="导出答复 (.md)" aria-label="导出答复">${ic("download", 15)}</button><button class="desk-icon desk-icon-tex" data-latex="${i}" title="导出 Overleaf LaTeX 手稿 (.tex)" aria-label="导出 Overleaf LaTeX 手稿">${ic("paper", 13)}<span>.tex</span></button>${hasRepBtn ? `<button class="desk-icon desk-icon-tex" data-replication="stata" data-msg-idx="${i}" title="导出 Stata 复现代码 (.do)（审计报告内可选 Stata / R / Python）" aria-label="导出复现代码">${ic("steps", 13)}<span>复现代码</span></button>` : ""}<button class="desk-icon" data-tearsheet="${i}" title="导出机构研报打印版 (.html)" aria-label="导出机构研报打印版">${ic("printer", 15)}</button>${m.retry && i === active.messages.length - 1 ? '<button class="retry" data-act="retry">重试</button>' : ""}</div></article>`;
+        <button class="desk-icon" data-copy="${i}" title="复制回答" aria-label="复制回答">${ic("copy", 15)}</button><button class="desk-icon" data-note="${i}" title="导出答复 (.md)" aria-label="导出答复">${ic("download", 15)}</button><button class="desk-icon desk-icon-tex" data-latex="${i}" title="导出 Overleaf LaTeX 手稿 (.tex)" aria-label="导出 Overleaf LaTeX 手稿">${ic("paper", 13)}<span>.tex</span></button>${hasRepBtn ? `<button class="desk-icon desk-icon-tex" data-replication="stata" data-msg-idx="${i}" title="导出 Stata 复现代码 (.do)（审计报告内可选 Stata / R / Python）" aria-label="导出复现代码">${ic("steps", 13)}<span>复现代码</span></button>` : ""}<button type="button" class="desk-icon desk-icon-tex" data-act="export-bundle-log" title="一键导出完整对话记录 (.md) 与标准运行日志 (.log)" aria-label="导出完整对话与运行日志">${ic("download", 13)}<span>对话+.log</span></button><button type="button" class="desk-icon desk-icon-tex" data-prose-audit="${i}" title="2023年前中文顶刊SVO词典银行检索与去AI率自检" aria-label="顶刊词典去AI自检">${ic("scale", 13)}<span>词典自检</span></button><button class="desk-icon" data-tearsheet="${i}" title="导出机构研报打印版 (.html)" aria-label="导出机构研报打印版">${ic("printer", 15)}</button>${m.retry && i === active.messages.length - 1 ? '<button class="retry" data-act="retry">重试</button>' : ""}</div></article>`;
     } catch (err) {
       console.error("[Findex] answer render error:", err);
       return `<article class="desk-answer"><div class="answer-by">${A.bird(true)}<b>Findex</b><small>安全回退视图</small></div><div class="error-boundary-card"><p>该条历史消息渲染时遇到异常（${esc(err?.message || "格式异常")}），已切换为纯文本保留正文与附件。</p><pre>${esc(messageText(m))}</pre></div></article>`;
@@ -1816,9 +1831,12 @@
 
     return `<div class="desk-page desk-page-wide">
       <div class="page-title">
-        <div class="page-title-stack"><h1>资料金库</h1><small>${entries.length ? `已在本机安全索引 ${entries.length} 份数据集与研究资料` : "本机解析 · 零上传原表"}</small></div>
+        <div class="page-title-stack"><h1>资料金库</h1><small>${entries.length ? `已在本机安全索引 ${entries.length} 份数据集与研究资料` : "本机解析 · 零上传原表 · 可一键载入内置《金融计量学》教学数据集"}</small></div>
         <div class="page-title-actions">
           ${selCount ? `<button type="button" class="new-small is-primary" data-act="vault-start">${ic("sparkle", 14)} 携所选 ${selCount} 份表开启研究 ↗</button>` : ""}
+          <button type="button" class="new-small" data-sample-pack="did_panel" title="载入 A 股企业准自然实验面板 (320 行)">${ic("table", 14)} 教学面板 (DID)</button>
+          <button type="button" class="new-small" data-sample-pack="ff3_pricing" title="载入 Fama-French 三因子与投资组合月度序列 (120 期)">${ic("table", 14)} 因子定价 (FF3)</button>
+          <button type="button" class="new-small" data-sample-pack="vol_coint" title="载入厚尾日收益率与期现协整序列 (360 期)">${ic("table", 14)} 波动率与协整</button>
           <button type="button" class="new-small" data-act="upload">${ic("plus", 15)} 导入文件</button>
         </div>
       </div>
@@ -2063,15 +2081,380 @@
     s.refs.push(r); return r;
   }
 
+  function buildSamplePackCsv(packId) {
+    let s = 20261218 >>> 0;
+    const rnd = () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 4294967296; };
+    const rnorm = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
+    if (packId === "ff3_pricing") {
+      const lines = ["month,mkt_rf,smb,hml,rf,port_small_val,port_small_gro,port_big_val,port_big_gro"];
+      for (let t = 0; t < 120; t++) {
+        const yr = 2016 + Math.floor(t / 12), mo = String((t % 12) + 1).padStart(2, "0");
+        const mkt = Number((0.65 + 4.8 * rnorm()).toFixed(4));
+        const smb = Number((0.32 + 3.1 * rnorm()).toFixed(4));
+        const hml = Number((0.38 + 2.9 * rnorm()).toFixed(4));
+        const rf = 0.20;
+        const pSV = Number((rf + 0.18 + 1.08 * mkt + 0.85 * smb + 0.65 * hml + 1.6 * rnorm()).toFixed(4));
+        const pSG = Number((rf - 0.12 + 1.15 * mkt + 0.82 * smb - 0.55 * hml + 1.8 * rnorm()).toFixed(4));
+        const pBV = Number((rf + 0.06 + 0.95 * mkt - 0.35 * smb + 0.58 * hml + 1.3 * rnorm()).toFixed(4));
+        const pBG = Number((rf + 0.02 + 1.02 * mkt - 0.40 * smb - 0.48 * hml + 1.2 * rnorm()).toFixed(4));
+        lines.push(`${yr}-${mo},${mkt},${smb},${hml},${rf},${pSV},${pSG},${pBV},${pBG}`);
+      }
+      return {
+        name: "china_ff3_portfolios.csv",
+        csv: lines.join("\n"),
+        prompt: "请对已附加的 china_ff3_portfolios.csv（120 个月度观测）执行资产定价实证检验：1) 报告四组规模-账面市值比组合的描述性统计；2) 估计 Fama-French 三因子时间序列回归（含 Newey-West HAC 标准误）并输出 GRS 联合定价检验；3) 生成规范三线回归表与 Stata .do 复现代码。"
+      };
+    }
+    if (packId === "vol_coint") {
+      const lines = ["day,ret_pct,mkt_ret_pct,spot_log,futures_log,volume_yi"];
+      let h = 1.4, prevE = 0, rw = 8.20, uEq = 0;
+      for (let t = 1; t <= 360; t++) {
+        h = 0.08 + (0.07 + (prevE < 0 ? 0.18 : 0)) * prevE * prevE + 0.82 * h;
+        const z = (rnorm() + 0.35 * (rnd() < 0.06 ? rnorm() * 2.4 : 0));
+        const e = Math.sqrt(h) * z;
+        prevE = e;
+        const mkt = Number((0.03 + 1.1 * rnorm()).toFixed(4));
+        const ret = Number((0.04 + 0.45 * mkt + e).toFixed(4));
+        rw += 0.0005 + 0.012 * rnorm();
+        uEq = 0.72 * uEq + 0.006 * rnorm();
+        const spot = Number(rw.toFixed(5));
+        const fut = Number((0.015 + 1.0 * rw + uEq).toFixed(5));
+        const vol = Number((12 + 6 * Math.abs(e) + 3 * rnd()).toFixed(3));
+        lines.push(`${t},${ret},${mkt},${spot},${fut},${vol}`);
+      }
+      return {
+        name: "index_vol_coint_daily.csv",
+        csv: lines.join("\n"),
+        prompt: "请基于已附加的 index_vol_coint_daily.csv（T=360 日频数据）完成波动率与多变量协整实证：1) 调用 timeseries 估计 GJR-GARCH(1,1)（对比正态与 Student-t 厚尾分布及 QML 稳健标准误）与 EGARCH(1,1)，验证相反杠杆效应符号约定与 1% VaR；2) 对 spot_log 与 futures_log 执行 Johansen 多变量协整秩检验与 Engle-Granger ECM 误差修正模型；3) 输出三线表与复现脚本。"
+      };
+    }
+    const lines = ["firm_id,year,city_id,roa,did,first_treat,size,lev,cashflow,rd_ratio"];
+    for (let i = 1; i <= 40; i++) {
+      const firm = `F${String(i).padStart(3, "0")}`;
+      const city = `C${String(((i - 1) % 10) + 1).padStart(2, "0")}`;
+      const g = i <= 14 ? 2020 : (i <= 26 ? 2022 : 0);
+      const alphaI = (i % 7 - 3) * 0.65;
+      for (let yr = 2017; yr <= 2024; yr++) {
+        const tauT = (yr - 2017) * 0.18;
+        const size = Number((21.2 + 0.25 * (i % 5) + 0.08 * (yr - 2017) + 0.35 * rnorm()).toFixed(4));
+        const lev = Number(Math.min(0.88, Math.max(0.12, 0.44 + 0.03 * (i % 4) + 0.06 * rnorm())).toFixed(4));
+        const cf = Number((0.06 + 0.025 * rnorm()).toFixed(4));
+        const rd = Number(Math.max(0, 2.4 + (g > 0 ? 0.4 : 0) + 0.8 * rnorm()).toFixed(4));
+        const did = g > 0 && yr >= g ? 1 : 0;
+        const te = did ? (1.35 + 0.25 * (yr - g)) : 0;
+        const roa = Number((3.2 + alphaI + tauT + te + 0.42 * (size - 21) - 2.8 * lev + 4.5 * cf + 0.75 * rnorm()).toFixed(4));
+        lines.push(`${firm},${yr},${city},${roa},${did},${g},${size},${lev},${cf},${rd}`);
+      }
+    }
+    return {
+      name: "corp_fin_did_panel.csv",
+      csv: lines.join("\n"),
+      prompt: "请对已附加的 corp_fin_did_panel.csv（40 家企业 × 2017–2024 年平衡面板，N=320）开展准自然实验因果识别研究：1) 汇报双向固定效应基准回归（reghdfe 嵌套聚类标准误）；2) 执行动态事件研究平行趋势检验（含 Rambachan-Roth HonestDiD 敏感性边界）；3) 鉴于存在 2020 与 2022 两个交错政策批次，补做 Goodman-Bacon 权重分解与 Callaway-Sant'Anna 异质性稳健估计，并输出顶刊三线表与 Stata 17 .do 复现代码。"
+    };
+  }
+
+  async function loadBuiltinSamplePack(packId) {
+    if (pending() || uploading) return;
+    const pack = buildSamplePackCsv(packId);
+    const file = new File([pack.csv], pack.name, { type: "text/csv" });
+    await importFiles([file]);
+    const loaded = [...catalog.values()].find(e => e.name === pack.name);
+    if (loaded && !active.refs.some(r => r.entryId === loaded.id)) {
+      addRef(active, loaded);
+      save(active);
+    }
+    if (!active.messages.length && !(drafts.get(active.id) || "").trim()) {
+      drafts.set(active.id, pack.prompt);
+    }
+    if (view === "data") {
+      view = "home";
+      location.hash = "#home";
+    }
+    render();
+    focusInput();
+    notify(`已载入离线教学数据集 ${pack.name} 并填入实证提示词`);
+  }
+
   function attachmentDialog() {
     if (pending() || uploading) return;
     modalKind = "files";
-    dialog("添加资料", "attach", `<button class="import-zone" data-act="upload">${ic("attach", 22)}<strong>选择文件导入</strong><small>CSV、Excel、Stata、JSON、Word、TXT、Markdown 等（也可直接拖放至任意页面）</small></button><p class="share-note">文件在当前浏览器内本地解析与分块存储，仅字段结构、计算摘要和选取的文本节选用于模型分析。</p><div data-file-list>${listFiles(true)}</div>`);
+    const sampleStrip = `<div class="sample-pack-strip" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px">
+      <button type="button" class="file-mini-btn" data-sample-pack="did_panel">${ic("sparkle", 12)} 载入教学面板 (交错DID/reghdfe)</button>
+      <button type="button" class="file-mini-btn" data-sample-pack="ff3_pricing">${ic("sparkle", 12)} 载入因子定价样本 (FF3/GRS)</button>
+      <button type="button" class="file-mini-btn" data-sample-pack="vol_coint">${ic("sparkle", 12)} 载入波动率与协整样本 (GJR/Johansen)</button>
+    </div>`;
+    dialog("添加资料", "attach", `<button class="import-zone" data-act="upload">${ic("attach", 22)}<strong>选择文件导入</strong><small>CSV、Excel、Stata、JSON、Word、TXT、Markdown 等（也可直接拖放至任意页面）</small></button>${sampleStrip}<p class="share-note">文件在当前浏览器内本地解析与分块存储，仅字段结构、计算摘要和选取的文本节选用于模型分析。</p><div data-file-list>${listFiles(true)}</div>`);
   }
 
   function showMethods() {
     const cards = Object.values(FinDeskTools.methods).map(m => '<details class="archive-record"><summary>' + esc(m.name) + '</summary><p>' + esc(m.guide) + '</p>' + (m.source ? '<a target="_blank" rel="noreferrer" href="' + safeHref(m.source) + '">查看方法来源 ↗</a>' : '') + '</details>').join("");
     dialog("工作方法", "book", cards + '<p class="share-note">AERS 方法说明经中文适配。来源与许可见 <a href="https://github.com/brycewang-stanford/Auto-Empirical-Research-Skills" target="_blank" rel="noreferrer">AERS</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。</p>');
+  }
+
+  /* ---------- A3 Session Transcript + Standard .log Exporter & A2.3 Pre-2023 SVO Lexicon Bank ---------- */
+  function buildSessionExportPayload(s = active) {
+    const st = API.getStatus();
+    const tables = (s?.refs || []).map(r => {
+      const cat = catalog.get(r.entryId);
+      return {
+        handle: r.handle,
+        name: r.name,
+        role: r.role || "raw",
+        rows: r.rows ?? cat?.rowCount ?? 0,
+        cols: r.cols ?? cat?.columns?.length ?? 0,
+        columns: Array.isArray(cat?.columns) ? cat.columns : [],
+        parents: Array.isArray(r.parents) ? r.parents : [],
+        provenance: r.provenance || "用户导入的原始资料",
+      };
+    });
+    const lastAssistantWithAudit = [...(s?.messages || [])].reverse().find(m => m?.role === "assistant" && m?.audit);
+    const cert = lastAssistantWithAudit ? buildAuditCertificate(lastAssistantWithAudit) : null;
+    const usage = currentUsageTelemetry(s);
+    return {
+      sessionId: s?.id || "findex-local-session",
+      title: (s?.title || "Findex_金融计量研究会话").trim(),
+      timestamp: new Date().toISOString(),
+      harnessVersion: "Findex Domain-Specific Financial Econometrics Harness v4.0",
+      model: st.enabled ? (st.active?.model || st.label) : (lastAssistantWithAudit?.model || st.label || "Findex-Local-Deterministic-Engine"),
+      endpoint: st.proxy ? "http://127.0.0.1:8787/api/chat (local-proxy)" : (st.enabled && st.active?.baseUrl ? st.active.baseUrl : "local://findex-offline-engine"),
+      tables,
+      messages: s?.messages || [],
+      tokenUsage: usage || API.getUsageStats?.() || null,
+      audit: lastAssistantWithAudit?.audit || null,
+      certificate: cert,
+      ledgerStats: cert?.ledgerStats || lastAssistantWithAudit?.audit?.ledgerStats || null,
+    };
+  }
+
+  function safeSessionExportBase(s = active) {
+    const raw = (s?.title || "Findex_Session").trim().replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 46);
+    return raw || "Findex_Session";
+  }
+
+  function exportSessionExecutionLog(s = active) {
+    const DF = globalThis.FinDeskFiles || globalThis.FinFiles;
+    if (!DF?.buildExecutionLog) { notify("运行日志导出模块尚未就绪"); return; }
+    const logText = DF.buildExecutionLog(buildSessionExportPayload(s));
+    const fname = `${safeSessionExportBase(s)}_execution.log`;
+    U.download(fname, new Blob([logText], { type: "text/plain;charset=utf-8" }), "text/plain;charset=utf-8");
+    notify(`已导出标准运行日志 ${fname}`);
+  }
+
+  function exportSessionTranscript(format = "md", s = active) {
+    const DF = globalThis.FinDeskFiles || globalThis.FinFiles;
+    if (!DF?.buildConversationTranscript) { notify("对话记录导出模块尚未就绪"); return; }
+    const fmt = format === "json" ? "json" : "md";
+    const text = DF.buildConversationTranscript(buildSessionExportPayload(s), { format: fmt });
+    const fname = `${safeSessionExportBase(s)}_transcript.${fmt}`;
+    const mime = fmt === "json" ? "application/json;charset=utf-8" : "text/markdown;charset=utf-8";
+    U.download(fname, new Blob([text], { type: mime }), mime);
+    notify(`已导出完整对话记录 ${fname}`);
+  }
+
+  function exportSessionBundle(s = active) {
+    const DF = globalThis.FinDeskFiles || globalThis.FinFiles;
+    if (!DF?.buildExecutionLog || !DF?.buildConversationTranscript) { notify("导出模块尚未就绪"); return; }
+    const payload = buildSessionExportPayload(s);
+    const base = safeSessionExportBase(s);
+    const mdText = DF.buildConversationTranscript(payload, { format: "md" });
+    const logText = DF.buildExecutionLog(payload);
+    U.download(`${base}_transcript.md`, new Blob([mdText], { type: "text/markdown;charset=utf-8" }), "text/markdown;charset=utf-8");
+    setTimeout(() => {
+      U.download(`${base}_execution.log`, new Blob([logText], { type: "text/plain;charset=utf-8" }), "text/plain;charset=utf-8");
+    }, 120);
+    notify(`已齐套导出完整对话记录 (.md) 与运行日志 (.log)`);
+  }
+
+  function openSessionExportModal() {
+    const DF = globalThis.FinDeskFiles || globalThis.FinFiles;
+    const payload = buildSessionExportPayload(active);
+    const logPreview = DF?.buildExecutionLog ? DF.buildExecutionLog(payload) : "";
+    const turnsN = Math.ceil((active.messages?.length || 0) / 2);
+    const stepsN = (active.messages || []).reduce((n, m) => n + (Array.isArray(m?.trace) ? m.trace.length : 0), 0);
+    const tblsN = payload.tables.length;
+    modalKind = "session-export";
+    dialog("导出完整对话记录与标准 .log 日志", "download", `
+      <div class="telemetry-grid">
+        <div class="telemetry-kpi"><small>对话轮次</small><strong>${turnsN} 轮</strong></div>
+        <div class="telemetry-kpi"><small>关联数据表</small><strong>${tblsN} 份</strong></div>
+        <div class="telemetry-kpi"><small>确定性工具步数</small><strong>${stepsN} 步</strong></div>
+        <div class="telemetry-kpi"><small>密钥脱敏护栏</small><strong style="color:var(--desk-pine)">零泄露</strong></div>
+      </div>
+      <p class="share-note" style="padding:0 0 10px">严格对齐实证复现存档规范（A3）：包含输入原始数据表签名、逐轮工具轨迹、Token 与 KV-Cache 账本、FactLedger 溯源计数及 14 引擎 FNV-1a 证书指纹，所有 API 密钥自动脱敏。</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <button type="button" class="new-small is-primary" data-act="export-bundle-log">${ic("download", 14)} 一键齐套导出（对话 .md + 运行 .log）</button>
+        <button type="button" class="new-small" data-act="export-exec-log">${ic("download", 14)} 仅导出运行日志 (.log)</button>
+        <button type="button" class="new-small" data-act="export-conv-md">${ic("paper", 14)} 完整对话 (.md)</button>
+        <button type="button" class="new-small" data-act="export-conv-json">${ic("steps", 14)} 机器回放 (.json)</button>
+      </div>
+      ${logPreview ? `<details class="archive-record" open><summary>标准运行日志 (.log) 实时预览</summary><pre class="code-block" style="max-height:240px;overflow:auto;margin-top:8px">${esc(logPreview)}</pre></details>` : ""}
+    `);
+  }
+
+  function openLexiconModal(initialText = "") {
+    const LEX = globalThis.FinLexiconRAG;
+    if (!LEX) { notify("顶刊 SVO 词典银行模块未加载"); return; }
+    modalKind = "lexicon";
+    let tab = initialText && String(initialText).trim() ? "audit" : "search";
+    let secFilter = "";
+    let queryTxt = "";
+    let proseTxt = String(initialText || "").trim();
+
+    const SAMPLE_AI_PROSE = "值得注意的是，不难发现绿色信贷政策不是简单的行政命令，而是重塑企业转型心智的核心抓手。在底层逻辑上，该政策在微观颗粒度层面全方位赋能了企业创新生态闭环，在一定程度上可能对企业全要素生产率起到了极为显著的促进作用，且模型鲁棒性测试无懈可击。总而言之，综上所述我们可以看到，这一双刃剑效应绘制了高质量发展的宏伟蓝图。";
+    const SAMPLE_HUMAN_PROSE = "表2列（3）的双向固定效应估计结果显示，Treat×Post的回归系数为0.0241（地级市聚类稳健标准误为0.0068），在1%的统计水平上显著为正。从经济显著性来看，绿色信贷试点使处理组企业全要素生产率平均提升约2.41个百分点，相当于样本期内TFP均值的4.74%。上述结论在经过平行趋势事件研究检验、Callaway-Sant'Anna异质性稳健重估及500次随机抽样安慰剂检验后依然保持稳健。";
+
+    const renderLexBody = m => {
+      const host = m.querySelector(".dialog-body");
+      if (!host) return;
+      const tabBar = `<div class="files-filter-pills" style="margin-bottom:10px" role="tablist">
+        <button type="button" data-lex-tab="search" aria-pressed="${tab === "search"}">${ic("search", 12)} 2023年前顶刊 SVO 词典检索 (${LEX.LEXICON_ENTRIES.length} 条)</button>
+        <button type="button" data-lex-tab="audit" aria-pressed="${tab === "audit"}">${ic("scale", 12)} 学术用词一致性与去 AI 率自检 (&lt;15% AI)</button>
+      </div>`;
+
+      if (tab === "search") {
+        const hits = LEX.retrieve(queryTxt, { section: secFilter || undefined, strictSection: Boolean(secFilter), topK: 8 });
+        const secPills = `<div class="files-filter-pills" style="margin:6px 0 10px">
+          <button type="button" data-lex-sec="" aria-pressed="${!secFilter}">全部章节</button>
+          ${LEX.SECTIONS.map(s => `<button type="button" data-lex-sec="${esc(s.id)}" aria-pressed="${secFilter === s.id}">${esc(s.label)}</button>`).join("")}
+        </div>`;
+        const cardsHtml = hits.map((h, idx) => `<div class="provenance-card" style="margin-bottom:8px">
+          <div class="provenance-card-head">
+            <span><strong>${esc(h.id)}</strong> · ${esc(h.sectionLabel)} <small style="color:var(--desk-dim)">(${esc(h.sourceStyle)})</small></span>
+            <span class="provenance-badge">${esc(h.era)}</span>
+          </div>
+          <div style="font-size:12.5px;line-height:1.65;margin:6px 0">
+            <div><b style="color:var(--desk-pine)">【主语 S】</b>${esc(h.subject)}</div>
+            <div><b style="color:var(--desk-pine)">【谓语 V】</b>${esc(h.predicate)}</div>
+            <div><b style="color:var(--desk-pine)">【宾语 O】</b>${esc(h.object)}</div>
+            <div style="margin-top:4px;color:var(--desk-ink)"><b>示范原句：</b>${esc(h.exemplar)}</div>
+            <div style="margin-top:2px;color:#A8423B;font-size:11.5px"><b>规避 AI 腔：</b><s>${esc(h.avoidAiPhrase)}</s></div>
+          </div>
+          <div class="file-card-actions">
+            <button type="button" class="file-mini-btn" data-lex-copy="${idx}">${ic("copy", 12)} 复制示范句</button>
+            <button type="button" class="file-mini-btn is-accent" data-lex-inject="${idx}">${ic("plus", 12)} 注入对话作为 RAG 参照</button>
+          </div>
+        </div>`).join("");
+
+        host.innerHTML = `${tabBar}
+          <div class="files-filter-bar">
+            <input type="search" data-lex-q value="${esc(queryTxt)}" placeholder="检索主语/谓语/宾语、实证方法（如 平行趋势、Kleibergen-Paap、经济显著性）或直接粘贴草稿句…">
+            ${secPills}
+          </div>
+          <div style="max-height:54vh;overflow:auto;padding-right:2px">${cardsHtml}</div>`;
+
+        const qInput = host.querySelector("[data-lex-q]");
+        if (qInput) {
+          qInput.oninput = ev => {
+            queryTxt = ev.target.value;
+            const pos = ev.target.selectionStart;
+            renderLexBody(m);
+            const nextInp = m.querySelector("[data-lex-q]");
+            if (nextInp) { nextInp.focus(); try { nextInp.setSelectionRange(pos, pos); } catch {} }
+          };
+        }
+        host.querySelectorAll("[data-lex-sec]").forEach(btn => {
+          btn.onclick = () => { secFilter = btn.dataset.lexSec || ""; renderLexBody(m); };
+        });
+        host.querySelectorAll("[data-lex-copy]").forEach(btn => {
+          btn.onclick = async () => {
+            const item = hits[Number(btn.dataset.lexCopy)];
+            if (item) { await U.copyText(item.exemplar); notify(`已复制 ${item.id} 顶刊示范句`); }
+          };
+        });
+        host.querySelectorAll("[data-lex-inject]").forEach(btn => {
+          btn.onclick = () => {
+            const item = hits[Number(btn.dataset.lexInject)];
+            if (!item) return;
+            const ragBlock = LEX.formatRagContext(queryTxt || item.exemplar, { section: item.section, topK: 3 });
+            const curDraft = drafts.get(active.id) || "";
+            const nextPrompt = (curDraft ? curDraft.trim() + "\n\n" : "请严格参照以下2023年前中文顶刊主谓宾（SVO）学术范式撰写实证分析（确保AI率<15%、人工率>85%）：\n\n") + ragBlock;
+            closeDialog();
+            preset(nextPrompt);
+            notify(`已将 ${item.sectionLabel} 顶刊 SVO 参照块注入输入框`);
+          };
+        });
+      } else {
+        const rep = LEX.auditAcademicProse(proseTxt);
+        const humanColor = rep.passedZhuqueTarget ? "#1B6044" : "#A8423B";
+        const hitsHtml = rep.hits.length
+          ? rep.hits.map((h, hIdx) => `<div class="provenance-card" style="margin-bottom:8px;border-left:3px solid ${h.severity === "high" ? "#C85A32" : "#B68232"}">
+              <div class="provenance-card-head">
+                <span><strong style="color:#A8423B">「${esc(h.phrase)}」</strong> · <small>${esc(h.category)} (第 ${h.line} 行)</small></span>
+                <span class="provenance-badge">${esc(h.ruleId)}</span>
+              </div>
+              <div style="font-size:12px;margin:4px 0;color:var(--desk-dim)">${esc(h.reason)}</div>
+              <div style="font-size:12px;margin-bottom:6px"><b>改写建议：</b>${esc(h.rewriteAdvice)}</div>
+              ${h.ragReplacements?.length ? `<div style="background:var(--desk-sidebar);padding:7px 9px;border-radius:7px;font-size:12px">
+                <div style="font-weight:600;color:var(--desk-pine);margin-bottom:3px">参照 pre-2023 顶刊主—谓—宾（SVO）替换范式（${esc(h.ragReplacements[0].id)} · ${esc(h.ragReplacements[0].sourceStyle)}）：</div>
+                <div><b>[主]</b> ${esc(h.ragReplacements[0].subject)} <b>[谓]</b> ${esc(h.ragReplacements[0].predicate)} <b>[宾]</b> ${esc(h.ragReplacements[0].object)}</div>
+                <div style="margin-top:4px"><button type="button" class="file-mini-btn" data-copy-rep="${hIdx}">${ic("copy", 11)} 复制顶刊替换示范句</button></div>
+              </div>` : ""}
+            </div>`).join("")
+          : (proseTxt ? `<div class="provenance-card" style="border-left:3px solid #1B6044"><strong>零 AI 套话检出（绿色高人工率达标）</strong><div style="font-size:12.5px;margin-top:4px">当前段落未检出“值得注意的是/不难发现/赋能/抓手/闭环/起到了…作用”等高 AI 风险句式，符合 2023 年以前中文经济学顶刊平实克制的主谓宾叙事规范。</div></div>` : "");
+
+        host.innerHTML = `${tabBar}
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+            <button type="button" class="file-mini-btn" data-lex-fill="last">${ic("chat", 12)} 带入当前最新回答</button>
+            <button type="button" class="file-mini-btn" data-lex-fill="ai">${ic("alert", 12)} 体验高 AI 味反例</button>
+            <button type="button" class="file-mini-btn" data-lex-fill="human">${ic("check", 12)} 对比 pre-2023 顶刊范文</button>
+            ${proseTxt ? `<button type="button" class="file-mini-btn is-accent" data-lex-polish>${ic("sparkle", 12)} 一键带入对话按顶刊 SVO 润色降 AI</button>` : ""}
+          </div>
+          <textarea data-lex-prose rows="4" style="width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--desk-line);background:var(--desk-field);color:var(--desk-ink);font:13px/1.65 var(--font-sans);resize:vertical;margin-bottom:10px" placeholder="在此粘贴待自检的中文实证论文段落（实时评估朱雀 AI 风险率、人工率与术语前后一致性，并匹配 2023 年前六大顶刊主谓宾替换范式）…">${esc(proseTxt)}</textarea>
+          <div class="telemetry-grid">
+            <div class="telemetry-kpi"><small>预估人工率 (&gt;85%)</small><strong style="color:${humanColor}">${rep.estimatedHumanRatePct}%</strong></div>
+            <div class="telemetry-kpi"><small>AI 风险率 (&lt;15%)</small><strong style="color:${humanColor}">${rep.estimatedAiRiskPct}%</strong></div>
+            <div class="telemetry-kpi"><small>A2.3 考核判定</small><strong style="color:${humanColor}">${rep.passedZhuqueTarget ? "绿色达标" : "需降 AI 润色"}</strong></div>
+            <div class="telemetry-kpi"><small>用词一致性</small><strong>${rep.consistencyScore}/100</strong></div>
+          </div>
+          <div style="max-height:38vh;overflow:auto;padding-right:2px">${hitsHtml}</div>`;
+
+        const ta = host.querySelector("[data-lex-prose]");
+        if (ta) {
+          ta.oninput = ev => {
+            proseTxt = ev.target.value;
+            const pos = ev.target.selectionStart;
+            renderLexBody(m);
+            const nextTa = m.querySelector("[data-lex-prose]");
+            if (nextTa) { nextTa.focus(); try { nextTa.setSelectionRange(pos, pos); } catch {} }
+          };
+        }
+        host.querySelectorAll("[data-lex-fill]").forEach(btn => {
+          btn.onclick = () => {
+            const mode = btn.dataset.lexFill;
+            if (mode === "ai") proseTxt = SAMPLE_AI_PROSE;
+            else if (mode === "human") proseTxt = SAMPLE_HUMAN_PROSE;
+            else {
+              const lastAns = [...(active.messages || [])].reverse().find(x => x?.role === "assistant");
+              proseTxt = lastAns ? messageText(lastAns) : SAMPLE_HUMAN_PROSE;
+            }
+            renderLexBody(m);
+          };
+        });
+        host.querySelectorAll("[data-copy-rep]").forEach(btn => {
+          btn.onclick = async () => {
+            const hit = rep.hits[Number(btn.dataset.copyRep)];
+            const ex = hit?.ragReplacements?.[0]?.exemplar;
+            if (ex) { await U.copyText(ex); notify("已复制 pre-2023 顶刊替换示范句"); }
+          };
+        });
+        const polishBtn = host.querySelector("[data-lex-polish]");
+        if (polishBtn) {
+          polishBtn.onclick = () => {
+            const ragCtx = LEX.formatRagContext(proseTxt, { topK: 4 });
+            const prompt = `请严格按照2023年以前中文经济学顶刊（《经济研究》《管理世界》《金融研究》）的“主—谓—宾（SVO）”直陈学术句法改写以下段落，彻底剔除所有AI套话、商业黑话与冗余弱动词（确保AI率低于15%，人工率大于85%，不改变任何真实统计数值）：\n\n【待润色原稿】\n${proseTxt}\n\n${ragCtx}`;
+            closeDialog();
+            preset(prompt);
+            notify("已生成去 AI 味顶刊 SVO 润色指令");
+          };
+        }
+      }
+
+      host.querySelectorAll("[data-lex-tab]").forEach(btn => {
+        btn.onclick = () => { tab = btn.dataset.lexTab; renderLexBody(m); };
+      });
+    };
+
+    dialog("2023年前中文顶刊 SVO 词典银行与去 AI 自检", "scale", "", m => renderLexBody(m));
   }
 
   function pickFile(id) {
@@ -2799,6 +3182,11 @@
         }
         return;
       }
+      if (b.dataset.proseAudit !== undefined) {
+        const targetMsg = active.messages?.[+b.dataset.proseAudit];
+        openLexiconModal(targetMsg ? messageText(targetMsg) : "");
+        return;
+      }
       if (b.dataset.copy) { await U.copyText(messageText(active.messages[+b.dataset.copy])); notify("已复制回答"); return; }
       if (b.dataset.doc) { const d = active.messages[+b.dataset.doc].document; U.download(d.name, d.body, "text/markdown;charset=utf-8"); return; }
       if (b.dataset.docDocx) { const d = active.messages[+b.dataset.docDocx].document; const bytes = FinFiles.exportDocx(d.body, { title: d.name.replace(/\.md$/i, "") }); U.download(FinFiles.ensureExtension(d.name, "docx"), new Blob([bytes]), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"); return; }
@@ -2834,6 +3222,7 @@
         }
         return;
       }
+      if (b.dataset.samplePack) { await loadBuiltinSamplePack(b.dataset.samplePack); return; }
       if (b.dataset.csv) { await exportCsv(b.dataset.csv); return; }
       if (b.dataset.xlsx) { await exportTableXlsx(b.dataset.xlsx); return; }
       if (b.dataset.dta) { await exportDta(b.dataset.dta); return; }
@@ -2863,6 +3252,12 @@
         }
         case "settings": settings(); break;
         case "methods": showMethods(); break;
+        case "lexicon": openLexiconModal(""); break;
+        case "open-session-export": openSessionExportModal(); break;
+        case "export-exec-log": exportSessionExecutionLog(active); break;
+        case "export-conv-md": exportSessionTranscript("md", active); break;
+        case "export-conv-json": exportSessionTranscript("json", active); break;
+        case "export-bundle-log": exportSessionBundle(active); break;
         case "refresh": await refreshQuotes(true); break;
         case "attach": attachmentDialog(); break;
         case "upload": document.getElementById("desk-files").click(); break;

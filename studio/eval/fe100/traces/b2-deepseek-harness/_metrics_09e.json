@@ -1,0 +1,8 @@
+{
+  "companion_max_eig": 0.88291728,
+  "resid_contemp_corr": -0.72676032,
+  "fevd_order_a_h2_pct": 67.38193132077586,
+  "fevd_order_b_h2_pct": 5.327737437055944,
+  "fevd_swing_pp": 62.05419388371992,
+  "granger_f_stress_to_ind": 23.287
+}

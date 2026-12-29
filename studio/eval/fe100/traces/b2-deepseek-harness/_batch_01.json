@@ -1,0 +1,315 @@
+[
+  {
+    "id": "Q001",
+    "chapter": 1,
+    "chapterTitle": "Chap 1 导论与因果识别设计",
+    "topic": "因果识别审稿、处理分配聚类层级与高维固定效应共线吸收",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【金融计量学审稿诊断题 · Chap 1】某实证论文研究地方最低工资标准上调对制造业企业工业机器人渗透率的影响，设定如下双向固定效应模型：\n$$\\text{Robot}_{f,t} = \\beta_0 + \\beta_1 \\ln(\\text{Miniwage}_{c,t}) + \\gamma' X_{f,t} + \\delta_f + \\sigma_t + \\varepsilon_{c,f,t}$$\n其中 $f$ 表示企业，$c$ 表示企业所在地级市，$t$ 表示年份（2012–2022），作者将 2017 年统一设为全国单一政策冲击时点，并仅在企业层面（firm level $f$）聚类标准误。请以《经济研究》与 *AER* 审稿人标准回答以下四个问题：\n1. 为什么该研究仅在企业层面 $f$ 聚类标准误存在严重推断缺陷？正确的聚类层级应当是什么，计量依据何在？\n2. 若审稿人要求进一步加入「城市×年份」交互固定效应 $\\eta_{c,t}$ 以控制所有地级市时变宏观冲击，请从代数上证明核心参数 $\\beta_1$ 会发生什么，并设计既能控制地区/行业时变混淆又能保留 $\\beta_1$ 识别的可行高维固定效应（HDFE）设定。\n3. 当各城市最低工资在不同年份交错调整时，强行采用 2017 年单一政策截断点会引发什么识别偏误？若自动化繁荣地区本身倾向于上调最低工资，该反向因果会使 $\\hat{\\beta}_1$ 向哪个方向偏误？\n4. 按照第一章实证研究提案规范，设计完整的四步稳健性与因果证伪方案（事前平行趋势检验、随机安慰剂检验、遗漏变量敏感性检验及满足排他性约束的工具变量构造思路）。",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q002",
+    "chapter": 1,
+    "chapterTitle": "Chap 1 导论与因果识别设计",
+    "topic": "顶刊三大因果识别设计对比（本命年周期、RDD 断点回归与田野随机激励实验）",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【因果识别范式对比题 · Chap 1】结合第一章精讲的三篇顶级期刊代表作，系统剖析各自的识别核心、混淆陷阱与必做证伪检验：\n1. Fisman et al. (2023 *Management Science*) 利用董事长「本命年」$\\text{ZodiacYear}_{i,t} = \\mathbf{1}[(\\text{Year}_t - \\text{BirthYear}_i) \\bmod 12 = 0]$ 识别文化迷信对企业风险承担（研发/并购）的影响。证明为何模型若遗漏董事长年龄的非线性项（$\\text{Age}, \\text{Age}^2$）及企业/年份固定效应会导致严重混淆偏误？请设计两项高区分度的安慰剂证伪检验。\n2. *REStat* (2024) 利用高校课程考试「50% 及格率」政策门槛采用断点回归（RDD）识别助学贷款资格对学业与就业的影响。说明为何直接全局比较及格率 $>50\\%$ 与 $<50\\%$ 的样本完全无效？写出截断点 $c=0.50$ 处的局部连续性识别假设，并指出两项强制性 RDD 有效性诊断检验。\n3. Chen & Yang (2019 *AER*) 在媒体信息获取田野实验中，发现仅免费提供翻墙浏览工具时受访者实际使用率（依从率）极低，因此引入随机货币阅读激励（Encouragement Design）。请用工具变量与潜在结果框架证明随机激励如何识别依从者的局部平均处理效应（LATE = ITT / First-Stage），并指出所需的排他性与单调性假设。",
+    "expectedMetricKeys": []
+  },
+  {
+    "id": "Q003",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "多阈值双侧缩尾（0.5%/1%/2%/5%）敏感性与二元虚拟变量免缩尾规则",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q003_winsor_exec.csv",
+        "relativePath": "datasets/Q003_winsor_exec.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q003_winsor_exec.csv"
+      }
+    ],
+    "prompt": "【统计基础与异常值处理实证题 · Chap 2】请读取数据集 `studio/eval/fe100/datasets/Q003_winsor_exec.csv`（共 240 家上市公司截面记录，字段包括：`stkcd` 证券代码、`ret` 年度股票收益率、`SharEnd` 高管年末持股数、`Female` 女性 CEO 虚拟变量 0/1、`IsDuality` 两职合一虚拟变量 0/1）。请完成以下计算与方法论诊断：\n1. 对连续变量 `ret` 与 `SharEnd` 分别执行未缩尾（0%）以及双侧 0.5%、1%、2%、5% 四个分位阈值的缩尾处理（采用线性插值分位数），并严格保护 0/1 二元虚拟变量 `Female` 与 `IsDuality` 不被缩尾。\n2. 明确报告以下核心数值指标（括号内为标准键名 key）：未缩尾收益率均值（`ret_mean_raw`）与标准差（`ret_sd_raw`）、0.5% 缩尾收益率均值（`ret_mean_w005`）、1% 缩尾收益率均值（`ret_mean_w01`）与标准差（`ret_sd_w01`）、2% 缩尾收益率均值（`ret_mean_w02`）、5% 缩尾收益率均值（`ret_mean_w05`），以及在 5% 缩尾设定下 `Female` 的正确样本均值（`female_mean_w05`）。\n3. 结合样本中女性 CEO 占比不足 5%（仅 3.75%）的事实，证明若错误地对二元虚拟变量 `Female` 一并执行双侧 5% 缩尾会发生什么灾难性后果，并说明缩尾（Winsorization）与截尾（Trimming/Truncation）在样本量变化上的本质区别。",
+    "expectedMetricKeys": [
+      {
+        "key": "ret_mean_raw",
+        "label": "未缩尾收益率均值"
+      },
+      {
+        "key": "ret_sd_raw",
+        "label": "未缩尾收益率标准差"
+      },
+      {
+        "key": "ret_mean_w005",
+        "label": "0.5%缩尾收益率均值"
+      },
+      {
+        "key": "ret_mean_w01",
+        "label": "1%缩尾收益率均值"
+      },
+      {
+        "key": "ret_sd_w01",
+        "label": "1%缩尾收益率标准差"
+      },
+      {
+        "key": "ret_mean_w02",
+        "label": "2%缩尾收益率均值"
+      },
+      {
+        "key": "ret_mean_w05",
+        "label": "5%缩尾收益率均值"
+      },
+      {
+        "key": "female_mean_w05",
+        "label": "5%缩尾设定下Female正确均值"
+      }
+    ]
+  },
+  {
+    "id": "Q004",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "小样本 Student-t (Gosset 1908) vs 异方差 Welch t 检验反保守偏误",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q004_small_sample_ttest.csv",
+        "relativePath": "datasets/Q004_small_sample_ttest.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q004_small_sample_ttest.csv"
+      }
+    ],
+    "prompt": "【小样本双组均值检验陷阱实证题 · Chap 2】请读取数据集 `studio/eval/fe100/datasets/Q004_small_sample_ttest.csv`（共 180 家高科技上市公司，字段包括：`stkcd` 证券代码、`PhD_CEO` 董事长是否拥有博士学位 1/0、`alpha_ret` 年度风险调整超额收益率）。请检验原假设 $H_0: \\mu_{\\text{PhD}=1} = \\mu_{\\text{PhD}=0}$：\n1. 分别采用「等方差合并方差 Student-t 检验」（自由度 $df = n_1 + n_0 - 2$）与「异方差 Welch-Satterthwaite t 检验」（使用精确 Student-t 分布尾概率，严禁用标准正态临界值 1.96 近似）进行双侧检验，并执行方差齐性 $F$ 检验。\n2. 明确报告以下核心数值指标（括号内为标准键名 key）：博士组与非博士组均值差（`mean_diff` = $\\bar{X}_1 - \\bar{X}_0$）、方差比 $F$ 统计量（`var_ratio_f`）、等方差合并 $t$ 统计量（`t_pooled`）及其双侧 $p$ 值（`p_pooled`）、异方差 Welch $t$ 统计量（`t_welch`）、精确 Welch-Satterthwaite 自由度（`df_welch`）及其双侧 $p$ 值（`p_welch`）。\n3. 解释为何在同一份数据上，等方差合并 $t$ 检验给出了 1% 水平高度显著的假象，而异方差 Welch $t$ 检验在 10% 水平下均不显著？阐明 Gosset (1908) 在小样本（$n < 30$）下必须采用精确 $t$ 分布而非正态近似的核心统计原理。",
+    "expectedMetricKeys": [
+      {
+        "key": "mean_diff",
+        "label": "组间均值差(PhD=1减PhD=0)"
+      },
+      {
+        "key": "var_ratio_f",
+        "label": "方差齐性检验F统计量"
+      },
+      {
+        "key": "t_pooled",
+        "label": "等方差合并Student-t统计量"
+      },
+      {
+        "key": "p_pooled",
+        "label": "等方差合并t双侧p值"
+      },
+      {
+        "key": "t_welch",
+        "label": "异方差Welch-t统计量"
+      },
+      {
+        "key": "df_welch",
+        "label": "Welch-Satterthwaite自由度"
+      },
+      {
+        "key": "p_welch",
+        "label": "异方差Welch-t双侧p值"
+      }
+    ]
+  },
+  {
+    "id": "Q005",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "大数定律与中心极限定理矩条件边界、非负右偏缩尾偏误与异方差合并方差极限",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【统计基础理论推导与解析计算题 · Chap 2】严格证明以下三个金融计量统计基础命题，并给出精确解析数值：\n1. 写出辛钦大数定律（LLN）与林德伯格-莱维中心极限定理（Lindeberg-Lévy CLT）的精确矩存在条件。设上市公司高管股权市值 $X$ 服从尾部指数 $\\alpha = 1.5$、下界 $x_m = 2.0$（亿元）的帕累托（Pareto）分布，密度函数为 $f(x) = \\alpha x_m^{\\alpha} x^{-(\\alpha+1)}$（$x \\ge x_m$）。通过反常积分严格判定：（a）一阶矩 $E[X]$ 是否有限并求出其精确理论均值（键名 `pareto_mean`），说明 LLN 是否成立；（b）二阶矩 $E[X^2]$ 与方差 $\\text{Var}(X)$ 是否有限，经典 $\\sqrt{n}(\\bar{X}-\\mu)$ 正态 CLT 是否成立？\n2. 设非负右偏变量 $Y \\ge 0$ 在零点有超过 5% 的观测堆积（即第 1 百分位数 $q_{0.01} = 0$，第 99 百分位数 $q_{0.99} > 0$ 且无界右尾满足 $\\Pr(Y > q_{0.99}) = 0.01$）。严格证明双侧对称 1%/99% 缩尾后的总体期望必满足严格负向偏误 $E[Y^{\\text{win}}] < E[Y]$。\n3. 设两独立样本满足小样本组 $n_1$ 固定、方差 $\\sigma_1^2$，大样本组 $n_2 \\to \\infty$、方差 $\\sigma_2^2$。证明等方差合并方差估计量与真实均值差方差之比依概率收敛于 $\\sigma_2^2 / \\sigma_1^2$；并代入 $\\sigma_1 = 0.30, \\sigma_2 = 0.10$ 计算极限方差比（键名 `limit_var_ratio`）与等方差 $t$ 统计量的渐近膨胀倍数（键名 `limit_t_inflation`）。",
+    "expectedMetricKeys": [
+      {
+        "key": "pareto_mean",
+        "label": "Pareto(α=1.5,xm=2)理论均值"
+      },
+      {
+        "key": "limit_var_ratio",
+        "label": "合并方差与真实方差极限比"
+      },
+      {
+        "key": "limit_t_inflation",
+        "label": "等方差t统计量渐近膨胀倍数"
+      }
+    ]
+  },
+  {
+    "id": "Q006",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "多样本(K=3东中西区域)单因素 ANOVA F 检验与非参数 Kruskal-Wallis 秩检验对照",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q006_multigroup_region.csv",
+        "relativePath": "datasets/Q006_multigroup_region.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q006_multigroup_region.csv"
+      }
+    ],
+    "prompt": "【多样本并列统计与参数/非参数检验实证题 · Chap 2 & 提纲 1-3】请读取数据集 `studio/eval/fe100/datasets/Q006_multigroup_region.csv`（共 210 家制造业上市公司，按 `region` 划分为 `East` 东部 90 家、`Central` 中部 65 家、`West` 西部 55 家三组，数值字段为总资产净利率 `roa` 与研发强度 `rd_ratio`）。请完成以下多样本统计检验与方法论对比：\n1. 对全样本 `roa` 执行基准均值为 $\\mu_0 = 0.040$ 的单样本 Student-$t$ 检验，并对全样本 `rd_ratio` 执行 Jarque-Bera 正态性检验。\n2. 按 `region`（$K = 3$）分组，同时计算 `roa` 与 `rd_ratio` 的三区域组间极差（Max-Min Spread）、单因素方差分析 ANOVA $F$ 统计量（自由度 $df_1 = 2, df_2 = 207$）及非参数 Kruskal-Wallis $H$ 秩和检验统计量。\n3. 明确报告以下核心数值指标（括号内为标准键名 key）：全样本 `roa` 对 $\\mu_0=0.040$ 的单样本 $t$ 值（`roa_onesample_t`）、`roa` 区域均值极差（`roa_region_spread`）、`roa` 的 ANOVA $F$ 值（`roa_anova_f`）与 Kruskal-Wallis $H$ 值（`roa_kw_h`）、全样本 `rd_ratio` 的 Jarque-Bera 统计量（`rd_jb_stat`）、`rd_ratio` 的 ANOVA $F$ 值（`rd_anova_f`）及其 $p$ 值（`rd_anova_p`）、以及 `rd_ratio` 的 Kruskal-Wallis $H$ 值（`rd_kw_h`）。\n4. 解释为何在 `rd_ratio` 上单因素参数 ANOVA $F$ 检验未能检出区域差异（$p > 0.05$），而非参数 Kruskal-Wallis 秩检验却在 0.1% 水平上高度显著？",
+    "expectedMetricKeys": [
+      {
+        "key": "roa_onesample_t",
+        "label": "ROA对0.040的单样本t统计量"
+      },
+      {
+        "key": "roa_region_spread",
+        "label": "ROA东中西部组均值极差"
+      },
+      {
+        "key": "roa_anova_f",
+        "label": "ROA单因素ANOVA F统计量"
+      },
+      {
+        "key": "roa_kw_h",
+        "label": "ROA的Kruskal-Wallis H统计量"
+      },
+      {
+        "key": "rd_jb_stat",
+        "label": "研发强度Jarque-Bera正态检验统计量"
+      },
+      {
+        "key": "rd_anova_f",
+        "label": "研发强度ANOVA F统计量"
+      },
+      {
+        "key": "rd_anova_p",
+        "label": "研发强度ANOVA p值"
+      },
+      {
+        "key": "rd_kw_h",
+        "label": "研发强度Kruskal-Wallis H统计量"
+      }
+    ]
+  },
+  {
+    "id": "Q007",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "多样本(K≥3)多重两两 t 检验第一类错误膨胀定理、ANOVA 正交分解与 Kruskal-Wallis 渐近效率",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【多样本比较统计理论推导题 · Chap 2 & 提纲 1-3】在实证金融分组描述统计（如按产权性质分为央企、地方国企、民营、外资、集体 $K=5$ 类，或按行业/五分位组对比）中，研究者常犯「不做联合检验而直接做全部两两 $t$ 检验挑选显著组对」的错误。请完成以下严格证明与解析计算：\n1. 设共有 $K$ 个独立总体且全局原假设 $H_0: \\mu_1 = \\mu_2 = \\dots = \\mu_K$ 为真。若对全部 $M = \\binom{K}{2}$ 个组对在名义水平 $\\alpha = 0.05$ 下执行独立两两检验，写出家族第一类错误率（Family-Wise Error Rate, FWER，即至少出现一次假阳性的概率）公式，并精确计算 $K = 5, \\alpha = 0.05$ 时的比较次数（键名 `num_pairs`）、独立检验近似 FWER（键名 `fwer_k5`）以及控制 FWER $\\le 0.05$ 所需的 Bonferroni 单次修正临界显著性水平（键名 `bonferroni_alpha`）。\n2. 严格证明单因素方差分析（One-Way ANOVA）的总离差平方和正交分解恒等式 $SST = SSB + SSW$，写出在正态同方差 $H_0$ 下 $F = \\frac{SSB/(K-1)}{SSW/(N-K)}$ 的精确抽样分布及自由度。\n3. 对比非参数 Kruskal-Wallis $H$ 检验与参数 ANOVA $F$ 检验：写出 $H$ 统计量的渐近分布，给出在严格正态总体下 Kruskal-Wallis 相对于 ANOVA $F$ 的 Pitman 渐近相对效率 $ARE = 3/\\pi$ 的精确数值（键名 `kw_are_normal`），并说明为何在金融财务重尾偏态数据中 $ARE$ 反而常常远大于 1。",
+    "expectedMetricKeys": [
+      {
+        "key": "num_pairs",
+        "label": "K=5两两比较总次数"
+      },
+      {
+        "key": "fwer_k5",
+        "label": "K=5独立两两检验家族第一类错误率"
+      },
+      {
+        "key": "bonferroni_alpha",
+        "label": "Bonferroni修正单次显著性水平"
+      },
+      {
+        "key": "kw_are_normal",
+        "label": "正态分布下KW相对ANOVA的渐近相对效率"
+      }
+    ]
+  },
+  {
+    "id": "Q008",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "对照文献基准排查百分数vs小数100倍错位、未取对数规模与 Lev>1 ST资不抵债异常值",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q008_sanity_benchmark.csv",
+        "relativePath": "datasets/Q008_sanity_benchmark.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q008_sanity_benchmark.csv"
+      }
+    ],
+    "prompt": "【描述统计量级排雷与文献基准体检实证题 · Chap 2 & 提纲 1-3】请读取数据集 `studio/eval/fe100/datasets/Q008_sanity_benchmark.csv`（共 220 家 A 股上市公司原始导出表，字段包括：`stkcd` 证券代码、`is_st` 是否 ST/*ST 特殊处理标记 1/0、`roa` 总资产净利率、`lev` 资产负债率、`size` 企业总资产规模）。已知《经济研究》A 股非金融上市公司常规基准为：`roa`（小数口径）均值约 $0.045$，`lev`（小数口径）均值约 $0.43$ 且正常持续经营企业满足 $0 < \\text{lev} < 1$，`size`（总资产取自然对数）均值约 $22.2$。请完成以下排雷与修正计算：\n1. 对原始表 `roa`、`lev`、`size` 进行描述性统计与文献基准对照体检，逐一指出三个变量各自存在的数据口径或样本清洗硬伤，并统计原始表中资不抵债（$\\text{lev} > 1$）的企业家数。\n2. 执行标准清洗流程：（a）剔除 `is_st == 1` 的特殊处理财务困境企业；（b）将百分数口径 `roa` 除以 100 统一转换为小数口径；（c）对原始金额 `size` 取自然对数 $\\ln(\\text{size})$。\n3. 明确报告以下核心数值指标（括号内为标准键名 key）：原始未清洗 `roa` 均值（`raw_roa_mean`）、原始 `lev` 最大值（`raw_lev_max`）、原始样本中 $\\text{lev} > 1$ 的企业家数（`lev_gt1_count`）、剔除 ST 后有效样本量（`clean_n`）、清洗后小数口径 `roa` 均值（`clean_roa_mean`）、清洗后 `lev` 均值（`clean_lev_mean`）与最大值（`clean_lev_max`）、以及清洗后对数规模 $\\ln(\\text{size})$ 均值（`clean_lnsize_mean`）。",
+    "expectedMetricKeys": [
+      {
+        "key": "raw_roa_mean",
+        "label": "原始未清洗ROA均值(百分数口径)"
+      },
+      {
+        "key": "raw_lev_max",
+        "label": "原始资产负债率最大值"
+      },
+      {
+        "key": "lev_gt1_count",
+        "label": "原始样本Lev>1企业家数"
+      },
+      {
+        "key": "clean_n",
+        "label": "剔除ST后有效样本量"
+      },
+      {
+        "key": "clean_roa_mean",
+        "label": "清洗后小数口径ROA均值"
+      },
+      {
+        "key": "clean_lev_mean",
+        "label": "清洗后资产负债率均值"
+      },
+      {
+        "key": "clean_lev_max",
+        "label": "清洗后资产负债率最大值"
+      },
+      {
+        "key": "clean_lnsize_mean",
+        "label": "清洗后ln(size)均值"
+      }
+    ]
+  },
+  {
+    "id": "Q009",
+    "chapter": 2,
+    "chapterTitle": "Chap 2 金融数据清洗、缩尾与统计推断",
+    "topic": "中国31省金融发展与创新描述统计地图解读：等权vs经济加权、变异系数与等距色阶塌缩",
+    "type": "empirical",
+    "datasets": [
+      {
+        "name": "Q009_china_prov_map.csv",
+        "relativePath": "datasets/Q009_china_prov_map.csv",
+        "repoPath": "studio/eval/fe100/datasets/Q009_china_prov_map.csv"
+      }
+    ],
+    "prompt": "【中国省域空间描述统计与地图可视化诊断题 · Chap 2 & 提纲 1-3】请读取数据集 `studio/eval/fe100/datasets/Q009_china_prov_map.csv`（中国大陆 31 个省级行政区截面聚合指标：`province` 省份名称、`macro_zone` 四大经济板块 `East/Central/West/Northeast`、`difi_index` 数字普惠金融指数、`patent_per10k` 每万人发明专利授权量、`gdp_weight` 省域 GDP 权重万亿元）。请完成空间统计核算与统计地图方法论诊断：\n1. 计算全国 31 省 `patent_per10k` 的省级等权算术均值（`patent_ew_mean`）、以 `gdp_weight` 为权重的全国经济加权均值（`patent_vw_mean`）以及省级变异系数 $CV = s / \\bar{x}$（`patent_cv`），解释为何经济加权均值显著高于省级等权均值。\n2. 按 `macro_zone`（四大板块，$K=4$）分组，计算东部与西部 `difi_index` 的组均值之差（`east_west_difi_gap` = $\\bar{X}_{\\text{East}} - \\bar{X}_{\\text{West}}$）及四大板块 `difi_index` 的单因素 ANOVA $F$ 统计量（`difi_anova_f`）。\n3. 若在绘制中国省级 `patent_per10k` 分级设色统计地图（Choropleth Map）时，机械采用「线性等距 5 档分箱」（区间宽度 $w = (\\max - \\min)/5$），请精确计算全国 31 个省份中有多少个省份会挤在最低两档 $[\\min,\\; \\min + 2w]$ 内（键名 `equal_bin_low2_count`），并据此阐明右偏空间数据绘制统计地图时应改用分位数分箱（Quantile Binning）或自然间断点（Jenks Natural Breaks）的理由。",
+    "expectedMetricKeys": [
+      {
+        "key": "patent_ew_mean",
+        "label": "31省每万人专利等权均值"
+      },
+      {
+        "key": "patent_vw_mean",
+        "label": "31省每万人专利GDP加权均值"
+      },
+      {
+        "key": "patent_cv",
+        "label": "31省每万人专利变异系数CV"
+      },
+      {
+        "key": "east_west_difi_gap",
+        "label": "东部减西部数字普惠金融均值差"
+      },
+      {
+        "key": "difi_anova_f",
+        "label": "四大板块数字普惠金融ANOVA F值"
+      },
+      {
+        "key": "equal_bin_low2_count",
+        "label": "线性等距5档中落入最低两档的省份数"
+      }
+    ]
+  },
+  {
+    "id": "Q010",
+    "chapter": 1,
+    "chapterTitle": "Chap 1 导论与因果识别设计",
+    "topic": "世界区域与跨国金融描述统计地图解读：离岸注册地错位、PPP量纲、法系异质性与生态谬误",
+    "type": "theory",
+    "datasets": [],
+    "prompt": "【跨国金融描述统计地图与样本选择审稿题 · Chap 1–2 & 提纲 1-3】某跨国公司金融研究基于全球上市公司数据库绘制「世界各国/地区上市公司研发投入强度、总市值/GDP 与投资者保护水平」的世界分级设色地图（World Choropleth Map），直接按公司法定注册地（Country of Incorporation）汇总并以期末市场汇率折算美元后采用线性等距色阶作图。请从顶刊实证数据审计视角剖析该世界统计地图与跨国面板描述统计中的四大方法论陷阱及修正准则：\n1. 法定注册地（Incorporation）vs 实际主要运营地（Headquarters / Operations）错位陷阱（以开曼群岛、百慕大、英属维尔京群岛及中概股/跨国避税架构为例）。\n2. 市场名义汇率 vs 购买力平价（PPP）转换及本币通胀平减在跨国水平量与比率指标中的不可比陷阱。\n3. 跨国会计准则异质性（IFRS vs US GAAP 对研发支出资本化 vs 费用化的不同处理）与数据库小市值覆盖幸存者偏差对跨国均值比较的扭曲。\n4. 空间地图解读中的「生态谬误（Ecological Fallacy）」与「可塑性面积单元问题（MAUP）」：为何国家加总地图上的正相关不能直接推断企业微观层面的因果或同号相关？",
+    "expectedMetricKeys": []
+  }
+]

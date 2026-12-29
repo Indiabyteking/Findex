@@ -1,0 +1,12 @@
+{
+  "tobit_roe_coef": 21.90836373336239,
+  "tobit_roe_se": 1.5752959897866514,
+  "trunc_n": 582,
+  "ols_trunc_coef": 24.932533193202577,
+  "truncreg_roe_coef": 37.232940520372665,
+  "truncreg_roe_se": 3.081867877201396,
+  "ols_bias_pct": -33.0363574707179,
+  "tobit_sigma": 250.49691703836675,
+  "trunc_sigma": 311.40220827732713,
+  "n_cens": 168
+}

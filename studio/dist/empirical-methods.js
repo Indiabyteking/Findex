@@ -567,8 +567,154 @@
           const pExact=FinAnalytics.studentTail?FinAnalytics.studentTail(tStat,welchDf):normalTail(tStat);
           return {field:c,n0:v0.length,mean0:m0,sd0:Math.sqrt(var0),n1:v1.length,mean1:m1,sd1:Math.sqrt(var1),diff,t:tStat,df:welchDf,p:pExact,smd:pooledSd>0?diff/pooledSd:0};
         })};
+
+        // Multi-sample (K >= 2, especially K >= 3 groups) comparative summary + One-Way ANOVA F-test & Kruskal-Wallis H-test
+        const activeKeys=keys.slice(0,15);
+        const multiVars=cols.map(c=>{
+          const grpStats=[];
+          const allObs=[];
+          for(const gk of activeKeys){
+            const gRows=groups.get(gk)||[];
+            const vals=gRows.map(r=>FinAnalytics.asNumber(r[c])).filter(Number.isFinite);
+            if(!vals.length){
+              grpStats.push({group:gk,n:0,mean:null,sd:null,median:null});
+              continue;
+            }
+            const srt=vals.slice().sort((a,b)=>a-b);
+            const m=vals.reduce((a,b)=>a+b,0)/vals.length;
+            const sd=vals.length>1?Math.sqrt(vals.reduce((s,v)=>s+(v-m)**2,0)/(vals.length-1)):0;
+            const med=quantile(srt,0.5);
+            grpStats.push({group:gk,n:vals.length,mean:Number(m.toFixed(5)),sd:Number(sd.toFixed(5)),median:Number(med.toFixed(5)),_raw:vals});
+            for(const v of vals)allObs.push({v,g:gk});
+          }
+          const validGrps=grpStats.filter(g=>g.n>=2);
+          let anovaF=null,anovaDf1=null,anovaDf2=null,anovaP=null,anovaStars="",kwH=null,kwP=null,maxMinSpread=null;
+          if(validGrps.length>=2){
+            const Ntot=validGrps.reduce((s,g)=>s+g.n,0);
+            const grandMean=validGrps.reduce((s,g)=>s+g.n*g.mean,0)/Ntot;
+            let ssb=0,ssw=0;
+            for(const g of validGrps){
+              ssb+=g.n*((g.mean-grandMean)**2);
+              for(const v of g._raw)ssw+=(v-g.mean)**2;
+            }
+            const df1=validGrps.length-1,df2=Ntot-validGrps.length;
+            if(df1>=1&&df2>=2&&ssw>1e-18){
+              anovaF=Number(((ssb/df1)/(ssw/df2)).toFixed(4));
+              anovaDf1=df1;anovaDf2=df2;
+              const pF=FinAnalytics.fTail?FinAnalytics.fTail(anovaF,df1,df2):0;
+              anovaP=Number(pF.toFixed(6));
+              anovaStars=pF<0.01?"***":pF<0.05?"**":pF<0.1?"*":"";
+            }
+            // Kruskal-Wallis non-parametric rank test (with tie correction)
+            if(allObs.length>=validGrps.length*2){
+              const ranked=allObs.slice().sort((a,b)=>a.v-b.v);
+              const Nkw=ranked.length;
+              const rSumByG=new Map();
+              let tieTerm=0,i=0;
+              while(i<Nkw){
+                let j=i+1;
+                while(j<Nkw&&ranked[j].v===ranked[i].v)j++;
+                const avgRank=(i+1+j)/2;
+                const tCnt=j-i;
+                if(tCnt>1)tieTerm+=tCnt**3-tCnt;
+                for(let k=i;k<j;k++)rSumByG.set(ranked[k].g,(rSumByG.get(ranked[k].g)||0)+avgRank);
+                i=j;
+              }
+              let sumR2N=0;
+              for(const g of validGrps){
+                const rSum=rSumByG.get(g.group)||0;
+                sumR2N+=(rSum*rSum)/g.n;
+              }
+              const rawH=(12/(Nkw*(Nkw+1)))*sumR2N-3*(Nkw+1);
+              const tieDenom=1-tieTerm/Math.max(1,Nkw**3-Nkw);
+              if(tieDenom>1e-9){
+                kwH=Number(Math.max(0,rawH/tieDenom).toFixed(4));
+                kwP=Number((FinAnalytics.chiSquareTail?FinAnalytics.chiSquareTail(kwH,df1):Math.exp(-kwH/2)).toFixed(6));
+              }
+            }
+            const meansOnly=validGrps.map(g=>g.mean);
+            maxMinSpread=Number((Math.max(...meansOnly)-Math.min(...meansOnly)).toFixed(5));
+          }
+          return {
+            field:c,
+            groups:grpStats.map(({_raw,...rest})=>rest),
+            maxMinSpread,
+            anovaF,anovaDf1,anovaDf2,anovaP,anovaStars,
+            kruskalWallisH:kwH,kruskalWallisP:kwP
+          };
+        });
+        const mdHdr=["变量",...activeKeys.map(k=>`${k} Mean(SD)`),"极差(Max-Min)",keys.length===2?"Welch t (p)":"ANOVA F (p)"];
+        const mdSep=[" :--- ",...activeKeys.map(()=>" ---: ")," ---: "," ---: "];
+        const mdRows=multiVars.map((mv,idx)=>{
+          const gCells=mv.groups.map(g=>g.n>0?`${g.mean.toFixed(4)} (${g.sd.toFixed(4)})`:"—");
+          const testCell=keys.length===2&&out.balance?.variables?.[idx]?.t!=null
+            ? `${Number(out.balance.variables[idx].t).toFixed(3)}${out.balance.variables[idx].stars||""} (${Number(out.balance.variables[idx].p).toFixed(4)})`
+            : (mv.anovaF!=null?`${mv.anovaF.toFixed(3)}${mv.anovaStars} (${mv.anovaP.toFixed(4)})`:"—");
+          return `| ${mv.field} | ${gCells.join(" | ")} | ${mv.maxMinSpread!=null?mv.maxMinSpread.toFixed(4):"—"} | ${testCell} |`;
+        });
+        out.multiGroup={
+          groupColumn:byGroup,
+          groupCount:keys.length,
+          groups:activeKeys.map(k=>({group:k,n:(groups.get(k)||[]).length})),
+          variables:multiVars,
+          markdownTable:[`| ${mdHdr.join(" | ")} |`,`|${mdSep.join("|")}|`,...mdRows].join("\n")
+        };
       }
     }
+
+    // 1-3: Literature & Empirical Plausibility Sanity Diagnosis (detect unit/scale mismatches, ST/financial outliers, sign anomalies)
+    const LIT_BOUNDS=[
+      {id:"roa",rx:/^(?:roa|总资产净利润率|资产回报率|f050201b)$/i,decRange:[-0.35,0.40],pctRange:[-35,40],typicalMean:[0.01,0.08],litNote:"中国A股非金融上市公司ROA（小数口径）常规均值约 0.03–0.06、标准差约 0.05–0.08（《经济研究》《金融研究》常规1%/99%缩尾基准）"},
+      {id:"roe",rx:/^(?:roe|净资产收益率|f050501b)$/i,decRange:[-0.80,0.80],pctRange:[-80,80],typicalMean:[0.03,0.15],litNote:"A股非金融企业ROE（小数口径）常规均值约 0.05–0.11；若极值破±100%通常因净资产趋近零或未剔除ST企业"},
+      {id:"lev",rx:/^(?:lev|leverage|资产负债率|负债率|f011201a)$/i,decRange:[0.02,1.05],pctRange:[2,105],typicalMean:[0.35,0.55],nonNegative:true,litNote:"A股非金融上市公司资产负债率（小数口径）常规均值约 0.40–0.50；若 max > 1.0 表明样本中残留资不抵债的 ST/*ST 企业或未做 1%/99% 缩尾，若均值 > 0.70 需排查是否未剔除银行业/金融业"},
+      {id:"tobinq",rx:/^(?:tobin_?q|tobinq|托宾q|f100901a)$/i,decRange:[0.5,12],typicalMean:[1.2,3.2],nonNegative:true,litNote:"A股托宾Q常规均值约 1.5–2.6；若 max > 15 常因流通市值口径错配或借壳微盘股未缩尾"},
+      {id:"size",rx:/^(?:size|ln_?size|ln_?assets|企业规模|公司规模)$/i,decRange:[18.5,28.5],rawAmountFloor:1e6,typicalMean:[21.0,23.5],nonNegative:true,litNote:"CSMAR 总资产（元）取自然对数 ln(Assets) 后常规均值约 21.8–22.6（区间约 19.5–27.0）；若均值约 12–15 常为万元/百万元单位，若 >10^7 则误用了未取对数的原始资产金额"},
+      {id:"age",rx:/^(?:age|firm_?age|企业年龄|成立年限|上市年限)$/i,decRange:[0,120],typicalMean:[1.5,35],nonNegative:true,litNote:"企业年龄须非负（原始年限均值约 10–22 年，ln(Age+1) 均值约 2.3–3.1）"},
+      {id:"growth",rx:/^(?:growth|rev_?growth|营业收入增长率|营收增速)$/i,decRange:[-0.95,5.0],pctRange:[-95,500],typicalMean:[0.03,0.28],litNote:"营收增长率（小数口径）缩尾后常规均值约 0.08–0.20；若 max > 10（1000%）说明存在重大资产重组/低基数极端离群值未缩尾"}
+    ];
+    const sanityAlerts=[];
+    const refBench=args.referenceBenchmarks&&typeof args.referenceBenchmarks==="object"?args.referenceBenchmarks:null;
+    for(const st of stats){
+      if(!st.n)continue;
+      const tag=`${st.field} ${st.label||""}`.trim();
+      const rule=LIT_BOUNDS.find(b=>b.rx.test(st.field)||b.rx.test(st.label||""));
+      if(rule){
+        if(rule.nonNegative&&st.min<0){
+          sanityAlerts.push({field:st.field,severity:"error",type:"illegal_negative",message:`变量「${st.field}」出现负值（min=${st.min.toFixed(4)}），违背该指标非负经济定义，请核查异常编码（如 -99/-999 缺失占位符）并清洗。`,benchmark:rule.litNote});
+        }
+        if(rule.rawAmountFloor&&st.mean>=rule.rawAmountFloor){
+          sanityAlerts.push({field:st.field,severity:"warning",type:"unlogged_scale",message:`变量「${st.field}」均值高达 ${st.mean.toExponential(2)}，疑似未取自然对数的原始金额，直接入模会导致系数缩小 10^8 倍及强右偏异方差；建议 transform 构造 ln(${st.field})。`,benchmark:rule.litNote});
+        }else if(rule.pctRange&&Math.abs(st.mean)>rule.decRange[1]*1.5&&Math.abs(st.mean)<=rule.pctRange[1]){
+          sanityAlerts.push({field:st.field,severity:"info",type:"percent_vs_decimal_scale",message:`变量「${st.field}」均值为 ${st.mean.toFixed(3)}（区间 [${st.min.toFixed(2)}, ${st.max.toFixed(2)}]），属于「百分数(%)口径」（与小数口径文献相差 100 倍），与文献对照或解读经济显著性时请乘/除 100 对齐。`,benchmark:rule.litNote});
+        }else if(rule.id==="lev"&&st.max>1.05&&st.max<=15){
+          sanityAlerts.push({field:st.field,severity:"warning",type:"extreme_leverage_st",message:`资产负债率「${st.field}」最大值达 ${st.max.toFixed(3)} > 1（资不抵债），提示样本尚未剔除 ST/*ST 财务困境企业或尚未执行 1%/99% 缩尾。`,benchmark:rule.litNote});
+        }else if(st.max>rule.decRange[1]*3&&(!rule.pctRange||st.max>rule.pctRange[1]*2)){
+          sanityAlerts.push({field:st.field,severity:"warning",type:"severe_outlier",message:`变量「${st.field}」极值（max=${st.max.toFixed(3)}，峰度=${st.excessKurtosis}）显著超出文献常规区间，建议先核查单位并执行 1%/99% 缩尾（winsorize）。`,benchmark:rule.litNote});
+        }
+      }
+      if(st.n>=10&&st.sd===0){
+        sanityAlerts.push({field:st.field,severity:"error",type:"zero_variance",message:`变量「${st.field}」标准差为 0（全样本常数 ${st.mean}），在回归中将被完全共线剔除。`});
+      }
+      const extRef=refBench?.[st.field];
+      if(extRef&&Number.isFinite(Number(extRef.mean))){
+        const refM=Number(extRef.mean);
+        const relGap=Math.abs(refM)>1e-9?Math.abs(st.mean-refM)/Math.abs(refM):Math.abs(st.mean-refM);
+        const tDiff=st.sd>0?((st.mean-refM)/(st.sd/Math.sqrt(st.n))):0;
+        const pDiff=FinAnalytics.studentTail?FinAnalytics.studentTail(tDiff,Math.max(1,st.n-1)):0;
+        if(relGap>0.15&&pDiff<0.01){
+          const scale100=Math.abs(refM)>1e-9&&(Math.abs(st.mean/(refM*100)-1)<0.15||Math.abs((st.mean*100)/refM-1)<0.15);
+          sanityAlerts.push({
+            field:st.field,
+            severity:scale100?"error":"warning",
+            type:scale100?"benchmark_100x_unit_mismatch":"benchmark_drift",
+            message:scale100
+              ? `与基准文献（mean=${refM}）相比，「${st.field}」当前均值 ${st.mean.toFixed(4)} 恰好相差约 100 倍（百分数 vs 小数口径不一致）！`
+              : `与基准文献（mean=${refM}${extRef.source?` · ${extRef.source}`:""}）相比，「${st.field}」当前均值 ${st.mean.toFixed(4)} 偏离 ${(relGap*100).toFixed(1)}%（t=${tDiff.toFixed(2)}, p=${pDiff.toFixed(4)}），请排查样本期间、金融/ST剔除及缩尾规则是否与文献一致。`
+          });
+        }
+      }
+    }
+    out.sanityCheck={passed:sanityAlerts.filter(a=>a.severity==="error").length===0,alertCount:sanityAlerts.length,alerts:sanityAlerts};
     return out;
   }
 
@@ -609,9 +755,17 @@
       const ds=await loadSubset(t,[y,...(timeCol?[timeCol]:[])],args.where,ctx.signal);
       const variant=args.variant||(rawKind==="garchm"?"garch_m":(["gjr","tarch","egarch","garch_m","igarch"].includes(rawKind)?rawKind:"gjr"));
       return {kind:"garch_family",input:t.name,...FinAnalytics.garchFamily(ds,{
-        y,timeCol,variant,riskTerm:args.riskTerm||"sd",
+        y,timeCol,variant,dist:args.dist||args.distribution||"normal",riskTerm:args.riskTerm||"sd",
         periodsPerYear:args.periodsPerYear??252,
         forecastHorizon:args.forecastHorizon??args.horizon??10,
+      })};
+    }
+    if(["johansen","johansen_cointegration","vecrank","vecm"].includes(rawKind)){
+      const vUse=varCols.length>=2?varCols:[y,...xList].filter(Boolean);
+      if(vUse.length<2)throw Error("timeseries(kind:'johansen') 需要至少 2 个序列字段 vars（或 y + x）。");
+      const ds=await loadSubset(t,[...new Set([...vUse,...(timeCol?[timeCol]:[])])],args.where,ctx.signal);
+      return {kind:"johansen",input:t.name,...FinAnalytics.johansenCointegration(ds,{
+        vars:vUse,timeCol,lags:args.lags??2,detTrend:args.detTrend||args.trend||"constant",
       })};
     }
     if(["dcc_garch","mgarch","dcc","multivariate_garch"].includes(rawKind)){
@@ -675,7 +829,7 @@
   async function robustness(t,args,ctx){
     const rawKind=String(args.kind||"").trim();
     const kindNorm=rawKind.toLowerCase();
-    if(rawKind==="timeseries"||rawKind==="tsDiagnostics"||rawKind==="factorModel"){
+    if(kindNorm==="timeseries"||kindNorm==="tsdiagnostics"||kindNorm==="ts_diagnostics"||kindNorm==="factormodel"){
       return {kind:rawKind,...(await timeseries(t,args,ctx))};
     }
     // Staggered DID Suite: csdid | sunab | bacon
@@ -738,6 +892,15 @@
       const timeCol=args.time||args.timeCol||"";
       const ds=await loadSubset(t,[y,...(timeCol?[timeCol]:[])],args.where,ctx.signal);
       return {kind:"garch",input:t.name,...FinAnalytics.garch11(ds,{y,timeCol,meanModel:args.meanModel,periodsPerYear:args.periodsPerYear,forecastHorizon:args.forecastHorizon})};
+    }
+    // Multivariate Johansen ML Cointegration Rank Test
+    if(["johansen","johansen_cointegration","vecrank","vecm"].includes(kindNorm)){
+      const y=String(args.y||"").trim();
+      const xList=(Array.isArray(args.x)?args.x:(args.x?[args.x]:[])).map(s=>String(s||"").trim()).filter(Boolean);
+      const vList=Array.isArray(args.vars)&&args.vars.length>=2?args.vars.map(s=>String(s||"").trim()).filter(Boolean):[y,...xList].filter(Boolean);
+      const timeCol=args.time||args.timeCol||"";
+      const ds=await loadSubset(t,[...new Set([...vList,...(timeCol?[timeCol]:[])])],args.where,ctx.signal);
+      return {kind:"johansen",input:t.name,...FinAnalytics.johansenCointegration(ds,{vars:vList,timeCol,lags:args.lags??2,detTrend:args.detTrend||args.trend||"constant"})};
     }
     // Engle-Granger Cointegration + ECM
     if(["cointegration","englegranger","eg","ecm"].includes(kindNorm)){

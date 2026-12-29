@@ -2,29 +2,63 @@
 (() => {
   "use strict";
   const concepts = {
-    size:["Size","ln_size","企业规模","公司规模"], lev:["Lev","leverage","资产负债率"], growth:["Growth","营业收入增长率"],
-    cash:["CashFlow","经营现金流","现金流比率"], inst:["Inst","机构投资者持股比例"], roa:["ROA","总资产净利润率"],
-    age:["FirmAge","企业年龄","成立年限","age"], fixed:["Fixed","固定资产占比"], top:["Top1","第一大股东持股比例"],
-    emp:["Employee2","员工人数的自然对数"], soe:["SOE","是否国企"], ol:["OL","经营杠杆"], cap:["CAP","资本密集度"]
+    size:["Size","ln_size","ln_assets","log_asset","a001000000","企业规模","公司规模","总资产对数"],
+    lev:["Lev","leverage","f011201a","资产负债率","财务杠杆"],
+    growth:["Growth","rev_growth","f080601a","营业收入增长率","营收增长率"],
+    cash:["CashFlow","cfo","ocf","cashflow","c001000000","经营现金流","现金流比率"],
+    inst:["Inst","inst_own","机构投资者持股比例","机构持股"],
+    roa:["ROA","f050201b","f050202b","总资产净利润率","资产回报率"],
+    age:["FirmAge","ln_age","企业年龄","成立年限","age","上市年限"],
+    fixed:["Fixed","ppe_ratio","tangibility","固定资产占比","有形资产占比"],
+    top:["Top1","shrcr1","第一大股东持股比例","股权集中度"],
+    emp:["Employee2","ln_emp","员工人数的自然对数"],
+    soe:["SOE","state_owned","是否国企","产权性质"],
+    ol:["OL","经营杠杆"],
+    cap:["CAP","资本密集度"],
+    tobinq:["TobinQ","tobin_q","f100901a","托宾Q","托宾Q值"],
+    bm:["BM","book_to_market","f100801a","账面市值比"],
+    board:["Board","board_size","董事会规模"],
+    indep:["Indep","indep_ratio","独立董事比例","独董占比"],
+    big4:["Big4","big_four","四大审计","国际四大"],
+    loss:["Loss","is_loss","是否亏损"]
   };
   const studies = [
     {id:"audit",domain:"会计稳健性与治理",match:/c.?score|稳健性会计|会计稳健|会计保守|盈余及时|审慎会计|conservatism/i,
-     title:"Ahmed & Duellman (2007) · Accounting conservatism and board of director characteristics",url:"https://doi.org/10.1016/j.jacceco.2007.01.005",
+     title:"Ahmed & Duellman (2007, JAE) · Accounting conservatism and board of director characteristics",url:"https://doi.org/10.1016/j.jacceco.2007.01.005",
      vars:["growth","cash","inst","size","lev"], evidence:"原文控制销售增长、现金业绩、机构持股、企业规模和杠杆等。请核对本表代理变量的定义。"},
+    {id:"earnings_mgmt",domain:"盈余管理与审计质量",match:/盈余管理|操控性应计|可操纵应计|修正\s*Jones|Kothari|真实盈余管理|discretionary\s*accrual|earnings\s*management|\babs_?da\b/i,
+     title:"Dechow, Sloan & Sweeney (1995, TAR) / Kothari, Leone & Wasley (2005, JAE) · Performance-matched discretionary accruals",url:"https://doi.org/10.1016/j.jacceco.2004.11.002",
+     vars:["size","lev","roa","growth","cash","loss","big4","board","indep","top","soe"],evidence:"盈余管理权威顶刊基准：在第二阶段回归中标准控制公司规模(Size)、资产负债率(Lev)、盈利水平(ROA/Loss)、成长性(Growth)、经营现金流(CashFlow)、四大审计(Big4)及治理特征(Top1/Board/Indep/SOE)，且第一阶段须分年度-分行业截面估计杜绝前视偏差。"},
+    {id:"inv_efficiency",domain:"企业投资效率与异常投资",match:/投资效率|过度投资|投资不足|异常投资|investment\s*efficiency|abnormal\s*investment/i,
+     title:"Biddle, Hilary & Verdi (2009, JAE) / Richardson (2006, RAST) · Financial reporting quality and investment efficiency",url:"https://doi.org/10.1016/j.jacceco.2009.09.001",
+     vars:["size","lev","cash","tobinq","age","roa","fixed"],evidence:"投资效率顶刊设定：控制规模、杠杆、现金流/现金持有、成长机会(TobinQ/BM)、企业年龄与有形资产占比。"},
+    {id:"corp_perf",domain:"公司治理与企业绩效",match:/企业绩效|公司绩效|公司价值|经营绩效|firm\s*performance|firm\s*value/i,
+     title:"Bhagat & Bolton (2008, JCF) · Corporate governance and firm performance",url:"https://doi.org/10.1016/j.jcorpfin.2008.03.006",
+     vars:["size","lev","growth","cash","age","top","indep","soe"],evidence:"公司金融绩效主回归常规控制企业规模、财务杠杆、营收成长、经营现金流、上市年限、第一大股东持股、独董比例与产权性质；严禁控制当期同源利润派生项以免引入坏控制(Bad Control)。"},
+    {id:"crash_risk",domain:"股价崩盘风险与信息透明度",match:/股价崩盘|崩盘风险|负收益偏态|NCSKEW|DUVOL|crash\s*risk/i,
+     title:"Hutton, Marcus & Tehranian (2009, JFE) · Opaque financial reports, R2, and crash risk",url:"https://doi.org/10.1016/j.jfineco.2009.04.006",
+     vars:["size","lev","roa","bm","inst"],evidence:"JFE 崩盘风险权威基准：控制滞后一期公司规模、账面市值比(BM)、财务杠杆(Lev)、ROA 及机构持股/换手率。"},
     {id:"srdi",domain:"专精特新认定",match:/专精特新|小巨人|SRDI|little giant/i,
      title:"How Does Downstream Customer SRDI “Little Giant” Certification Drive Supply Chain Diversification Among Upstream Suppliers? (2026), §3.2.3",url:"https://doi.org/10.3390/systems14101308",
      vars:["roa","cash","age","size","lev"],evidence:"原文使用供应商规模、年龄、经营现金流、ROA 和杠杆。迁移到认定企业本身时需重新说明选择机制；年龄原文使用成立年数。"},
     {id:"innovation",domain:"公司创新",match:/研发|创新|专利|r.?d|innovation|patent/i,
-     title:"How does equity restriction affect innovation quality? (2023)",url:"https://doi.org/10.1371/journal.pone.0295553",
-     vars:["age","size","lev","fixed","cash","roa","growth"],evidence:"制造业企业创新质量研究使用企业年龄、规模、杠杆、固定资产占比、现金流、ROA 和成长性。"},
-    {id:"capital",domain:"资本结构",match:/资本结构|杠杆|负债|leverage|\blev\b/i,
-     title:"Frank & Goyal (2009) · Capital Structure Decisions: Which Factors Are Reliably Important?",url:"https://doi.org/10.1111/j.1755-053X.2009.01026.x",
-     vars:["size","fixed","roa"],evidence:"原文分析规模、有形性与盈利能力等杠杆决定因素。Fixed 和 ROA 的具体分子、分母需与原文核对。"},
+     title:"Fang, Tian & Tice (2014, JF) · Does stock liquidity enhance or impede firm innovation?",url:"https://doi.org/10.1111/jofi.12187",
+     vars:["age","size","lev","fixed","cash","roa","tobinq","growth"],evidence:"Journal of Finance 企业创新权威基准：控制企业规模、年龄、杠杆、有形资产占比(PPE/Assets)、ROA、现金流与成长机会(Tobin's Q)。"},
+    {id:"capital",domain:"资本结构",match:/资本结构|杠杆决定|目标负债|capital\s*structure/i,
+     title:"Frank & Goyal (2009, FM) · Capital Structure Decisions: Which Factors Are Reliably Important?",url:"https://doi.org/10.1111/j.1755-053X.2009.01026.x",
+     vars:["size","fixed","roa","tobinq","growth"],evidence:"资本结构核心六要素：公司规模、资产有形性(Fixed)、盈利能力(ROA)、市场账面比(TobinQ/MTB)与成长性。"},
     {id:"digital",domain:"数字化与企业绩效",match:/数字化|数字转型|digital transformation/i,
-     title:"The impact of digital transformation on enterprise performance (2024)",url:"https://doi.org/10.1371/journal.pone.0299723",
-     vars:["size","cap","age","top"],evidence:"原文使用企业规模、资本密集度、企业年龄和第一大股东持股比例。"}
+     title:"吴非等 (2021, 《管理世界》) · 企业数字化转型与资本市场表现 / Digital Transformation Empirical Benchmark",url:"https://doi.org/10.19744/j.cnki.11-1235/f.2021.0097",
+     vars:["size","lev","roa","growth","cash","age","top","board","indep","soe"],evidence:"国内顶刊《管理世界》数字化转型标准控制集：企业规模(Size)、资产负债率(Lev)、ROA、成长性(Growth)、现金流(CashFlow)、企业年龄(Age)、第一大股东持股(Top1)、两职合一/独董占比与产权性质(SOE)。"}
   ];
-  const explanations = {size:"吸收企业规模与资源禀赋差异。",lev:"考虑债务约束与融资结构。",growth:"考虑销售扩张与成长机会差异。",cash:"考虑内部现金创造能力。",inst:"考虑机构投资者的外部监督。",roa:"考虑企业经营绩效差异。",age:"考虑生命周期，核对原始年数与取对数口径。",fixed:"考虑资产结构和抵押能力。",top:"考虑股权集中度。",cap:"考虑生产要素密集程度。"};
+  const explanations = {
+    size:"吸收企业规模效应与融资/资源禀赋差异。",lev:"控制债务硬约束、破产风险与资本结构差异。",growth:"控制需求扩张与内生增长机会差异。",
+    cash:"控制内部自由现金流创造能力。",inst:"控制机构投资者的外部治理与信息监督。",roa:"控制企业基础盈利能力差异。",
+    age:"控制企业生命周期效应（注意区分原始年限与 ln(Age+1) 口径）。",fixed:"控制资产有形性与债务抵押能力。",top:"控制股权集中度与大股东掏空/监督效应。",
+    cap:"控制生产要素资本密集程度。",tobinq:"控制市场对企业未来投资机会的前瞻估值。",bm:"控制账面市值比与价值/成长特征。",
+    board:"控制董事会治理规模。",indep:"控制董事会独立性与内部监督强度。",big4:"控制外部审计质量。",loss:"控制亏损企业的非线性会计应计特征。",
+    soe:"控制国有产权预算软约束与政策资源差异。",emp:"控制劳动力雇佣规模。",ol:"控制经营杠杆风险。"
+  };
   const key = str => String(str||"").trim().toLowerCase();
   function suggest(ds,d) {
     const text = [d.question,d.x,d.y,d.literature].filter(Boolean).join(" ");

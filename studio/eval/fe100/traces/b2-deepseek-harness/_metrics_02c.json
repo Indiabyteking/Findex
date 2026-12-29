@@ -1,0 +1,12 @@
+{
+  "rolling_est_rows": 200,
+  "rolling_all_mean": 0.18427769462335916,
+  "rolling_abs_mean": 0.21750841728245374,
+  "pooled_est_rows": 320,
+  "pooled_abs_mean": 0.26890571446130535,
+  "pre_shift_rolling_mean": 0.010438239634763858,
+  "pre_shift_pooled_mean": -0.21513175799218845,
+  "fl_bias_gap": 0.22556999762695232,
+  "pooled_intercept": 0.2505810349326686,
+  "pooled_slope": 0.812744389185433
+}
